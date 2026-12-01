@@ -1,6 +1,7 @@
 // Penghubung engine.js (state diubah langsung) dengan modul baru (fungsi murni).
 // Letakkan di folder engine/, sejajar dengan engine.js.
 import { CARDS } from '../data/cards.js';
+import { ACTIVE, BENCH } from './constants.js';
 import { registerCards, liveSlots } from './util.js';
 import { hurt, applyElementHit } from './reactions.js';
 import { resolveStrike } from './keywords.js';
@@ -82,7 +83,7 @@ export function createMechanics({ emit, destroyMonster, actorReady }) {
       const m = s.players[side].monsters[slot];
       if (!m || !(m.venom > 0)) return;
       const events = [];
-      const g = hurt(s, side, slot, m.venom * 10, events);
+      const g = hurt(s, side, slot, Math.min(m.venom, 2) * 10, events); // racun maksimal 20
       apply(s, { g, events });
     });
   }
@@ -119,7 +120,7 @@ export function createMechanics({ emit, destroyMonster, actorReady }) {
   function extraActions(s, side) {
     const acts = [];
     const p = s.players[side];
-    [[0, 1], [1, 2], [0, 2]].forEach(([a, b]) => {
+    BENCH.map((i) => [ACTIVE, i]).forEach(([a, b]) => {
       if (canSwap(s, side, a, b).ok) acts.push({ type: 'SWAP', side, a, b });
     });
     p.monsters.forEach((m, slot) => {

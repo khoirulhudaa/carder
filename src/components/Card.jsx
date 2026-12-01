@@ -2,10 +2,12 @@ import clsx from 'clsx';
 import { CARDS } from '../data/cards.js';
 import { ELEMENTS } from '../data/elements.js';
 import { RARITY, TYPE_NAMES } from '../engine/constants.js';
+import { skillCost } from '../engine/energy.js';
 import { describeCard } from '../data/describe.js';
+import { skillDamage, skillDesc } from '../data/skillText.js';
 import './card-foil.css';
 import './card-trainer.css';
-import CardArt from './CardArt.jsx';
+import { EnergyCost, EL_ICON } from './EnergyIcon.jsx';
 
 // Seluruh ukuran kartu memakai satuan "em" -> cukup ganti font-size untuk skala.
 export const SIZE = {
@@ -33,8 +35,7 @@ const TAG_GRADIENT = {
   trainer: 'linear-gradient(90deg,#ffffff,#fde68a,#ffffff)',
 };
 
-// ikon tiap elemen & kategori kartu
-const EL_ICON = { api: '🔥', air: '💧', tanah: '🪨', angin: '🌪️', petir: '⚡', alam: '🌿', cahaya: '✨', gelap: '🌑', netral: '☯️' };
+// ikon kategori kartu (ikon elemen ada di EnergyIcon.jsx)
 const TYPE_ICON = { monster: '🐾', spell: '📜', relic: '💍', trap: '🪤', field: '🏞️', trainer: '🎓' };
 
 export function CardBack({ size = 'md', className }) {
@@ -62,7 +63,7 @@ const Stat = ({ label, value }) => (
   </div>
 );
 
-export default function Card({ id, size = 'md', selected, dim, glow, onClick, count, className, onMouseMove, ...rest }) {
+export default function Card({ id, size = 'md', selected, dim, glow, onClick, count, className, onMouseMove, hideStats, ...rest }) {
   const c = CARDS[id];
   if (!c) return null;
   const el = ELEMENTS[c.element] || ELEMENTS.netral || { from: '#334155', to: '#64748b', color: '#94a3b8', icon: '✦' };
@@ -78,6 +79,12 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   const stars = STARS[c.rarity] || 1;
   const elName = el.name || c.element;
   const accent = el.color;
+
+  // skill monster ditampilkan sebagai blok tersendiri: [ikon energi] Nama Skill ........ damage + deskripsi
+  const hasSkill = !!c.skill;
+  const skDmg = hasSkill ? skillDamage(c.skill) : null;
+  const skIdx = hasSkill ? lines.findIndex((l) => l.skill) : -1; // baris skill bawaan describeCard disembunyikan (diganti blok ini)
+  const shownLines = skIdx >= 0 ? lines.filter((_, i) => i !== skIdx) : lines;
 
   const handleMove = (e) => {
     if (foil || c.rarity === 'L') {
@@ -116,7 +123,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
         className,
       )}
       style={{ width: '10em', height: '14em', ...FONT }}
-      
+
       // size card for mobile device
       // style={{ width: '100%', height: '16.5em', ...FONT }}
 
@@ -165,16 +172,30 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
             </span>
           </div>
 
-          {/* ===== gambar ===== */}
-          <div className="relative mx-[0.45em] mt-[0.35em] h-[4.3em] shrink-0 overflow-hidden rounded-[0.35em] ring-1 ring-inset ring-white/10">
-            <CardArt card={c} el={el} />
+          {/* ===== gambar thumbnail (pakai c.img; tanpa emoji). Sedikit lebih pendek di kartu bersekil agar teks skill muat ===== */}
+          <div className={clsx('relative mx-[0.45em] mt-[0.35em] shrink-0 overflow-hidden rounded-[0.35em] ring-1 ring-inset ring-white/10', hasSkill ? 'h-[4.2em]' : 'h-[5.2em]')}>
+            {c.img ? (
+              <img
+                src={c.img}
+                alt={c.name}
+                loading="lazy"
+                draggable={false}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              // placeholder gradien elemen untuk kartu yang belum punya gambar
+              <div
+                className="h-full w-full"
+                style={{ background: `linear-gradient(135deg, ${el.from}, ${el.to})` }}
+              />
+            )}
           </div>
 
           {/* elemen + rarity */}
           <div className="mx-[0.55em] mt-[0.35em] flex items-center justify-between text-[0.4em] pt-3 px-1 leading-none text-[#98a0b3]">
             <span className="flex items-center w-max gap-[0em]">
               <span className="text-[1.3em] leading-none" aria-hidden>{elIcon}</span>
-              <span className="text-[1em] relative top-[0.8px] font-semibold leading-none" title={elName}>{elName}</span> 
+              <span className="text-[1em] relative top-[0.8px] font-semibold leading-none" title={elName}>{elName}</span>
             </span>
             <span className="flex items-center gap-[0.35em]" title={r.name}>
               {Array.from({ length: 4 }, (_, i) => (
@@ -183,33 +204,39 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
             </span>
           </div>
 
-          {/* ===== efek ===== */}
-          <div className={clsx('mx-[0.55em] px-1.5 mt-[0.8em] flex min-h-0 flex-1 flex-col gap-[0.25em] overflow-hidden', trainer ? 'text-[0.4em] leading-[1.25]' : 'text-[0.47em] leading-[1.25]')}>
-            {lines.map((l, i) => (
+          {/* ===== skill + efek ===== */}
+          <div className={clsx('mx-[0.55em] px-1.5 flex min-h-0 flex-1 flex-col overflow-hidden', hasSkill ? 'mt-[0.5em] gap-[0.2em] text-[0.44em] leading-[1.2]' : clsx('mt-[0.8em] gap-[0.25em]', trainer ? 'text-[0.4em] leading-[1.25]' : 'text-[0.47em] leading-[1.25]'))}>
+            {hasSkill && (
+              <div className="shrink-0">
+                {/* [ikon energi]  Nama Skill ................ damage */}
+                <div className="flex items-center gap-[0.5em]">
+                  <span className="flex shrink-0 items-center gap-[0.15em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
+                  <b className="min-w-0 flex-1 truncate font-semibold leading-[1.1] text-white">{c.skill.name}</b>
+                  {skDmg != null && <span className="shrink-0 text-[1.45em] font-black leading-none tabular-nums text-white">{skDmg}</span>}
+                </div>
+                <p className="mt-[0.15em] line-clamp-3 text-[#aab1c2]">{skillDesc(c)}</p>
+              </div>
+            )}
+            {shownLines.map((l, i) => (hasSkill ? (
+              <p key={i} className="text-[#aab1c2]">
+                <b className="font-semibold" style={{ color: accent }}>{l.k}:</b> {l.text}
+              </p>
+            ) : (
               <div key={i}>
                 <div className="flex items-center gap-[0.4em]">
-                  {l.skill ? (
-                    <span className="flex gap-[0.15em]">
-                      {Array.from({ length: Math.min(c.skill?.cost || 0, 5) }, (_, k) => (
-                        <i key={k} className="inline-block h-[0.8em] w-[0.8em] rounded-full" style={{ background: accent }} />
-                      ))}
-                    </span>
-                  ) : (
-                    <></>
-                    // <i className="inline-block h-[0.35em] w-[0.35em] rounded-full" style={{ background: accent }} />
-                  )}
+                  {l.skill ? <span className="flex shrink-0 items-center gap-[0.15em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span> : <></>}
                   <b className="font-semibold" style={{ color: l.skill ? '#fff' : accent }}>
                     {l.k}
                   </b>
                 </div>
                 <p className="text-[#aab1c2]">{l.text}</p>
               </div>
-            ))}
-            {c.flavor && lines.length <= 1 && !c.token && <p className="mt-auto line-clamp-2 text-[0.92em] italic text-[#6b7387]">{c.flavor}</p>}
+            )))}
+            {c.flavor && !hasSkill && lines.length <= 1 && !c.token && <p className="mt-auto line-clamp-2 text-[0.92em] italic text-[#6b7387]">{c.flavor}</p>}
           </div>
 
-          {/* ===== statistik ===== */}
-          <div className="mx-[0.55em] mb-[0.4em] mt-[0.2em] flex items-end justify-between border-t border-white/10 pt-[0.3em]">
+          {/* ===== statistik (disembunyikan di arena, ruangnya dipakai teks efek) ===== */}
+          {hideStats ? <div className="h-[0.4em] shrink-0" /> : <div className="mx-[0.55em] mb-[0.4em] mt-[0.2em] flex items-end justify-between border-t border-white/10 pt-[0.3em]">
             {mon ? (
               <>
                 <Stat label="ATK" value={c.atk} />
@@ -221,7 +248,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                 {typeIcon} {typeName} · {r.name}
               </span>
             )}
-          </div>
+          </div>}
 
           {foil && (
             <>

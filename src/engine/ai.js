@@ -1,8 +1,9 @@
 // AI lawan: mensimulasikan tiap aksi 1 langkah ke depan dan memilih yang skornya terbaik.
 import { CARDS } from '../data/cards.js';
-import { reduce, legalActions, statsOf, opp } from './engine.js';
+import { reduce, legalActions, needsOpening, statsOf, opp, canAttachEnergy } from './engine.js';
+import { skillCost, canPay } from './energy.js';
 
-const NOISE = { mudah: 380, normal: 120, sulit: 15 };
+const NOISE = { mudah: 24, normal: 8, sulit: 1 };
 
 function boardValue(s, side) {
   const p = s.players[side];
@@ -11,15 +12,17 @@ function boardValue(s, side) {
     if (!m) return;
     const st = statsOf(s, side, slot);
     v += st.atk + st.def * 0.35 + m.hp * 0.75;
-    if (m.shield) v += 350;
-    if (st.kw.includes('taunt')) v += 150;
-    if (st.kw.includes('lifesteal')) v += 200;
-    if (st.kw.includes('pierce')) v += 200;
-    if (m.burn > 0) v -= 250;
-    if (m.stun > 0 || m.frozen) v -= 300;
+    if (slot === 0) v += 12;
+    if (m.shield) v += 22;
+    if (st.kw.includes('taunt')) v += 10;
+    if (st.kw.includes('lifesteal')) v += 12;
+    if (st.kw.includes('pierce')) v += 12;
+    if (m.burn > 0) v -= 16;
+    if (m.stun > 0 || m.frozen) v -= 20;
+    v += (m.energy?.length || 0) * 6; // energi yang menempel bernilai
   });
-  if (p.field) v += 350;
-  v += p.traps.filter(Boolean).length * 550;
+  if (p.field) v += 22;
+  v += p.traps.filter(Boolean).length * 34;
   return v;
 }
 
@@ -31,16 +34,48 @@ export function evaluate(s, side) {
     (me.lp - fo.lp) * 0.85 +
     boardValue(s, side) -
     boardValue(s, opp(side)) +
-    (me.hand.length - fo.hand.length) * 230
+    (me.hand.length - fo.hand.length) * 14
   );
 }
 
+// Pilih monster yang paling pantas menerima energi giliran ini.
+function chooseAttachSlot(s, side) {
+  const mons = s.players[side].monsters;
+  const slots = mons.map((m, i) => (m ? i : -1)).filter((i) => i >= 0);
+  if (!slots.length) return null;
+  // 90 = tanpa skill, 80 = skill sudah bisa dipakai, selain itu = kekurangan energi (makin kecil makin prioritas)
+  const missing = (i) => {
+    const m = mons[i];
+    const d = CARDS[m.id];
+    if (!d.skill) return 90;
+    const c = skillCost(d);
+    return canPay(m.energy, c) ? 80 : c.length - m.energy.length;
+  };
+  slots.sort((x, y) => missing(x) - missing(y) || (x === 0 ? -1 : 0) - (y === 0 ? -1 : 0));
+  return slots[0];
+}
+
 export function chooseAction(s, side, difficulty = 'normal') {
+
+  if (s.promote === side) {
+    const opts = legalActions(s, side);
+    const sc = (a) => { const m = s.players[side].monsters[a.slot]; return CARDS[m.id].atk + m.hp; };
+    return opts.sort((x, y) => sc(y) - sc(x))[0];
+  }
+
+  // pasang energi giliran ini lebih dulu (1x per giliran)
+  if (s.active === side && canAttachEnergy(s, side, null).ok) {
+    const slot = chooseAttachSlot(s, side);
+    if (slot != null) return { type: 'ATTACH', side, slot };
+  }
+
   const END = { type: 'END_TURN', side };
   const acts = legalActions(s, side);
   const base = evaluate(s, side);
   const noise = NOISE[difficulty] ?? NOISE.normal;
-  const lowLp = s.players[side].lp < 3000;
+  const lowLp = s.players[side].lp < 200;
+  // monster pembuka gratis: kalau bisa dipasang, AI wajib memasangnya
+  const opening = needsOpening(s, side);
   let best = null;
   let bestScore = -Infinity;
 
@@ -48,10 +83,10 @@ export function chooseAction(s, side, difficulty = 'normal') {
     if (a.type === 'END_TURN') continue;
     const ns = reduce(s, a, { sim: true });
     let sc = evaluate(ns, side) - base;
-    sc += (s.players[side].mana - ns.players[side].mana) * 35;
+    sc += (s.players[side].mana - ns.players[side].mana) * 2;
     if (a.type === 'PLAY' && a.pos) {
       const d = CARDS[s.players[side].hand.find((c) => c.uid === a.uid).id];
-      if (a.pos === 'def') sc += d.def > d.atk || lowLp ? 160 : -80;
+      if (a.pos === 'def') sc += d.def > d.atk || lowLp ? 10 : -5;
     }
     sc += (Math.random() - 0.5) * noise;
     if (sc > bestScore) {
@@ -59,7 +94,7 @@ export function chooseAction(s, side, difficulty = 'normal') {
       best = a;
     }
   }
-  if (!best || bestScore < 40) return END;
-  if (difficulty === 'mudah' && Math.random() < 0.12) return END;
+  if (!best || (!opening && bestScore < 3)) return END;
+  if (!opening && difficulty === 'mudah' && Math.random() < 0.12) return END;
   return best;
 }

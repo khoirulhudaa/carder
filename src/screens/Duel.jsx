@@ -1,27 +1,33 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, ChevronRight, Flag, Hand, Layers, PanelRightClose,
+  ArrowDown, ArrowUp, Flag, Hand, Layers, PanelRightClose,
   PanelRightOpen, ScrollText, Shield, Sparkles, Sword, Swords, X, Zap,
 } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Card from '../components/Card.jsx';
 import CutIns from '../components/CutIn.jsx';
+import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
+import HandFan from '../components/handFan.jsx';
+import { skillCost, canPay } from '../engine/energy.js';
 import DuelLog from '../components/duelLog.jsx';
-import MonsterTile, { Floats, TILE_SIZE } from '../components/MonsterTile.jsx';
+import { Floats, TILE_SIZE } from '../components/MonsterTile.jsx';
 import { CARDS } from '../data/cards.js';
 import { describeCard } from '../data/describe.js';
 import { KEYWORDS } from '../data/effects.js';
 import { ELEMENTS } from '../data/elements.js';
 import { chooseAction } from '../engine/ai.js';
-import { MAX_MANA, RARITY, START_LP, TYPE_NAMES } from '../engine/constants.js';
+import {
+  ACTIVE, ALL_SLOTS, BENCH, MAX_MANA, RARITY, START_LP, TYPE_NAMES,
+} from '../engine/constants.js';
 import {
   attackTargets,
+  canAttachEnergy,
   canAttack,
   canPlayCard,
   canSkill,
   canUltimateNow,
-  createGame, reduce,
+  createGame, needsOpening, reduce,
   statsOf, whyCannotAct,
 } from '../engine/engine.js';
 import { canEvolve } from '../engine/evolution.js';
@@ -33,16 +39,16 @@ import { makeFxRunner } from '../lib/vfx.js';
 import { useStore } from '../store/useStore.js';
 
 /* ------------------------------------------------------------------ */
-/*  Komponen kecil                                                    */
+/*  Small components                                                  */
 /* ------------------------------------------------------------------ */
 
-// Label pemain bergaya TCG Live: bilah hexagon (biru = kamu, merah = lawan) + LP + energi
+// TCG Live-style player label: hexagon bar (blue = you, red = opponent) + LP + resources
 function PlayerBar({ g, side, floats, flash, active }) {
   const p = g.players[side];
   const pct = Math.max(0, Math.min(100, (p.lp / START_LP) * 100));
   const me = side === 'player';
   return (
-    <div data-fx={`${side}:lp`} className={clsx('relative flex items-center gap-2 rounded-md', flash && `fx-${flash}`)}>
+    <div data-fx={`${side}:lp`} className={clsx('relative flex items-center gap-2 rounded-md lg:absolute lg:z-10 lg:w-56 lg:flex-col lg:items-stretch lg:gap-1', me ? 'lg:left-3 lg:top-3' : 'lg:bottom-[4.75rem] lg:right-3', flash && `fx-${flash}`)}>
       <div className={clsx('tcg-hex-tag min-w-0 flex-1 flex-col !items-stretch !gap-0.5 !py-1', me ? 'is-me' : 'is-foe', active && 'brightness-125')}>
         <div className="flex items-center gap-2">
           <span className="min-w-0 truncate text-xs font-extrabold sm:text-sm">{g.names[side]}</span>
@@ -54,8 +60,8 @@ function PlayerBar({ g, side, floats, flash, active }) {
           <motion.div className="h-full bg-gradient-to-r from-yellow-200 to-yellow-400" animate={{ width: `${pct}%` }} transition={{ duration: 0.5 }} />
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2 rounded-full border border-white/30 bg-black/50 px-2.5 py-1 text-[10px] text-white sm:text-xs">
-        <span className="flex items-center gap-[2px]" title="Energi">
+      <div className="flex shrink-0 items-center gap-2 rounded-full border border-white/30 bg-black/50 px-2.5 py-1 text-[10px] text-white sm:text-xs lg:justify-between">
+        <span className="flex items-center gap-[2px]" title="Mana (used to play cards)">
           {Array.from({ length: MAX_MANA }).map((_, i) => (
             <span
               key={i}
@@ -68,9 +74,63 @@ function PlayerBar({ g, side, floats, flash, active }) {
           <b className="ml-1 tabular-nums">{p.mana}/{p.maxMana}</b>
         </span>
         <span className="flex items-center gap-1" title="Deck"><Layers size={11} /> {p.deck.length}</span>
-        <span className="flex items-center gap-1" title="Tangan"><Hand size={11} /> {p.hand.length}</span>
+        <span className="flex items-center gap-1" title="Hand"><Hand size={11} /> {p.hand.length}</span>
       </div>
       <Floats items={floats} />
+    </div>
+  );
+}
+
+// Energy zone: big orb = energy you can attach now, small circle = next turn's energy.
+// Drag it onto a monster, or tap it and then pick a monster.
+const ENERGY_SIZE = 'calc(var(--u, 12px) * 4.5)'; // big orb
+const NEXT_SIZE = 'calc(var(--u, 12px) * 2)'; // small circle
+
+function EnergyZone({ g, side, active, armed, onPick, onDragStart, onDragEnd }) {
+  const p = g.players[side];
+  const me = side === 'player';
+  const ready = me && active && !!p.energyNext && !p.attached;
+  const next = p.energyUpcoming;
+  const title = p.attached ? 'Energy already attached' : ready ? 'Drag or tap to attach energy' : 'Energy zone';
+  return (
+    <div
+      data-fx={`${side}:energy`}
+      className={clsx(
+        'relative shrink-0 lg:absolute lg:z-10',
+        me ? 'lg:bottom-4 lg:right-4' : 'hidden lg:block lg:left-4 lg:top-4',
+      )}
+      style={{ width: ENERGY_SIZE, height: ENERGY_SIZE }}
+    >
+      <button
+        disabled={!ready}
+        draggable={ready}
+        onClick={onPick}
+        onDragStart={(e) => {
+          e.dataTransfer.setData('text/plain', 'energy');
+          e.dataTransfer.effectAllowed = 'move';
+          onDragStart?.();
+        }}
+        onDragEnd={onDragEnd}
+        aria-label="Energy zone"
+        title={title}
+        className={clsx(
+          'grid h-full w-full overflow-hidden place-items-center rounded-full border bg-slate-900/70',
+          ready ? 'cursor-grab border-yellow-300/80' : 'border-white/40',
+          armed && 'ring-1 ring-yellow-300',
+        )}
+      >
+        {p.energyNext && !p.attached ? <EnergyIcon type={p.energyNext} size="lg" /> : null}
+      </button>
+
+      {next && (
+        <span
+          className="pointer-events-none absolute grid place-items-center rounded-full border border-white/70 bg-slate-900"
+          style={{ width: NEXT_SIZE, height: NEXT_SIZE, left: '85.36%', top: '85.36%', transform: 'translate(-50%, -50%)' }}
+          title="Next turn's energy"
+        >
+          <EnergyIcon type={next} size="sm" />
+        </span>
+      )}
     </div>
   );
 }
@@ -79,16 +139,16 @@ function Strip({ g, side, onInspect }) {
   const p = g.players[side];
   const fieldCard = p.field ? CARDS[p.field.id] : null;
   return (
-    <div className="flex items-center justify-between gap-2 px-1 text-[10px] text-white lg:text-xs">
+    <div className={clsx('flex items-center justify-between gap-2 px-1 text-[10px] text-white lg:absolute lg:z-10 lg:w-56 lg:px-0 lg:text-xs', side === 'player' ? 'lg:left-3 lg:top-[6.25rem]' : 'lg:bottom-10 lg:right-3')}>
       <button
         className={clsx('chip !px-3 !py-0.5', !fieldCard && 'opacity-40')}
         onClick={() => fieldCard && onInspect({ cardId: fieldCard.id })}
         onMouseEnter={() => fieldCard && onInspect({ cardId: fieldCard.id }, true)}
       >
-        {fieldCard ? fieldCard.name : 'Medan —'}
+        {fieldCard ? fieldCard.name : 'Field —'}
       </button>
       <div className="flex items-center gap-1">
-        <span className="font-bold text-white/80">Jebakan</span>
+        <span className="font-bold text-white/80">Traps</span>
         {p.traps.map((t, i) => (
           <button
             key={i}
@@ -98,7 +158,7 @@ function Strip({ g, side, onInspect }) {
               'flex h-6 w-5 items-center justify-center rounded border text-[11px] lg:h-7 lg:w-6',
               t ? 'border-yellow-300 bg-yellow-300/25' : 'border-white/30 bg-black/30 opacity-60',
             )}
-            title={t ? (side === 'player' ? CARDS[t.id].name : 'Jebakan tertutup') : 'Kosong'}
+            title={t ? (side === 'player' ? CARDS[t.id].name : 'Face-down trap') : 'Empty'}
           >
             {t ? (side === 'player' ? CARDS[t.id].icon : '?') : ''}
           </button>
@@ -108,16 +168,58 @@ function Strip({ g, side, onInspect }) {
   );
 }
 
-function Slot({ g, side, slot, sel, mode, floats, flash, attacking, onClick, onHover }) {
+function Slot({ g, side, slot, sel, mode, floats, flash, attacking, onClick, onHover, dropState, onDragOver, onDragLeave, onDrop }) {
   const m = g.players[side].monsters[slot];
   const key = `${side}:${slot}`;
   const targetable = !!mode?.valid.some((v) => v.side === side && v.slot === slot);
   return (
-    <div data-fx={key} className={clsx('relative', TILE_SIZE)} style={{ width: '9em', height: '10.5em' }}>
+    <div
+      data-fx={key}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      className={clsx(
+        // force the monster card to fill the slot's height and width
+        'relative [&>:nth-child(2)]:!h-full [&>:nth-child(2)]:!w-full',
+        TILE_SIZE,
+        dropState && 'rounded-[0.7em] ring-4 transition',
+        dropState === 'ok' && 'ring-yellow-300/80',
+        dropState === 'over' && 'scale-105 bg-green-300/25 ring-green-300',
+      )}
+      style={{ width: '9em', height: slot === ACTIVE ? '12.6em' : '11.5em', fontSize: slot === ACTIVE ? 'calc(var(--u, 12px) * 1.2)' : 'var(--u, 12px)' }}
+      >
+      {/* occupied = HP number + short bar in the top-right corner; empty = slot name */}
       {m ? (
-        <MonsterTile
+        <span
+          className="pointer-events-none absolute -right-2 -top-2 z-10 flex w-[max(30px,calc(var(--u,12px)*3.2))] flex-col items-center gap-0.5"
+          title={`HP ${m.hp}/${m.maxHp}`}
+        >
+          <b
+            className="font-black leading-none tabular-nums text-slate-900 [text-shadow:0_0_2px_#fff,0_0_2px_#fff,0_0_4px_#fff,0_0_6px_#fff]"
+            style={{ fontSize: 'max(13px, calc(var(--u, 12px) * 1.45))' }}
+          >
+            {m.hp}
+          </b>
+          <span className="block h-1.5 w-full overflow-hidden rounded-full border border-emerald-950 bg-slate-800 shadow-[0_1px_4px_rgba(0,0,0,.6)]">
+            <span
+              className={clsx('block h-full transition-all', m.hp > m.maxHp * 0.35 ? 'bg-emerald-400' : 'bg-red-400')}
+              style={{ width: `${Math.max(0, Math.min(100, (m.hp / m.maxHp) * 100))}%` }}
+            />
+          </span>
+        </span>
+      ) : (
+        <span
+          className={clsx(
+            'pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 rounded px-1.5 text-[9px] font-extrabold uppercase',
+            slot === ACTIVE ? 'bg-yellow-300 text-slate-900' : 'bg-black/50 text-white/80',
+          )}
+        >
+          {slot === ACTIVE ? 'Active' : 'Bench'}
+        </span>
+      )}
+      {m ? (
+        <BoardCard
           inst={m}
-          stats={statsOf(g, side, slot)}
           side={side}
           selected={sel?.kind === 'mon' && sel.side === side && sel.slot === slot}
           targetable={targetable}
@@ -140,18 +242,19 @@ function InstanceInfo({ g, side, slot }) {
   const st = statsOf(g, side, slot);
   const d = CARDS[m.id];
   const flags = [];
-  if (m.pos === 'def') flags.push('Bertahan');
-  if (m.shield) flags.push('Perisai');
-  if (m.frozen) flags.push('Membeku');
-  else if (m.stun > 0) flags.push('Akan membeku');
-  if (m.burn > 0) flags.push(`Terbakar ${m.burnDmg}×${m.burn}`);
-  if (m.sick) flags.push('Baru dipanggil');
-  if (m.acted) flags.push('Sudah beraksi');
+  flags.push(slot === ACTIVE ? 'Active' : 'Bench');
+  if (m.pos === 'def') flags.push('Defending');
+  if (m.shield) flags.push('Shield');
+  if (m.frozen) flags.push('Frozen');
+  else if (m.stun > 0) flags.push('Will freeze');
+  if (m.burn > 0) flags.push(`Burning ${m.burnDmg}×${m.burn}`);
+  if (m.sick) flags.push('Just summoned');
+  if (m.acted) flags.push('Already acted');
   flags.push(`Charge ${m.charge || 0}/3`);
-  if (m.venom > 0) flags.push(`Racun ${m.venom}`);
-  if (m.silence > 0) flags.push('Dibungkam');
-  (m.marks || []).filter((k) => k.turn === g.turn).forEach((k) => flags.push(`Tanda ${k.el}`));
-  m.equips.forEach((r) => flags.push(`Relik: ${CARDS[r].name}`));
+  if (m.venom > 0) flags.push(`Poison ${m.venom}`);
+  if (m.silence > 0) flags.push('Silenced');
+  (m.marks || []).filter((k) => k.turn === g.turn).forEach((k) => flags.push(`Mark ${k.el}`));
+  m.equips.forEach((r) => flags.push(`Relic: ${CARDS[r].name}`));
   return (
     <div className="space-y-1 rounded-md border border-white/25 bg-black/35 p-2 text-xs">
       <div className="flex justify-between font-bold">
@@ -159,6 +262,12 @@ function InstanceInfo({ g, side, slot }) {
         <span className={st.def > d.def ? 'text-green-300' : 'text-white'}>DEF {st.def}</span>
         <span className="text-white">HP {m.hp}/{m.maxHp}</span>
       </div>
+      {m.energy?.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="text-white/70">Energy:</span>
+          {m.energy.map((t, i) => <EnergyIcon key={i} type={t} size="sm" />)}
+        </div>
+      )}
       {flags.length > 0 && <p className="text-white/80">{flags.join(' · ')}</p>}
     </div>
   );
@@ -178,7 +287,7 @@ function Btn({ children, onClick, primary, danger, disabled, className, title })
   );
 }
 
-// Skalakan isi agar lebarnya persis selebar wadah
+// Scale the content so its width exactly matches the container
 function FitWidth({ children }) {
   const boxRef = useRef(null);
   const innerRef = useRef(null);
@@ -206,53 +315,7 @@ function FitWidth({ children }) {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Kartu Hadiah (ala Pokémon TCG)                                    */
-/* ------------------------------------------------------------------ */
-const PRIZE_COUNT = 3;
-const PRIZE_TAGS = ['GX', 'EX'];
-
-function setupPrizes(g0) {
-  const prizes = { player: [], enemy: [] };
-  const players = { ...g0.players };
-  ['player', 'enemy'].forEach((side) => {
-    const p = g0.players[side];
-    const n = Math.min(PRIZE_COUNT, Math.max(0, p.deck.length - 5));
-    prizes[side] = p.deck.slice(0, n);
-    players[side] = { ...p, deck: p.deck.slice(n) };
-  });
-  return { g: { ...g0, players }, prizes };
-}
-
-function giveToHand(g, side, cards) {
-  const p = g.players[side];
-  return { ...g, players: { ...g.players, [side]: { ...p, hand: [...p.hand, ...cards] } } };
-}
-
-function countKills(prev, next) {
-  const out = { player: { n: 0, names: [] }, enemy: { n: 0, names: [] } };
-  ['player', 'enemy'].forEach((owner) => {
-    const taker = owner === 'player' ? 'enemy' : 'player';
-    const pm = prev.players[owner].monsters;
-    const nm = next.players[owner].monsters;
-    const countIn = (hand, id) => hand.filter((x) => x.id === id).length;
-    pm.forEach((m, slot) => {
-      if (!m) return;
-      const n = nm[slot];
-      if (n && n.id === m.id && (n.uid == null || n.uid === m.uid)) return;
-      if (m.uid != null && nm.some((x) => x?.uid === m.uid)) return; // pindah posisi
-      if (next.fx?.some((e) => e.type === 'evolve' && e.side === owner && e.slot === slot)) return;
-      if (countIn(next.players[owner].hand, m.id) > countIn(prev.players[owner].hand, m.id)) return;
-      const d = CARDS[m.id];
-      if (!d || d.token) return;
-      out[taker].n += PRIZE_TAGS.includes(d.tag) ? 2 : 1;
-      out[taker].names.push(d.name);
-    });
-  });
-  return out;
-}
-
-// Punggung kartu: bola kristal elemen berbingkai emas dengan delapan sinar
+// Card back: gold-framed elemental crystal orb with eight rays
 function CardBack() {
   const id = useId();
   const url = (name) => `url(#${id}${name})`;
@@ -270,28 +333,28 @@ function CardBack() {
           <stop offset="35%" stopColor="#f5b82e" />
           <stop offset="65%" stopColor="#a86a0c" />
           <stop offset="100%" stopColor="#ffe08a" />
-        </linearGradient>  
+        </linearGradient>
         <linearGradient id={`${id}glass`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
           <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
         </linearGradient>
       </defs>
-      {/* kilap kartu dan bingkai dalam */}
+      {/* card shine and inner frame */}
       <path d="M0 0 H58 L0 80 Z" fill="#ffffff" opacity="0.4" />
       <path d="M100 60 V86 L61 140 H42 Z" fill="#ffffff" opacity="0.3" />
       <rect x="6" y="6" width="88" height="128" rx="7" fill="none" stroke="#64748b" strokeWidth="1" opacity="0.5" />
-      {/* bayangan alas */}
+      {/* base shadow */}
       <ellipse cx="50" cy="112" rx="25" ry="3.5" fill="#334155" opacity="0.2" />
-      {/* sinar panjang dan pendek */}
+      {/* long and short rays */}
       <path d="M50 25 L55 50 L45 50 Z M95 70 L70 75 L70 65 Z M50 115 L45 90 L55 90 Z M5 70 L30 65 L30 75 Z" fill={url('gold')} />
       <g transform="rotate(45 50 70)">
         <path d="M50 35 L54 50 L46 50 Z M85 70 L70 74 L70 66 Z M50 105 L46 90 L54 90 Z M15 70 L30 66 L30 74 Z" fill={url('gold')} />
       </g>
-      {/* cincin dan bola */}
+      {/* ring and orb */}
       <circle cx="50" cy="70" r="30" fill={url('gold')} />
       <circle cx="50" cy="70" r="26" fill="#0b1437" />
       <circle cx="50" cy="70" r="24.5" fill={url('orb')} />
-      {/* empat kristal elemen */}
+      {/* four elemental crystals */}
       {elements.map((color, i) => (
         <g key={color} transform={`rotate(${i * 90} 50 70)`}>
           <path d="M50 50 L56 62 L50 67 Z" fill={color} />
@@ -300,7 +363,7 @@ function CardBack() {
         </g>
       ))}
       <path d="M50 61 L53 67 L59 70 L53 73 L50 79 L47 73 L41 70 L47 67 Z" fill="#ffffff" />
-      {/* pantulan kaca */}
+      {/* glass reflection */}
       <ellipse cx="50" cy="57" rx="17" ry="10" fill={url('glass')} opacity="0.55" />
       <circle cx="39" cy="58" r="2.2" fill="#ffffff" />
       <path d="M32 80 A21 21 0 0 0 68 80" fill="none" stroke="#bae6fd" strokeWidth="1.5" strokeLinecap="round" opacity="0.7" />
@@ -308,45 +371,162 @@ function CardBack() {
   );
 }
 
-// Tumpukan hadiah: punggung kartu biru bergaya TCG Live
-function PrizePile({ cards, pending, mine, onTake, desktop }) {
-  const canTake = mine && pending > 0;
+// Opponent's hand (desktop): card backs only. It deliberately takes just a count; card contents are never rendered.
+function EnemyHand({ count, width }) {
+  const h = 'calc(var(--u, 12px) * 8.4)';
+  const w = 'calc(var(--u, 12px) * 6)'; // 5:7 ratio
+  const mid = (count - 1) / 2;
   return (
-    <div className="relative flex shrink-0 flex-col items-center gap-1" title="Kartu Hadiah">
-      <span className="rounded bg-black/45 px-1.5 text-[9px] font-extrabold uppercase tracking-wider text-white lg:absolute lg:-top-2 lg:z-10">Hadiah</span>
-      <div className={clsx('flex flex-col gap-1 lg:flex-row lg:gap-3 lg:p-2', desktop && 'duel-lane')}>
-        {Array.from({ length: PRIZE_COUNT }).map((_, i) => {
-          const c = cards[i];
-          return c ? (
-            <button
-              key={c.uid ?? i}
-              disabled={!canTake}
-              onClick={() => onTake(i)}
-              aria-label="Ambil kartu hadiah"
-              className={clsx(
-                TILE_SIZE,
-                'relative h-8 w-6 rounded-[4px] border-2 lg:!h-[10.5em] lg:!w-[9em] lg:rounded-[0.7em] overflow-hidden bg-gradient-to-br from-[#2a3446] via-[#171d28] to-[#10141c] shadow-[0_4px_12px_rgba(0,0,0,.5)] transition sm:h-9 sm:w-[26px]',
-                canTake ? 'animate-pulse cursor-pointer border-[#3fcf8e] shadow-[0_0_16px_rgba(63,207,142,.7)]' : 'border-[#2f6fdc]/70',
-              )}
-            >
-              <CardBack />
-            </button>
-          ) : (
-            <div key={`e${i}`} className={clsx(TILE_SIZE, 'h-8 w-6 rounded-[4px] border border-dashed border-white/30 sm:h-9 sm:w-[26px] lg:!h-[10.5em] lg:!w-[9em] lg:rounded-[0.7em]')} />
-          );
-        })}
+    <div
+      className="pointer-events-none absolute right-3 top-3 z-[5] hidden justify-end pl-1 pr-1 lg:flex"
+      style={{ width }}
+      role="img"
+      aria-label={`Opponent's hand: ${count} cards`}
+    >
+      {Array.from({ length: count }, (_, i) => (
+        // slots shrink when there are many cards, so the stack tightens by itself
+        <div
+          key={i}
+          className="relative min-w-0"
+          style={{ height: h, flex: i === count - 1 ? `0 0 ${w}` : `0 1 calc(${w} * 0.7)` }}
+        >
+          <div
+            className="absolute left-0 top-0 overflow-hidden rounded-[6px] border-2 border-[#2f6fdc]/70 bg-gradient-to-br from-[#2a3446] via-[#171d28] to-[#10141c] shadow-[-2px_2px_6px_rgba(0,0,0,.55)]"
+            style={{
+              width: w,
+              height: h,
+              transform: `translateY(${-Math.min(Math.abs(i - mid), 4) * 1.2}%) rotate(${Math.max(-6, Math.min(6, (mid - i) * 1.5))}deg)`,
+            }}
+          >
+            <CardBack />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Full card (same design as in hand) scaled to fit its container.
+// children = info layer that follows the card's size.
+function CardFit({ id, hideStats, className, children }) {
+  const boxRef = useRef(null);
+  const innerRef = useRef(null);
+  const [fit, setFit] = useState({ scale: 0, w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const inner = innerRef.current;
+    const calc = () => {
+      const { offsetWidth: w, offsetHeight: h } = inner;
+      if (!w || !h) return;
+      const scale = Math.min(box.clientWidth / w, box.clientHeight / h);
+      setFit({ scale, w: w * scale, h: h * scale });
+    };
+    calc();
+    const ro = new ResizeObserver(calc);
+    ro.observe(box);
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, [id]);
+  return (
+    <div ref={boxRef} className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      <div className={clsx('relative shrink-0 rounded-[0.5em]', className)} style={{ width: fit.w, height: fit.h }}>
+        <div ref={innerRef} className="absolute left-0 top-0 w-max origin-top-left [&>*]:![transform:none] [&>*]:![translate:none]" style={{ transform: `scale(${fit.scale})` }}>
+          <Card id={id} size="hand" hideStats={hideStats} />
+        </div>
+        {children}
       </div>
-      {canTake && <span className="rounded bg-yellow-300 px-1.5 text-[10px] font-black text-slate-900 lg:absolute lg:-bottom-2 lg:z-10">Ambil {pending}</span>}
+    </div>
+  );
+}
+
+// Monster on the board: same card face as in hand, plus numbers, status and attached energy
+function BoardCard({ inst, side, selected, targetable, flash, attack, onClick, onHover }) {
+  const badges = [
+    inst.pos === 'def' && 'Defending',
+    inst.shield && 'Shield',
+    inst.burn > 0 && 'Burning',
+    (inst.frozen || inst.stun > 0) && 'Frozen',
+    inst.sick && 'New',
+  ].filter(Boolean);
+  return (
+    <motion.div
+      role="button"
+      tabIndex={0}
+      aria-label={CARDS[inst.id].name}
+      className="relative h-full w-full cursor-pointer"
+      animate={{ y: attack ? [0, side === 'player' ? -28 : 28, 0] : 0 }}
+      transition={{ duration: 0.4 }}
+      onClick={onClick}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}
+      onMouseEnter={() => onHover({})}
+      onMouseLeave={() => onHover(null)}
+    >
+      <CardFit
+        id={inst.id}
+        hideStats
+        className={clsx(
+          'shadow-[0_4px_10px_rgba(0,0,0,.5)]',
+          selected && 'outline outline-[3px] outline-yellow-300',
+          targetable && 'animate-pulse outline outline-[3px] outline-red-500',
+          flash && `fx-${flash}`,
+        )}
+      >
+        {badges.length > 0 && (
+          <div className="absolute inset-x-0 top-[18%] flex flex-wrap justify-center gap-0.5 px-0.5">
+            {badges.map((b) => (
+              <span key={b} className="rounded bg-black/75 px-1 text-[0.65em] font-extrabold leading-snug text-white">{b}</span>
+            ))}
+          </div>
+        )}
+        {/* energy attached to the monster */}
+        {inst.energy?.length > 0 && (
+          <div className="absolute inset-x-0 bottom-[2%] flex flex-wrap justify-center gap-[0.15em] px-0.5">
+            {inst.energy.map((t, i) => <EnergyIcon key={i} type={t} />)}
+          </div>
+        )}
+      </CardFit>
+    </motion.div>
+  );
+}
+
+// Piles at the board edge: Discard (tap to view) and Deck
+function Pile({ kind, side, count, topId, flash, onClick, disabled }) {
+  const label = { deck: 'Deck', discard: 'Discard' }[kind];
+  const back = kind !== 'discard';
+  return (
+    <div
+      role="button"
+      tabIndex={disabled ? -1 : 0}
+      aria-disabled={disabled}
+      data-fx={`${side}:${kind}`}
+      onClick={disabled ? undefined : onClick}
+      onKeyDown={(e) => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onClick(); } }}
+      aria-label={label}
+      title={label}
+      className={clsx(
+        TILE_SIZE,
+        'relative block h-[6.4em] w-[4.8em] shrink-0 overflow-hidden rounded-[0.5em] border-2 shadow-[0_3px_8px_rgba(0,0,0,.5)] lg:h-[calc(var(--u,12px)*11.5)] lg:w-[calc(var(--u,12px)*9)]',
+        !disabled && 'cursor-pointer',
+        flash && `fx-${flash}`,
+        back ? 'bg-gradient-to-br from-[#2a3446] via-[#171d28] to-[#10141c]' : topId ? 'border-transparent hover:brightness-110' : 'border-dashed border-white/40 bg-black/30',
+        back && 'border-[#2f6fdc]/70',
+      )}
+    >
+      {back && <CardBack />}
+      {!back && topId && <CardFit id={topId} />}
+      <span className="absolute left-0.5 top-0.5 z-10 rounded bg-black/65 px-1 text-[8px] font-extrabold uppercase leading-tight text-white">{label}</span>
+      <span className="absolute bottom-0.5 right-0.5 z-10 rounded-full bg-black/75 px-1.5 text-[10px] font-extrabold tabular-nums text-white">{count}</span>
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/*  Layar duel                                                        */
+/*  Duel screen                                                       */
 /* ------------------------------------------------------------------ */
-// 3 hadiah + 3 slot monster sejajar, jadi lebar sidebar ikut dihitung
-const boardUnit = (side) => `clamp(5px, calc((100dvh - 300px) / 23), min(11px, calc((100vw - ${side ? 700 : 420}px) / 62)))`;
-const BOARD_UNIT_MOBILE = 'clamp(5px, min(calc((100dvh - 250px) / 23), calc((100vw - 120px) / 29)), 12px)';
+// Board: Active (largest) + bench per side; piles sit at the left/right edge.
+// The hand sits beside the bench, so the full screen height goes to duel cards; leave side room for the hand.
+const boardUnit = (side) => `clamp(6px, min(calc((100dvh - 48px) / 53.5), calc((100vw - ${side ? 600 : 310}px) / ${BENCH.length * 9 + 40})), 26px)`;
+const BOARD_UNIT_MOBILE = 'clamp(6px, min(calc((100dvh - 250px) / 52), calc((100vw - 8px) / 38)), 16px)';
 
 function useIsMobile() {
   const query = '(max-width: 1023px)';
@@ -361,25 +541,48 @@ function useIsMobile() {
   return m;
 }
 
+// Roll the next energy from the deck composition (energyTypes = [[element, weight], ...]).
+const rollEnergy = (p) => {
+  const t = p.energyTypes;
+  if (!Array.isArray(t) || !Array.isArray(t[0])) return null;
+  let r = Math.random() * t.reduce((s, [, w]) => s + w, 0);
+  for (const [el, w] of t) { if ((r -= w) <= 0) return el; }
+  return t[0][0];
+};
+
+// Keeps each player's "next energy" (energyUpcoming):
+// - none yet -> roll one
+// - new turn -> the previewed energy becomes the current one, then roll a new preview
+function withUpcoming(prev, next) {
+  const players = { ...next.players };
+  ['player', 'enemy'].forEach((side) => {
+    let p = next.players[side];
+    const queued = p.energyUpcoming ?? prev?.players[side].energyUpcoming;
+    const newTurn = !!prev && next.active !== prev.active && next.active === side;
+    if (newTurn && queued && p.energyNext) {
+      p = { ...p, energyNext: queued, energyUpcoming: rollEnergy(p) };
+    } else if (!queued) {
+      p = { ...p, energyUpcoming: rollEnergy(p) };
+    } else if (p.energyUpcoming !== queued) {
+      p = { ...p, energyUpcoming: queued };
+    }
+    players[side] = p;
+  });
+  return { ...next, players };
+}
+
 export default function Duel({ config, onExit, onRematch }) {
-  const [init] = useState(() =>
-    setupPrizes(
-      createGame({
-        playerDeck: config.deck,
-        enemyDeck: config.enemyDeck,
-        playerName: config.playerName,
-        enemyName: config.enemy.name.split(',')[0],
-        enemyAvatar: config.enemy.avatar,
-      }),
-    ),
+  const [g, setG] = useState(() =>
+    createGame({
+      playerDeck: config.deck,
+      enemyDeck: config.enemyDeck,
+      playerName: config.playerName,
+      enemyName: config.enemy.name.split(',')[0],
+      enemyAvatar: config.enemy.avatar,
+    }),
   );
-  const [g, setG] = useState(init.g);
-  const gRef = useRef(init.g);
-  const [prizes, setPrizes] = useState(init.prizes);
-  const [pending, setPending] = useState({ player: 0, enemy: 0 });
-  const prizesRef = useRef(init.prizes);
-  const pendingRef = useRef({ player: 0, enemy: 0 });
-  const [detail, setDetail] = useState(() => startEntries(init.g));
+  const gRef = useRef(g);
+  const [detail, setDetail] = useState(() => startEntries(g));
   const detailId = useRef(0);
   const [sel, setSel] = useState(null);
   const [mode, setMode] = useState(null);
@@ -405,15 +608,18 @@ export default function Duel({ config, onExit, onRematch }) {
   const mobileRef = useRef(isMobile);
   mobileRef.current = isMobile;
   const [showHand, setShowHand] = useState(false);
-  // sidebar kanan (desktop): pilihan disimpan agar tetap sama di duel berikutnya
+  const [graveOf, setGraveOf] = useState(null);
+  const [drag, setDrag] = useState(null); // hand card / energy currently being dragged
+  const [over, setOver] = useState(null); // slot highlighted while dragging
+  // right sidebar (desktop): the choice is saved so it stays the same in the next duel
   const [showSide, setShowSide] = useState(() => {
     try { return localStorage.getItem('duel:sidePanel') === '1'; } catch { return false; }
   });
   useEffect(() => {
-    try { localStorage.setItem('duel:sidePanel', showSide ? '1' : '0'); } catch { /* abaikan */ }
+    try { localStorage.setItem('duel:sidePanel', showSide ? '1' : '0'); } catch { /* ignore */ }
   }, [showSide]);
 
-  /* ---------- efek visual ---------- */
+  /* ---------- visual effects ---------- */
   const pushCut = useCallback((item) => {
     if (!item.cardId || mobileRef.current) return;
     if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -437,32 +643,33 @@ export default function Duel({ config, onExit, onRematch }) {
       const monId = (side, slot) => gRef.current.players[side].monsters[slot]?.id ?? prevState?.players[side].monsters[slot]?.id;
       list.forEach((e, i) => {
         setTimeout(() => {
-          try { runFx(e, i, list); } catch (err) { /* animasi tidak boleh mengganggu duel */ }
+          try { runFx(e, i, list); } catch (err) { /* animations must never break the duel */ }
           const key = e.slot != null ? `${e.side}:${e.slot}` : `${e.side}:lp`;
           switch (e.type) {
             case 'dmg':
-              addFloat(key, e.value > 0 ? `-${e.value}${e.mult > 1 ? ' ▲' : e.mult < 1 ? ' ▼' : ''}` : 'Blok', e.mult > 1 ? '#fb923c' : '#f87171');
+              addFloat(key, e.value > 0 ? `-${e.value}${e.mult > 1 ? ' ▲' : e.mult < 1 ? ' ▼' : ''}` : 'Block', e.mult > 1 ? '#fb923c' : '#f87171');
               setFlashFor(key, 'dmg'); if (e.value > 0) sfx.hit(); else sfxx.defend(); break;
             case 'heal': addFloat(key, `+${e.value}`, '#4ade80'); setFlashFor(key, 'heal'); sfx.heal(); break;
             case 'lpdmg': addFloat(`${e.side}:lp`, `-${e.value}`, '#f87171'); setFlashFor(`${e.side}:lp`, 'dmg'); sfx.hit(); break;
             case 'lpheal': addFloat(`${e.side}:lp`, `+${e.value}`, '#4ade80'); setFlashFor(`${e.side}:lp`, 'heal'); sfx.heal(); break;
             case 'buff': addFloat(key, e.value ? `+${e.value}` : '▲', '#fde047'); setFlashFor(key, 'buff'); sfx.buff(); break;
-            case 'shield': addFloat(key, 'Tertahan', '#93c5fd'); sfxx.defend(); break;
-            case 'shieldup': addFloat(key, 'Perisai', '#93c5fd'); sfxx.defend(); break;
-            case 'stun': addFloat(key, 'Beku', '#7dd3fc'); break;
-            case 'burn': addFloat(key, 'Terbakar', '#fb923c'); break;
-            case 'summon': setFlashFor(key, 'summon'); sfxx.summon(CARDS[monId(e.side, e.slot)]?.element, CARDS[monId(e.side, e.slot)]?.rarity); pushCut({ kind: 'big', side: e.side, cardId: monId(e.side, e.slot), label: 'Panggil!' }); break;
-            case 'destroy': addFloat(key, 'Hancur', '#f87171'); sfx.destroy(); break;
-            case 'bounce': addFloat(key, 'Kembali ke tangan', '#a5f3fc'); break;
+            case 'attach': addFloat(key, '+Energy', '#fde047'); setFlashFor(key, 'buff'); sfx.buff(); break;
+            case 'shield': addFloat(key, 'Absorbed', '#93c5fd'); sfxx.defend(); break;
+            case 'shieldup': addFloat(key, 'Shield', '#93c5fd'); sfxx.defend(); break;
+            case 'stun': addFloat(key, 'Frozen', '#7dd3fc'); break;
+            case 'burn': addFloat(key, 'Burning', '#fb923c'); break;
+            case 'summon': setFlashFor(key, 'summon'); sfxx.summon(CARDS[monId(e.side, e.slot)]?.element, CARDS[monId(e.side, e.slot)]?.rarity); pushCut({ kind: 'big', side: e.side, cardId: monId(e.side, e.slot), label: 'Summon!' }); break;
+            case 'destroy': addFloat(key, 'Destroyed', '#f87171'); sfx.destroy(); break;
+            case 'bounce': addFloat(key, 'Returned to hand', '#a5f3fc'); break;
             case 'attack': setAttacking({ key: `${e.side}:${e.slot}`, id: Math.random() }); sfxx.attack(CARDS[monId(e.side, e.slot)]?.element); setTimeout(() => setAttacking(null), 500); pushCut({ kind: 'peek', side: e.side, cardId: monId(e.side, e.slot) }); break;
             case 'skill': addFloat(key, e.name, '#c4b5fd'); sfxx.skill(CARDS[monId(e.side, e.slot)]?.element); pushCut({ kind: 'big', side: e.side, cardId: monId(e.side, e.slot), label: e.name }); break;
             case 'cast': if (!e.hidden) { setBanner({ id: Math.random(), cardId: e.id, side: e.side }); sfxx.cast(CARDS[e.id]?.element, CARDS[e.id]?.rarity); pushCut({ kind: 'peek', side: e.side, cardId: e.id }); } break;
             case 'trap': setBanner({ id: Math.random(), cardId: e.id, side: e.side, trap: true }); break;
             case 'reaction': addFloat(key, e.name, '#f0abfc'); setFlashFor(key, 'buff'); sfx.buff(); break;
-            case 'evolve': addFloat(key, 'Evolusi!', '#fde047'); setFlashFor(key, 'summon'); sfx.buff(); pushCut({ kind: 'big', side: e.side, cardId: e.to, label: 'Evolusi!' }); break;
+            case 'evolve': addFloat(key, 'Evolve!', '#fde047'); setFlashFor(key, 'summon'); sfx.buff(); pushCut({ kind: 'big', side: e.side, cardId: e.to, label: 'Evolve!' }); break;
             case 'swap': addFloat(`${e.side}:${e.a}`, '⇄', '#a5f3fc'); addFloat(`${e.side}:${e.b}`, '⇄', '#a5f3fc'); break;
-            case 'draw': if (e.side === 'player') sfx.draw(); break;
-            case 'turn': setBanner({ id: Math.random(), text: e.side === 'player' ? 'Giliranmu' : 'Giliran Lawan' }); sfx.turn(); break;
+            case 'draw': setFlashFor(`${e.side}:deck`, 'buff'); if (e.side === 'player') sfx.draw(); break;
+            case 'turn': setBanner({ id: Math.random(), text: e.side === 'player' ? 'Your Turn' : "Opponent's Turn" }); sfx.turn(); break;
             default: break;
           }
         }, i * 150);
@@ -479,47 +686,15 @@ export default function Duel({ config, onExit, onRematch }) {
 
   useEffect(() => {
     const first = gRef.current.active;
-    setBanner({ id: 1, text: first === 'player' ? 'Kamu jalan duluan!' : `${gRef.current.names.enemy} jalan duluan` });
+    setBanner({ id: 1, text: first === 'player' ? 'You go first!' : `${gRef.current.names.enemy} goes first` });
   }, []);
 
-  /* ---------- aksi ---------- */
+  /* ---------- actions ---------- */
   const act = useCallback(
     (a) => {
       const prev = gRef.current;
-      let next = reduce(prev, a);
+      const next = reduce(prev, a);
       if (a.type === 'TOGGLE') sfxx.toggle(next.players[a.side]?.monsters[a.slot]?.pos);
-
-      const earned = next.winner ? { player: { n: 0, names: [] }, enemy: { n: 0, names: [] } } : countKills(prev, next);
-      const prizeLog = [];
-      ['player', 'enemy'].forEach((side) => {
-        const room = prizesRef.current[side].length - (side === 'player' ? pendingRef.current.player : 0);
-        const n = Math.min(earned[side].n, Math.max(0, room));
-        if (n <= 0) return;
-        if (side === 'enemy') {
-          const list = [...prizesRef.current.enemy];
-          const got = [];
-          for (let i = 0; i < n; i += 1) got.push(list.splice(Math.floor(Math.random() * list.length), 1)[0]);
-          prizesRef.current = { ...prizesRef.current, enemy: list };
-          next = giveToHand(next, 'enemy', got);
-          sfxx.prize(CARDS[got[0]?.id]?.rarity);
-        } else {
-          pendingRef.current = { ...pendingRef.current, player: pendingRef.current.player + n };
-        }
-        prizeLog.push({
-          id: ++detailId.current,
-          kind: 'kartu',
-          side,
-          text: `${side === 'player' ? 'Kamu' : prev.names.enemy} mendapat ${n} kartu hadiah`,
-          cause: `${earned[side].names.join(', ')} hancur${side === 'player' ? ' — pilih kartu hadiah di samping papan' : ''}`,
-        });
-        addFloat(`${side}:lp`, `+${n} Hadiah`, '#fde047');
-      });
-      if (prizeLog.length) {
-        setPrizes(prizesRef.current);
-        setPending(pendingRef.current);
-        setDetail((d) => [...d, ...prizeLog].slice(-300));
-        sfx.draw();
-      }
 
       gRef.current = next;
       setG(next);
@@ -527,34 +702,17 @@ export default function Duel({ config, onExit, onRematch }) {
         const items = explainAction(prev, next, a).map((it) => ({ ...it, id: ++detailId.current }));
         if (items.length) setDetail((d) => [...d, ...items].slice(-300));
       } catch (err) {
-        /* penjelasan tidak boleh mengganggu jalannya duel */
+        /* explanations must never break the duel */
       }
       if (a.side === 'player') { setSel(null); setMode(null); }
       processFx(next.fx, prev);
     },
-    [processFx, addFloat],
+    [processFx],
   );
 
-  const takePrize = (idx) => {
-    if (pendingRef.current.player <= 0) return;
-    const list = prizesRef.current.player;
-    const card = list[idx];
-    if (!card) return;
-    prizesRef.current = { ...prizesRef.current, player: list.filter((_, i) => i !== idx) };
-    pendingRef.current = { ...pendingRef.current, player: pendingRef.current.player - 1 };
-    setPrizes(prizesRef.current);
-    setPending(pendingRef.current);
-    const next = giveToHand(gRef.current, 'player', [card]);
-    gRef.current = next;
-    setG(next);
-    setDetail((d) => [...d, { id: ++detailId.current, kind: 'kartu', side: 'player', text: `Kamu mengambil hadiah: ${CARDS[card.id]?.name ?? 'kartu'}` }].slice(-300));
-    addFloat('player:lp', `+${CARDS[card.id]?.name ?? 'Kartu'}`, '#fde047');
-    sfxx.prize(CARDS[card.id]?.rarity);
-  };
-
-  // AI lawan
+  // Opponent AI (pauses while an Active replacement is pending)
   useEffect(() => {
-    if (g.winner || g.active !== 'enemy') return undefined;
+    if (g.winner || g.active !== 'enemy' || g.promote) return undefined;
     const t = setTimeout(() => {
       const a = chooseAction(gRef.current, 'enemy', config.difficulty);
       act(a);
@@ -562,7 +720,16 @@ export default function Duel({ config, onExit, onRematch }) {
     return () => clearTimeout(t);
   }, [g, act, config.difficulty]);
 
-  // hasil akhir
+  // AI picks its Active replacement, even when it is not its turn
+  useEffect(() => {
+    if (g.winner || g.promote !== 'enemy') return undefined;
+    const t = setTimeout(() => {
+      act(chooseAction(gRef.current, 'enemy', config.difficulty));
+    }, 700);
+    return () => clearTimeout(t);
+  }, [g.promote, g.winner, act, config.difficulty]);
+
+  // final result
   useEffect(() => {
     if (g.winner && !doneRef.current) {
       doneRef.current = true;
@@ -576,39 +743,18 @@ export default function Duel({ config, onExit, onRematch }) {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [g.log.length, showLog]);
 
-  /* ---------- turunan ---------- */
+  /* ---------- derived state ---------- */
   const me = g.players.player;
   const myTurn = g.active === 'player' && !g.winner;
+  const promoting = g.promote === 'player' && !g.winner;
 
-  /* ---------- tangan: paginasi panah ---------- */
-  const handBox = useRef(null);
-  const stepRef = useRef(0);
-  const [perPage, setPerPage] = useState(7);
-  const [handPage, setHandPage] = useState(0);
-
-  useLayoutEffect(() => {
-    const box = handBox.current;
-    if (!box) return undefined;
-    const calc = () => {
-      const row = box.querySelector('[data-hand-row]');
-      const items = row?.children;
-      if (!items || items.length === 0) return;
-      const w = items[0].offsetWidth;
-      if (items.length >= 2) stepRef.current = items[1].offsetLeft - items[0].offsetLeft;
-      else if (!stepRef.current) stepRef.current = w;
-      const step = stepRef.current || w || 80;
-      const avail = box.clientWidth - 2 * 40 - 24;
-      setPerPage(Math.max(1, Math.floor((avail - w) / step) + 1));
-    };
-    calc();
-    const ro = new ResizeObserver(calc);
-    ro.observe(box);
-    return () => ro.disconnect();
-  }, [me.hand.length]);
-
-  const handPages = Math.max(1, Math.ceil(me.hand.length / perPage));
-  const page = Math.min(handPage, handPages - 1);
-  const visibleHand = me.hand.slice(page * perPage, page * perPage + perPage);
+  // force the player to pick an Active replacement from the Bench
+  useEffect(() => {
+    if (!promoting) return;
+    const valid = BENCH.filter((s) => g.players.player.monsters[s]).map((slot) => ({ side: 'player', slot }));
+    setSel(null);
+    setMode({ kind: 'promote', need: null, valid });
+  }, [promoting, g]);
 
   const selInfo = useMemo(() => {
     if (!sel) return null;
@@ -640,31 +786,30 @@ export default function Duel({ config, onExit, onRematch }) {
     return () => clearTimeout(t);
   }, [detail.length, g.log.length, showSide, stickLog]);
 
+  useLayoutEffect(() => {
+    if (isMobile || !selInfo || !myTurn) { setDock(null); return undefined; }
 
- useLayoutEffect(() => {
-  if (isMobile || !selInfo || !myTurn) { setDock(null); return undefined; }
+    const find = () => {
+      if (selInfo.kind === 'hand') return document.querySelector(`[data-hand-uid="${selInfo.card.uid}"]`);
+      if (selInfo.kind === 'mon' && selInfo.side === 'player') return document.querySelector(`[data-fx="player:${selInfo.slot}"]`);
+      return null;
+    };
 
-  const find = () => {
-    if (selInfo.kind === 'hand') return document.querySelector(`[data-hand-uid="${selInfo.card.uid}"]`);
-    if (selInfo.kind === 'mon' && selInfo.side === 'player') return document.querySelector(`[data-fx="player:${selInfo.slot}"]`);
-    return null;
-  };
+    const calc = () => {
+      const el = find();
+      if (!el) { setDock(null); return; }
+      const r = el.getBoundingClientRect();
+      setDock({ x: r.left + r.width / 2, y: r.top });
+    };
 
-  const calc = () => {
-    const el = find();
-    if (!el) { setDock(null); return; }
-    const r = el.getBoundingClientRect();
-    setDock({ x: r.left + r.width / 2, y: r.top });
-  };
-
-  calc();
-  const raf = requestAnimationFrame(calc);
-  window.addEventListener('resize', calc);
-  return () => {
-    cancelAnimationFrame(raf);
-    window.removeEventListener('resize', calc);
-  };
-}, [selInfo, myTurn, mode, isMobile, page, showSide, me.hand.length]); // eslint-disable-line react-hooks/exhaustive-deps
+    calc();
+    const raf = requestAnimationFrame(calc);
+    window.addEventListener('resize', calc);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', calc);
+    };
+  }, [selInfo, myTurn, mode, isMobile, showSide, me.hand.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = hover || selInfo;
   const shownId = shown?.cardId ?? null;
 
@@ -672,10 +817,13 @@ export default function Duel({ config, onExit, onRematch }) {
     sfx.click();
     const valid = [];
     if (kind === 'evolve') {
-      [0, 1, 2].forEach((slot) => canEvolve(g, 'player', slot, extra.uid).ok && valid.push({ side: 'player', slot }));
+      ALL_SLOTS.forEach((slot) => canEvolve(g, 'player', slot, extra.uid).ok && valid.push({ side: 'player', slot }));
     } else if (kind === 'attack') {
       attackTargets(g, 'player', extra.slot).forEach((t) => t !== 'direct' && valid.push({ side: 'enemy', slot: t }));
+    } else if (kind === 'retreat') {
+      BENCH.forEach((s) => canSwap(g, 'player', extra.slot, s).ok && valid.push({ side: 'player', slot: s }));
     } else {
+      // 'attach' (attach energy) uses need 'allyMonster' -> all of our monsters are targets
       const side = need === 'allyMonster' ? 'player' : 'enemy';
       g.players[side].monsters.forEach((m, slot) => m && valid.push({ side, slot }));
     }
@@ -687,64 +835,76 @@ export default function Duel({ config, onExit, onRematch }) {
       if (mode.kind === 'evolve') act({ type: 'EVOLVE', side: 'player', uid: mode.uid, slot });
       else if (mode.kind === 'play') act({ type: 'PLAY', side: 'player', uid: mode.uid, target: slot });
       else if (mode.kind === 'skill') act({ type: 'SKILL', side: 'player', slot: mode.slot, target: slot });
+      else if (mode.kind === 'promote') act({ type: 'PROMOTE', side: 'player', slot });
+      else if (mode.kind === 'retreat') act({ type: 'SWAP', side: 'player', a: mode.slot, b: slot });
       else if (mode.kind === 'attack') act({ type: 'ATTACK', side: 'player', slot: mode.slot, target: slot });
+      else if (mode.kind === 'attach') act({ type: 'ATTACH', side: 'player', slot });
       return;
     }
+    if (promoting) return; // must pick the Active replacement first
     sfx.click();
     setMode(null);
     setSel({ kind: 'mon', side, slot });
   };
 
   const inspect = (v, isHover) => {
-    if (isHover) return;
+    if (isHover || promoting) return;
     setSel({ kind: 'card', cardId: v.cardId });
     setMode(null);
   };
 
-  const cancel = () => { setMode(null); };
-  const clearSel = () => { setSel(null); setMode(null); };
+  const cancel = () => { if (!promoting) setMode(null); };
+  const clearSel = () => { setSel(null); if (!promoting) setMode(null); };
 
   function attackReason(slot) {
-    if (g.turn <= 1) return 'Giliran pertama belum boleh menyerang';
+    if (slot !== ACTIVE) return 'Only the Active monster can attack';
+    if (g.turn <= 1) return 'No attacking on the first turn';
     const m = me.monsters[slot];
-    if (m.pos === 'def') return 'Posisi bertahan tidak bisa menyerang';
-    return whyCannotAct(g, 'player', slot) || '';
+    if (m.pos === 'def') return 'Defending monsters cannot attack';
+    const why = whyCannotAct(g, 'player', slot);
+    if (why) return why;
+    if (!canPay(m.energy, skillCost(CARDS[m.id]))) return 'Not enough energy';
+    return '';
   }
 
-  /* ---------- tombol aksi ---------- */
+  /* ---------- action buttons ---------- */
   function renderActions() {
-    if (!selInfo) return null;
-    if (!myTurn) return <p className="text-xs text-white/80">Menunggu giliranmu…</p>;
+    if (!selInfo && !mode) return null;
+    if (!myTurn && !promoting) return <p className="text-xs text-white/80">Waiting for your turn…</p>;
     if (mode) {
       return (
         <div className="space-y-2">
           <p className="rounded-md bg-red-600/40 p-2 text-center text-xs font-bold text-white">
-            {mode.valid.length ? 'Ketuk target yang menyala merah' : 'Tidak ada target'}
+            {mode.kind === 'promote'
+              ? 'Pick a bench monster to become Active'
+              : mode.kind === 'attach'
+                ? 'Pick a monster to attach energy to'
+                : mode.valid.length ? 'Tap a red-highlighted target' : 'No targets'}
           </p>
-          <Btn onClick={cancel}><X size={14} /> Batal</Btn>
+          {!promoting && <Btn onClick={cancel}><X size={14} /> Cancel</Btn>}
         </div>
       );
     }
     if (selInfo.kind === 'hand') {
       const d = CARDS[selInfo.cardId];
       if (d.evolvesFrom) {
-        const checks = [0, 1, 2].map((s) => canEvolve(g, 'player', s, selInfo.card.uid));
-        if (checks.some((c) => c.ok)) return <Btn primary onClick={() => startTarget('evolve', null, { uid: selInfo.card.uid })}>Evolusi</Btn>;
+        const checks = ALL_SLOTS.map((s) => canEvolve(g, 'player', s, selInfo.card.uid));
+        if (checks.some((c) => c.ok)) return <Btn primary onClick={() => startTarget('evolve', null, { uid: selInfo.card.uid })}>Evolve</Btn>;
         const why = checks.find((c, i) => me.monsters[i]?.id === d.evolvesFrom)?.reason;
-        return <p className="text-xs font-bold text-yellow-300">{why || `Butuh ${CARDS[d.evolvesFrom]?.name} di arena`}</p>;
+        return <p className="text-xs font-bold text-yellow-300">{why || `Requires ${CARDS[d.evolvesFrom]?.name} on the field`}</p>;
       }
       const chk = canPlayCard(g, 'player', selInfo.card.uid);
       if (!chk.ok) return <p className="text-xs font-bold text-yellow-300">{chk.reason}</p>;
       if (d.type === 'monster') {
         return (
           <div className="grid grid-cols-2 gap-2">
-            <Btn primary onClick={() => act({ type: 'PLAY', side: 'player', uid: selInfo.card.uid, pos: 'atk' })}>Serang</Btn>
-            <Btn onClick={() => act({ type: 'PLAY', side: 'player', uid: selInfo.card.uid, pos: 'def' })}>Bertahan</Btn>
+            <Btn primary onClick={() => act({ type: 'PLAY', side: 'player', uid: selInfo.card.uid, pos: 'atk' })}>Attack</Btn>
+            <Btn onClick={() => act({ type: 'PLAY', side: 'player', uid: selInfo.card.uid, pos: 'def' })}>Defend</Btn>
           </div>
         );
       }
-      if (chk.need) return <Btn primary onClick={() => startTarget('play', chk.need, { uid: selInfo.card.uid })}>Pilih target</Btn>;
-      const label = d.type === 'trap' ? 'Pasang jebakan' : d.type === 'field' ? 'Aktifkan medan' : 'Mainkan';
+      if (chk.need) return <Btn primary onClick={() => startTarget('play', chk.need, { uid: selInfo.card.uid })}>Choose target</Btn>;
+      const label = d.type === 'trap' ? 'Set trap' : d.type === 'field' ? 'Activate field' : 'Play';
       return <Btn primary onClick={() => act({ type: 'PLAY', side: 'player', uid: selInfo.card.uid })}>{label}</Btn>;
     }
     if (selInfo.kind === 'mon' && selInfo.side === 'player') {
@@ -764,7 +924,7 @@ export default function Duel({ config, onExit, onRematch }) {
               primary={atkOk}
               disabled={!atkOk}
               className={icon}
-              title={direct ? 'Serang langsung' : 'Serang'}
+              title={direct ? 'Direct attack' : 'Attack'}
               onClick={() => {
                 if (direct) act({ type: 'ATTACK', side: 'player', slot, target: 'direct' });
                 else if (targets.length === 1) act({ type: 'ATTACK', side: 'player', slot, target: targets[0] });
@@ -777,7 +937,7 @@ export default function Duel({ config, onExit, onRematch }) {
               <Btn
                 disabled={!sc.ok}
                 className={icon}
-                title={`Skill: ${d.skill.name} (${d.skill.cost} energi)`}
+                title={`Skill: ${d.skill.name}`}
                 onClick={() => (sc.need ? startTarget('skill', sc.need, { slot }) : act({ type: 'SKILL', side: 'player', slot }))}
               >
                 <Sparkles size={18} />
@@ -797,27 +957,37 @@ export default function Duel({ config, onExit, onRematch }) {
             <Btn
               disabled={inst.acted}
               className={icon}
-              title={toAtk ? 'Ganti ke serang' : 'Ganti ke bertahan'}
+              title={toAtk ? 'Switch to attack' : 'Switch to defense'}
               onClick={() => act({ type: 'TOGGLE', side: 'player', slot })}
             >
               {toAtk ? <Sword size={18} /> : <Shield size={18} />}
             </Btn>
-            {[0, 1, 2].filter((to) => to !== slot).map((to) => {
-              const Arrow = to === 1 ? ArrowUp : to === 0 ? ArrowLeft : ArrowRight;
-              return (
-                <Btn
-                  key={to}
-                  disabled={!canSwap(g, 'player', slot, to).ok}
-                  className={icon}
-                  title={`Tukar ke ${to === 1 ? 'depan' : to === 0 ? 'kiri' : 'kanan'} (1 energi)`}
-                  onClick={() => act({ type: 'SWAP', side: 'player', a: slot, b: to })}
-                >
-                  <Arrow size={18} />
-                </Btn>
-              );
-            })}
+            {slot === ACTIVE ? (
+              <Btn
+                disabled={!BENCH.some((s) => canSwap(g, 'player', ACTIVE, s).ok)}
+                className={icon}
+                title="Retreat: swap with bench (1 energy)"
+                onClick={() => startTarget('retreat', null, { slot })}
+              >
+                <ArrowDown size={18} />
+              </Btn>
+            ) : (
+              <Btn
+                disabled={!canSwap(g, 'player', slot, ACTIVE).ok}
+                className={icon}
+                title="Make Active (1 energy)"
+                onClick={() => act({ type: 'SWAP', side: 'player', a: slot, b: ACTIVE })}
+              >
+                <ArrowUp size={18} />
+              </Btn>
+            )}
           </div>
-          {!atkOk && <p className="text-[11px] text-white/80">Serang: {attackReason(slot)}</p>}
+          {d.skill && (
+            <div className="flex items-center gap-1 text-[11px] text-white/80">
+              Skill cost: <EnergyCost cost={skillCost(d)} size="sm" />
+            </div>
+          )}
+          {!atkOk && <p className="text-[11px] text-white/80">Attack: {attackReason(slot)}</p>}
           {d.skill && !sc.ok && <p className="text-[11px] text-white/80">Skill: {sc.reason}</p>}
           {d.ult && !ult.ok && <p className="text-[11px] text-white/80">Ultimate: {ult.reason}</p>}
         </div>
@@ -826,50 +996,123 @@ export default function Duel({ config, onExit, onRematch }) {
     return null;
   }
 
-  // dock hanya muncul kalau ada aksi yang bisa ditekan
+  // the dock only appears when there is an action that can be pressed
   const hasActions = (() => {
     if (!selInfo || !myTurn) return false;
-    if (mode) return true; // mode pilih target tetap tampil (ada tombol Batal)
+    if (mode) return true; // target-picking mode still shows (it has a Cancel button)
     if (selInfo.kind === 'hand') {
       const d = CARDS[selInfo.cardId];
       return d.evolvesFrom
-        ? [0, 1, 2].some((s) => canEvolve(g, 'player', s, selInfo.card.uid).ok)
+        ? ALL_SLOTS.some((s) => canEvolve(g, 'player', s, selInfo.card.uid).ok)
         : canPlayCard(g, 'player', selInfo.card.uid).ok;
     }
     return selInfo.kind === 'mon' && selInfo.side === 'player';
   })();
 
   const usable = (c) => (CARDS[c.id].evolvesFrom
-    ? [0, 1, 2].some((i) => canEvolve(g, 'player', i, c.uid).ok)
+    ? ALL_SLOTS.some((i) => canEvolve(g, 'player', i, c.uid).ok)
     : canPlayCard(g, 'player', c.uid).ok);
   const playable = myTurn ? me.hand.filter(usable).length : 0;
   const lines = shownId ? describeCard(CARDS[shownId]) : [];
 
-  const statusText = mode
-    ? 'Pilih target…'
-    : (() => { const l = [...detail].reverse().find((x) => x.kind !== 'giliran'); return l ? l.text : ''; })();
+  const statusText = promoting
+    ? 'Pick a bench monster to become Active'
+    : mode?.kind === 'attach'
+      ? 'Pick a monster to attach energy to'
+      : mode
+        ? 'Pick a target…'
+        : myTurn && needsOpening(g, 'player')
+          ? (playable ? 'Place 1 monster in the Active spot (free)' : 'No monster can be placed. Press End Turn.')
+          : (() => { const l = [...detail].reverse().find((x) => x.kind !== 'giliran'); return l ? l.text : ''; })();
 
-  const renderLane = (side) => (
-    <div className="flex items-center justify-center gap-2 sm:gap-4">
-      <PrizePile desktop={!isMobile} cards={prizes[side]} pending={side === 'player' ? pending.player : 0} mine={side === 'player'} onTake={takePrize} />
-      <div className="duel-lane flex gap-2 p-2 sm:gap-3">
-        {[0, 1, 2].map((s) => (
-          <Slot
-            key={s} g={g} side={side} slot={s} sel={sel} mode={mode} floats={floats} flash={flash} attacking={attacking} onClick={onTile}
-            onHover={(v) => setHover(v ? { ...v, cardId: g.players[side].monsters[s]?.id, side, slot: s } : null)}
-          />
-        ))}
+  // Drag & drop onto slots (desktop). Monster -> empty slot (Active/Bench),
+  // evolution card -> its base monster, targeted card -> target monster, energy -> our monster.
+  const dropOk = (side, slot) => {
+    if (!drag || !myTurn || promoting) return false;
+    const m = g.players[side].monsters[slot];
+    if (drag.energy) return side === 'player' && !!m && canAttachEnergy(g, 'player', slot).ok;
+    const d = CARDS[drag.cardId];
+    if (d.evolvesFrom) return side === 'player' && !!m && canEvolve(g, 'player', slot, drag.uid).ok;
+    const chk = canPlayCard(g, 'player', drag.uid);
+    if (!chk.ok) return false;
+    if (d.type === 'monster') return side === 'player' && !m && (!chk.opening || slot === ACTIVE);
+    if (!chk.need) return false;
+    return !!m && side === (chk.need === 'allyMonster' ? 'player' : 'enemy');
+  };
+  const endDrag = () => { setDrag(null); setOver(null); };
+  const dropCard = (side, slot) => {
+    if (!dropOk(side, slot)) { endDrag(); return; }
+    if (drag.energy) { endDrag(); act({ type: 'ATTACH', side: 'player', slot }); return; }
+    const d = CARDS[drag.cardId];
+    const uid = drag.uid;
+    endDrag();
+    if (d.evolvesFrom) act({ type: 'EVOLVE', side: 'player', uid, slot });
+    else if (d.type === 'monster') act({ type: 'PLAY', side: 'player', uid, pos: 'atk', slot });
+    else act({ type: 'PLAY', side: 'player', uid, target: slot });
+  };
+
+  // TCG Live-style layout. Opponent (top): bench, then active. You (bottom): active, then bench.
+  // Discard and Deck sit at the board edge (left for the opponent, right for you).
+  const renderSide = (side) => {
+    const p = g.players[side];
+    const mine = side === 'player';
+    const slotEl = (s) => (
+      <Slot
+        key={s} g={g} side={side} slot={s} sel={sel} mode={mode} floats={floats} flash={flash} attacking={attacking} onClick={onTile}
+        dropState={drag && dropOk(side, s) ? (over === `${side}:${s}` ? 'over' : 'ok') : null}
+        onDragOver={(e) => {
+          if (!dropOk(side, s)) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          if (over !== `${side}:${s}`) setOver(`${side}:${s}`);
+        }}
+        onDragLeave={() => setOver((o) => (o === `${side}:${s}` ? null : o))}
+        onDrop={(e) => { e.preventDefault(); dropCard(side, s); }}
+        onHover={(v) => setHover(v ? { ...v, cardId: g.players[side].monsters[s]?.id, side, slot: s } : null)}
+      />
+    );
+    const piles = (
+      <div className={clsx('absolute top-1/2 z-[3] flex -translate-y-1/2 flex-col gap-1.5 lg:gap-2', mine ? 'right-0 lg:flex-row' : 'left-0 lg:flex-row-reverse')}>
+        <Pile kind="discard" side={side} count={p.grave.length} topId={p.grave[p.grave.length - 1]?.id} onClick={() => setGraveOf(side)} />
+        <Pile kind="deck" side={side} count={p.deck.length} flash={flash[`${side}:deck`]} disabled />
       </div>
-      <div className="w-6 shrink-0 lg:hidden" aria-hidden />
-    </div>
-  );
+    );
+    const active = <div className="flex justify-center">{slotEl(ACTIVE)}</div>;
+    // bench slightly fanned (opponent mirrored); spacing stays fixed
+    const bench = (
+      <div className="flex justify-center gap-1.5 sm:gap-2">
+        {BENCH.map((s, i) => {
+          const tilt = Math.max(-3, Math.min(3, (i - (BENCH.length - 1) / 2) * 3));
+          return <div key={s} style={{ transform: `rotate(${mine ? tilt : -tilt}deg)` }}>{slotEl(s)}</div>;
+        })}
+      </div>
+    );
+    return (
+      <div className="relative flex w-full flex-1 flex-col justify-between gap-1.5">
+        {piles}
+        {mine ? <>{active}{bench}</> : <>{bench}{active}</>}
+      </div>
+    );
+  };
 
-  /* ---------- tampilan ---------- */
+  // width of the empty space beside the bench (used by your hand and the opponent's hand)
+  const sideWidth = `calc(50% - var(--u, 12px) * ${BENCH.length * 4.5} - 64px)`;
+
+  /* ---------- view ---------- */
   return (
     <div className="no-select duel-root relative flex h-[100dvh] w-full overflow-hidden overscroll-none">
-      {/* panel kiri (desktop): detail kartu & aksi */}
+      {/* left panel (desktop): card details & actions */}
       <aside className="relative z-[2] hidden w-64 shrink-0 flex-col border-r-2 border-cyan-400/50 bg-[#0a1c4a]/90 lg:flex xl:w-72">
-        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-x-hidden overflow-y-scroll p-3 [scrollbar-gutter:stable]">
+          <div className="shrink-0 space-y-1.5">
+            <span className={clsx('tcg-hex-tag text-xs', g.active === 'player' ? 'is-me' : 'is-foe')}>
+              Turn {g.turn} · {g.active === 'player' ? 'You' : 'Opponent'}
+            </span>
+            <div className={clsx('rounded bg-black/55 px-2 py-1.5 text-xs leading-snug', mode ? 'font-bold text-yellow-200' : 'text-white')}>
+              {statusText || '—'}
+            </div>
+          </div>
+
           {shownId ? (
             <>
               <FitWidth>
@@ -880,7 +1123,7 @@ export default function Duel({ config, onExit, onRematch }) {
 
               <div className="flex flex-wrap gap-1.5 text-[11px]">
                 {[
-                  `Biaya ${CARDS[shownId].cost}`,
+                  `Cost ${CARDS[shownId].cost}`,
                   ELEMENTS[CARDS[shownId].element]?.name,
                   RARITY[CARDS[shownId].rarity]?.name,
                 ].filter(Boolean).map((t) => (
@@ -897,159 +1140,148 @@ export default function Duel({ config, onExit, onRematch }) {
                   ))}
                 </div>
               )}
-              {
-                CARDS[shownId].kw?.length > 0 && (
-                  <div className="space-y-1.5 rounded-md border border-white/25 bg-black/35 p-2.5 text-xs leading-snug">
-                    {CARDS[shownId].kw?.length > 0 && (
-                      <ul className="space-y-1 text-[11px] leading-snug text-white/75">
-                        {CARDS[shownId].kw.map((k) => <li key={k}><b className="text-white">{KEYWORDS[k]?.name ?? k}</b> <br /> {KEYWORDS[k]?.desc}</li>)}
-                      </ul>
-                    )}
-                  </div>
-                )
-              }
-              {/* {CARDS[shownId].flavor && <p className="text-[11px] italic leading-snug text-white/60">“{CARDS[shownId].flavor}”</p>} */}
+              {CARDS[shownId].kw?.length > 0 && (
+                <div className="space-y-1.5 rounded-md border border-white/25 bg-black/35 p-2.5 text-xs leading-snug">
+                  <ul className="space-y-1 text-[11px] leading-snug text-white/75">
+                    {CARDS[shownId].kw.map((k) => <li key={k}><b className="text-white">{KEYWORDS[k]?.name ?? k}</b> <br /> {KEYWORDS[k]?.desc}</li>)}
+                  </ul>
+                </div>
+              )}
             </>
           ) : (
             <p className="rounded-md border border-dashed border-white/30 p-4 text-center text-xs text-white/70">
-              Arahkan kursor atau ketuk kartu untuk melihat detail dan aksi.
+              Hover or tap a card to see its details and actions.
             </p>
           )}
 
           <div className="mt-auto flex shrink-0 items-center justify-between gap-2 rounded-md border border-white/25 bg-black/35 px-2.5 py-2 text-[11px] tabular-nums text-white/90">
             <span>LP <b className="text-white">{me.lp}</b></span>
-            <span>Energi <b className="text-white">{me.mana}/{me.maxMana}</b></span>
-            <span>Hadiah <b className="text-white">{prizes.player.length}</b></span>
+            <span>Mana <b className="text-white">{me.mana}/{me.maxMana}</b></span>
           </div>
-
-          {/* {shownId && selInfo && <div className="shrink-0 pt-1">{renderActions()}</div>} */}
         </div>
       </aside>
 
-      {/* papan */}
+      {/* board */}
       <main
         ref={mainRef}
-        className="duel-main relative flex min-h-0 min-w-0 flex-1 flex-col gap-1 overflow-hidden pb-[max(0.25rem,env(safe-area-inset-bottom))]"
+        className="duel-main relative flex min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden pb-[max(0.25rem,env(safe-area-inset-bottom))]"
         style={{ '--u': isMobile ? BOARD_UNIT_MOBILE : boardUnit(showSide) }}
       >
-        {/* ===== zona lawan (merah) ===== */}
-        <div className="duel-zone is-foe !items-stretch !justify-start gap-1 px-2 pb-3 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4">
+        {/* ===== opponent zone (red) ===== */}
+        <div className="duel-zone is-foe flex-1 lg:min-h-0 !items-stretch !justify-end gap-1 px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4">
           <PlayerBar g={g} side="enemy" floats={floats.filter((f) => f.key === 'enemy:lp')} flash={flash['enemy:lp']} active={g.active === 'enemy' && !g.winner} />
           <Strip g={g} side="enemy" onInspect={inspect} />
-          {renderLane('enemy')}
+          {renderSide('enemy')}
+          <EnemyHand count={g.players.enemy.hand.length} width={sideWidth} />
+          <EnergyZone g={g} side="enemy" active={g.active === 'enemy'} />
         </div>
 
-        {/* ===== garis tengah: giliran + End Turn ===== */}
-        <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-2 sm:px-4">
-          <div className="flex w-full max-w-3xl items-center gap-2">
-            <span className={clsx('tcg-hex-tag shrink-0 text-[11px] sm:text-xs', g.active === 'player' ? 'is-me' : 'is-foe')}>
-              Giliran {g.turn} · {g.active === 'player' ? 'Kamu' : 'Lawan'}
+        {/* ===== controls floating on the line between the two zones (takes no space) ===== */}
+        <div className="relative z-20 h-0">
+          <div className="pointer-events-none absolute inset-x-2 top-0 flex -translate-y-1/2 items-center justify-between gap-2 sm:inset-x-4 lg:justify-end">
+            <span className={clsx('tcg-hex-tag shrink-0 text-[11px] lg:hidden', g.active === 'player' ? 'is-me' : 'is-foe')}>
+              Turn {g.turn} · {g.active === 'player' ? 'You' : 'Opponent'}
             </span>
-            <div
-              className={clsx('min-w-0 flex-1 truncate rounded bg-black/55 px-2 py-1 text-center text-[11px] sm:text-xs', mode ? 'font-bold text-yellow-200' : 'text-white')}
-              title={detail.length ? detail[detail.length - 1].text : ''}
-            >
-              {statusText}
+            <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/25 bg-[#0a1c4a]/75 p-1.5 shadow-[0_8px_24px_rgba(0,0,0,.45)] backdrop-blur-md">
+              <button
+                className="grid h-9 w-9 place-items-center rounded-full text-white/85 transition hover:bg-white/15 active:scale-95 lg:hidden"
+                onClick={() => setShowLog(true)}
+                aria-label="Log"
+                title="Duel log"
+              >
+                <ScrollText size={16} />
+              </button>
+              <button
+                className={clsx('hidden h-9 w-9 place-items-center rounded-full transition hover:bg-white/15 active:scale-95 lg:grid', showSide ? 'bg-white/15 text-white' : 'text-white/85')}
+                onClick={() => { sfx.click(); setShowSide((v) => !v); }}
+                title={showSide ? 'Hide duel log' : 'Show duel log'}
+                aria-label={showSide ? 'Hide duel log' : 'Show duel log'}
+                aria-pressed={showSide}
+              >
+                {showSide ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
+              </button>
+              <button
+                className="grid h-9 w-9 place-items-center rounded-full text-red-200 transition hover:bg-red-500/30 active:scale-95"
+                onClick={() => setConfirmQuit(true)}
+                aria-label="Concede"
+                title="Concede"
+              >
+                <Flag size={16} />
+              </button>
+              <span className="mx-0.5 h-6 w-px bg-white/20" aria-hidden />
+              <button
+                className={clsx(
+                  'h-10 rounded-full px-5 text-sm font-extrabold uppercase tracking-wide transition active:scale-95 disabled:cursor-not-allowed',
+                  myTurn && !mode && !g.promote
+                    ? 'bg-gradient-to-b from-yellow-200 to-yellow-400 text-slate-900 shadow-[0_0_18px_rgba(250,204,21,.6)] hover:brightness-110'
+                    : 'bg-white/10 text-white/40',
+                )}
+                disabled={!myTurn || !!g.promote}
+                onClick={() => { sfx.click(); act({ type: 'END_TURN', side: 'player' }); }}
+              >
+                End Turn
+              </button>
             </div>
-            <button className="btn btn-sm !px-2 lg:hidden" onClick={() => setShowLog(true)} aria-label="Catatan"><ScrollText size={14} /></button>
-            <button
-              className="btn btn-sm !hidden !px-2 lg:!inline-flex"
-              onClick={() => { sfx.click(); setShowSide((v) => !v); }}
-              title={showSide ? 'Sembunyikan catatan duel' : 'Tampilkan catatan duel'}
-              aria-label={showSide ? 'Sembunyikan catatan duel' : 'Tampilkan catatan duel'}
-              aria-pressed={showSide}
-            >
-              {showSide ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
-            </button>
-            <button className="btn btn-sm btn-danger !px-2" onClick={() => setConfirmQuit(true)} aria-label="Menyerah"><Flag size={14} /></button>
-            <button
-              className={clsx('tcg-endturn shrink-0', myTurn && !mode && 'is-ready')}
-              disabled={!myTurn}
-              onClick={() => { sfx.click(); act({ type: 'END_TURN', side: 'player' }); }}
-            >
-              End<br />Turn
-            </button>
           </div>
         </div>
 
-        {/* ===== zona kamu (biru) ===== */}
-        <div className="duel-zone is-me !items-stretch !justify-start gap-1 px-2 pt-3 sm:px-4">
-          {renderLane('player')}
+        {/* ===== your zone (blue) ===== */}
+        <div className="duel-zone is-me !items-stretch !justify-start gap-1 px-2 pt-2 sm:px-4 lg:min-h-0 lg:flex-1 lg:pb-1">
+          {renderSide('player')}
           <Strip g={g} side="player" onInspect={inspect} />
           <PlayerBar g={g} side="player" floats={floats.filter((f) => f.key === 'player:lp')} flash={flash['player:lp']} active={myTurn} />
 
-          {/* tangan (desktop): panah kiri/kanan */}
-          <div ref={handBox} className="hidden shrink-0 items-center justify-center gap-1 pb-1 pt-2 lg:flex">
-            <button
-              className="btn btn-sm !h-9 !w-9 shrink-0 !p-0 disabled:opacity-20"
-              disabled={page <= 0}
-              onClick={() => setHandPage(page - 1)}
-              aria-label="Kartu sebelumnya"
-            >
-              <ChevronLeft size={18} />
-            </button>
+          {/* Energy zone: new energy each turn, drag it or tap and then pick a monster */}
+          <EnergyZone
+            g={g}
+            side="player"
+            active={myTurn}
+            armed={mode?.kind === 'attach'}
+            onPick={() => {
+              if (mode?.kind === 'attach') { cancel(); return; }
+              if (!canAttachEnergy(g, 'player', null).ok) return;
+              setSel(null);
+              startTarget('attach', 'allyMonster', {});
+            }}
+            onDragStart={() => { setSel(null); setMode(null); setDrag({ energy: true }); }}
+            onDragEnd={endDrag}
+          />
 
-            <div className="flex min-w-0 flex-col items-center">
-              <div data-hand-row className="flex w-max gap-2 px-3 sm:gap-3">
-                {visibleHand.map((c) => {
-                  const ok = myTurn && usable(c);
-                  const on = sel?.kind === 'hand' && sel.uid === c.uid;
-                  return (
-                    <div
-                      key={c.uid}
-                      data-hand-uid={c.uid}
-                      className={clsx(
-                        // paksa kartu diam dan tanpa bayangan, termasuk gaya bawaan Card
-                        'rounded-lg [&_*]:!shadow-none [&>*]:![transform:none] [&>*]:![translate:none]',
-                        on ? 'outline outline-2 outline-yellow-300' : 'hover:brightness-125',
-                      )}
-                      onMouseEnter={() => setHover({ cardId: c.id })}
-                      
-                      onMouseLeave={() => setHover(null)}
-                    >
-                      <Card
-                        id={c.id}
-                        size="hand"
-                        selected={on}
-                        dim={!ok}
-                        onClick={() => { sfx.click(); setMode(null); setSel(on ? null : { kind: 'hand', uid: c.uid }); }}
-                      />
-                    </div>
-                  );
-                })}
-                {me.hand.length === 0 && <p className="px-6 py-8 text-sm text-white/80">Tanganmu kosong</p>}
-              </div>
-            </div>
+          {/* hand (desktop): to the left of the bench, overlapping */}
+          <HandFan
+            width={sideWidth}
+            cards={me.hand}
+            selectedUid={sel?.kind === 'hand' ? sel.uid : null}
+            canUse={(c) => myTurn && usable(c)}
+            canDrag={!promoting}
+            onHover={setHover}
+            onDragStart={(c) => { setSel(null); setMode(null); setDrag({ uid: c.uid, cardId: c.id }); }}
+            onDragEnd={endDrag}
+            onSelect={(c, on) => {
+              if (promoting) return;
+              sfx.click(); setMode(null); setSel(on ? null : { kind: 'hand', uid: c.uid });
+            }}
+          />
 
-            <button
-              className="btn btn-sm !h-9 !w-9 shrink-0 !p-0 disabled:opacity-20"
-              disabled={page >= handPages - 1}
-              onClick={() => setHandPage(page + 1)}
-              aria-label="Kartu berikutnya"
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
-
-          {/* tangan (mobile): tombol pembuka bottom sheet */}
+          {/* hand (mobile): button that opens a bottom sheet */}
           <div className="shrink-0 pb-1 pt-1 lg:hidden">
             <button className="btn w-full !py-3 text-sm" onClick={() => { sfx.click(); setShowHand(true); }}>
-              <Hand size={16} /> Lihat kartu
+              <Hand size={16} /> View cards
               <span className="rounded-full bg-black/35 px-2 py-0.5 text-xs tabular-nums">{me.hand.length}</span>
               {playable > 0 && (
-                <span className="rounded-full bg-green-400/30 px-2 py-0.5 text-[11px] font-bold text-green-100">{playable} bisa dimainkan</span>
+                <span className="rounded-full bg-green-400/30 px-2 py-0.5 text-[11px] font-bold text-green-100">{playable} playable</span>
               )}
             </button>
           </div>
         </div>
       </main>
 
-      {/* panel kanan (desktop): rincian & catatan duel */}
+      {/* right panel (desktop): details & duel log */}
       <aside ref={rightRef} onClickCapture={() => requestAnimationFrame(stickLog)} className={clsx('relative z-[2] hidden w-64 shrink-0 flex-col overflow-hidden border-l-2 border-cyan-400/50 bg-[#0a1c4a]/90 p-3 xl:w-72 [&_*]:!overflow-y-hidden [&_*]:![scrollbar-width:none] [&_*::-webkit-scrollbar]:hidden', showSide && 'lg:flex')}>
         <DuelLog g={g} detail={detail} className="flex-1" />
       </aside>
 
-      {/* sheet mobile */}
+      {/* mobile sheet */}
       <AnimatePresence>
         {selInfo && !mode && (
           <motion.div
@@ -1058,7 +1290,7 @@ export default function Duel({ config, onExit, onRematch }) {
             exit={{ y: 200, opacity: 0 }}
             className="panel fixed inset-x-0 bottom-0 z-30 !rounded-b-none p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
           >
-            <button className="btn btn-sm absolute right-2 top-2 !p-1.5" onClick={clearSel} aria-label="Tutup"><X size={14} /></button>
+            <button className="btn btn-sm absolute right-2 top-2 !p-1.5" onClick={clearSel} aria-label="Close"><X size={14} /></button>
             <div className="flex gap-3">
               <div className="shrink-0"><div className="tcg-cardframe"><Card id={selInfo.cardId} size="md" /></div></div>
               <div className="min-w-0 flex-1 space-y-2">
@@ -1084,47 +1316,47 @@ export default function Duel({ config, onExit, onRematch }) {
             exit={{ y: 80, opacity: 0 }}
             className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t-2 border-red-300 bg-red-800/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
           >
-            <p className="flex-1 text-sm font-bold text-white">Ketuk target yang menyala merah</p>
-            <button className="btn btn-sm" onClick={cancel}>Batal</button>
+            <p className="flex-1 text-sm font-bold text-white">
+              {mode.kind === 'promote'
+                ? 'Pick a bench monster to become Active'
+                : mode.kind === 'attach'
+                  ? 'Tap a monster to attach energy'
+                  : 'Tap a red-highlighted target'}
+            </p>
+            {!promoting && <button className="btn btn-sm" onClick={cancel}>Cancel</button>}
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* dock aksi melayang (desktop) */}
+      {/* floating action dock (desktop): sits above the selected card/monster */}
       <AnimatePresence>
-      {/* dock aksi melayang (desktop): menempel di atas kartu/monster yang dipilih */}
-      {dock && selInfo && hasActions && (() => {
-        const half = (dockW || 160) / 2 + 8;
-        const left = Math.min(Math.max(dock.x, half), window.innerWidth - half);
-        const arrowShift = dock.x - left; // panah tetap menunjuk ke kartu
-        return (
-          <div
-            className="pointer-events-none fixed z-[33] hidden lg:block"
-            style={{ left, top: dock.y - 10, transform: 'translate(-50%, -100%)' }}
-          >
-            <motion.div
-              key={selInfo.kind === 'hand' ? `h${selInfo.card.uid}` : `m${selInfo.slot}`}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.15 }}
+        {dock && selInfo && hasActions && (() => {
+          const half = (dockW || 160) / 2 + 8;
+          const left = Math.min(Math.max(dock.x, half), window.innerWidth - half);
+          return (
+            <div
+              className="pointer-events-none fixed z-[33] hidden lg:block"
+              style={{ left, top: dock.y - (selInfo.kind === 'hand' ? 32 : 10), transform: 'translate(-50%, -100%)' }}
             >
-              <div
-                ref={dockRef}
-                className="pointer-events-auto relative top-36 w-max max-w-[22rem] rounded-xl border border-yellow-200/60 bg-[#0a1c4a]/95 p-1.5 shadow-2xl backdrop-blur [&_.btn]:!min-w-[2.5rem]"
+              <motion.div
+                key={selInfo.kind === 'hand' ? `h${selInfo.card.uid}` : `m${selInfo.slot}`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.15 }}
               >
-                {renderActions()}
-                {/* <span
-                  className="absolute -bottom-1.5 h-3 w-3 -translate-x-1/2 rotate-45 border-b border-r border-yellow-200/60 bg-[#0a1c4a]"
-                  style={{ left: `calc(50% + ${arrowShift}px)` }}
-                /> */}
-              </div>
-            </motion.div>
-          </div>
-        );
-      })()}
+                <div
+                  ref={dockRef}
+                  className={clsx('pointer-events-auto relative w-max max-w-[22rem] rounded-xl border border-yellow-200/60 bg-[#0a1c4a]/95 p-1.5 shadow-2xl backdrop-blur [&_.btn]:!min-w-[2.5rem]', selInfo.kind !== 'hand' && 'top-36')}
+                >
+                  {renderActions()}
+                </div>
+              </motion.div>
+            </div>
+          );
+        })()}
       </AnimatePresence>
 
-      {/* daftar kartu tangan (mobile) */}
+      {/* hand list (mobile) */}
       <AnimatePresence>
         {isMobile && showHand && !g.winner && (
           <motion.div
@@ -1148,10 +1380,10 @@ export default function Duel({ config, onExit, onRematch }) {
             <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-white/40" />
             <div className="flex shrink-0 items-center justify-between px-4 py-2">
               <div>
-                <p className="text-sm font-extrabold">Tangan <span className="font-normal text-white/70">· {me.hand.length} kartu</span></p>
-                <p className="text-[11px] text-white/70">Ketuk kartu untuk melihat aksi</p>
+                <p className="text-sm font-extrabold">Hand <span className="font-normal text-white/70">· {me.hand.length} cards</span></p>
+                <p className="text-[11px] text-white/70">Tap a card to see its actions</p>
               </div>
-              <button className="btn btn-sm !p-1.5" onClick={() => setShowHand(false)} aria-label="Tutup"><X size={14} /></button>
+              <button className="btn btn-sm !p-1.5" onClick={() => setShowHand(false)} aria-label="Close"><X size={14} /></button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
               <div className="grid grid-cols-2 justify-center gap-2.5 pt-1">
@@ -1169,26 +1401,26 @@ export default function Duel({ config, onExit, onRematch }) {
                     />
                   );
                 })}
-                {me.hand.length === 0 && <p className="px-6 py-10 text-sm text-white/80">Tanganmu kosong</p>}
+                {me.hand.length === 0 && <p className="px-6 py-10 text-sm text-white/80">Your hand is empty</p>}
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* log mobile */}
+      {/* mobile log */}
       <AnimatePresence>
         {showLog && (
           <motion.div className="fixed inset-0 z-40 flex items-end bg-black/60 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowLog(false)}>
             <div className="panel flex h-[62dvh] w-full flex-col !rounded-b-none p-3 text-xs" onClick={(e) => e.stopPropagation()}>
-              <div className="mb-2 flex shrink-0 items-center justify-between font-extrabold"><span>Riwayat duel</span><button onClick={() => setShowLog(false)} aria-label="Tutup"><X size={16} /></button></div>
+              <div className="mb-2 flex shrink-0 items-center justify-between font-extrabold"><span>Duel history</span><button onClick={() => setShowLog(false)} aria-label="Close"><X size={16} /></button></div>
               <DuelLog g={g} detail={detail} className="flex-1" />
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* karakter muncul dari pinggir layar */}
+      {/* characters sliding in from the screen edge */}
       <CutIns items={cutIns} />
 
       {/* banner */}
@@ -1206,14 +1438,14 @@ export default function Duel({ config, onExit, onRematch }) {
               <div className="panel flex max-w-[92vw] items-center gap-2 !rounded-full px-4 py-2 text-xs">
                 <span className="shrink-0 text-base leading-none">{CARDS[banner.cardId]?.icon}</span>
                 <span className="shrink-0 text-white/85">
-                  {banner.trap ? 'Jebakan aktif' : banner.side === 'player' ? 'Kamu memainkan' : `${g.names.enemy} memainkan`}
+                  {banner.trap ? 'Trap triggered' : banner.side === 'player' ? 'You played' : `${g.names.enemy} played`}
                 </span>
                 <b className="truncate text-white">{CARDS[banner.cardId]?.name}</b>
               </div>
             ) : banner.cardId ? (
               <div className="flex flex-col items-center gap-2">
                 <span className={clsx('tcg-hex-tag text-xs', banner.side === 'player' ? 'is-me' : 'is-foe')}>
-                  {banner.trap ? 'Jebakan aktif · ' : banner.side === 'player' ? 'Kamu memainkan' : `${g.names.enemy} memainkan`}
+                  {banner.trap ? 'Trap triggered · ' : banner.side === 'player' ? 'You played' : `${g.names.enemy} played`}
                 </span>
                 <Card id={banner.cardId} size="lg" glow />
               </div>
@@ -1229,23 +1461,41 @@ export default function Duel({ config, onExit, onRematch }) {
         )}
       </AnimatePresence>
 
-      {/* konfirmasi menyerah */}
+      {/* discard pile contents */}
       <AnimatePresence>
-        {confirmQuit && !g.winner && (
-          <motion.div className="fixed inset-0 z-[55] flex items-center justify-center bg-[#031634]/80 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div className="panel w-full max-w-sm space-y-3 p-5 text-center">
-              <p className="text-lg font-extrabold tracking-tight">Menyerah?</p>
-              <p className="text-sm text-white/85">Kamu akan dianggap kalah.</p>
-              <div className="flex gap-2">
-                <button className="btn flex-1" onClick={() => setConfirmQuit(false)}>Lanjut main</button>
-                <button className="btn btn-danger flex-1" onClick={() => { setConfirmQuit(false); act({ type: 'CONCEDE', side: 'player' }); }}>Menyerah</button>
+        {graveOf && (
+          <motion.div className="fixed inset-0 z-[45] flex items-center justify-center bg-black/60 p-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setGraveOf(null)}>
+            <div className="panel flex max-h-[80dvh] w-full max-w-2xl flex-col p-3" onClick={(e) => e.stopPropagation()}>
+              <div className="mb-2 flex shrink-0 items-center justify-between text-sm font-extrabold">
+                <span>{graveOf === 'player' ? 'Your discard' : `${g.names.enemy}'s discard`} · {g.players[graveOf].grave.length} cards</span>
+                <button onClick={() => setGraveOf(null)} aria-label="Close"><X size={16} /></button>
+              </div>
+              <div className="grid min-h-0 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-5">
+                {g.players[graveOf].grave.map((c, i) => <Card key={c.uid ?? i} id={c.id} size="md" />)}
+                {g.players[graveOf].grave.length === 0 && <p className="col-span-full py-8 text-center text-sm text-white/70">No discarded cards yet</p>}
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* hasil */}
+      {/* concede confirmation */}
+      <AnimatePresence>
+        {confirmQuit && !g.winner && (
+          <motion.div className="fixed inset-0 z-[55] flex items-center justify-center bg-[#031634]/80 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <div className="panel w-full max-w-sm space-y-3 p-5 text-center">
+              <p className="text-lg font-extrabold tracking-tight">Concede?</p>
+              <p className="text-sm text-white/85">You will be counted as defeated.</p>
+              <div className="flex gap-2">
+                <button className="btn flex-1" onClick={() => setConfirmQuit(false)}>Keep playing</button>
+                <button className="btn btn-danger flex-1" onClick={() => { setConfirmQuit(false); act({ type: 'CONCEDE', side: 'player' }); }}>Concede</button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* result */}
       <AnimatePresence>
         {g.winner && (
           <motion.div className="fixed inset-0 z-[56] flex items-center justify-center bg-[#031634]/85 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1 }}>
@@ -1254,15 +1504,15 @@ export default function Duel({ config, onExit, onRematch }) {
                 className={clsx('text-4xl font-black uppercase tracking-wider', g.winner === 'player' ? 'text-yellow-200' : 'text-red-300')}
                 style={{ textShadow: '0 3px 0 rgba(0,0,0,.5)' }}
               >
-                {g.winner === 'player' ? 'Menang!' : 'Kalah'}
+                {g.winner === 'player' ? 'Victory!' : 'Defeat'}
               </h2>
-              <p className="text-sm text-white/85">{g.reason} · {g.turn} giliran</p>
+              <p className="text-sm text-white/85">{g.reason} · {g.turn} turns</p>
               {reward != null && (
-                <p className="tcg-currency mx-auto !px-4 !py-1 text-base">+{reward} koin</p>
+                <p className="tcg-currency mx-auto !px-4 !py-1 text-base">+{reward} coins</p>
               )}
               <div className="grid gap-2">
-                <button className="btn btn-primary" onClick={onRematch}>Duel Lagi</button>
-                <button className="btn" onClick={onExit}>Kembali ke Menu</button>
+                <button className="btn btn-primary" onClick={onRematch}>Rematch</button>
+                <button className="btn" onClick={onExit}>Back to Menu</button>
               </div>
             </motion.div>
           </motion.div>

@@ -1,8 +1,11 @@
 // Engine duel Elementra — murni (tanpa React), state berupa objek biasa.
 import { CARDS } from '../data/cards.js';
 import { elementMultiplier } from '../data/elements.js';
-import { START_LP, MAX_MANA, HAND_LIMIT, SLOTS, START_HAND } from './constants.js';
+import { START_LP, MAX_MANA, HAND_LIMIT, SLOTS, MONSTER_SLOTS, ACTIVE, BENCH } from './constants.js';
 import { createMechanics, extraFields, filterAttackTargets } from './integrasi.js';
+import { skillCost, canPay, deckEnergyTypes, pickEnergy, discardEnergy } from './energy.js';
+
+const OPENING_HAND = 6; // kartu awal tiap pemain
 
 export const opp = (side) => (side === 'player' ? 'enemy' : 'player');
 const round10 = (n) => Math.round(n / 10) * 10;
@@ -25,12 +28,15 @@ function shuffle(a) {
 }
 const freeSlot = (arr) => arr.findIndex((x) => !x);
 
+const dominantEnergy = (p) =>
+  (Array.isArray(p.energyTypes?.[0]) ? p.energyTypes[0][0] : pickEnergy(p.energyTypes, rand));
+
 // ---------------------------------------------------------------------
 //  Pembuatan permainan
 // ---------------------------------------------------------------------
 export function createGame({
   playerDeck, enemyDeck, playerName = 'Kamu', enemyName = 'Lawan',
-  playerAvatar = '🧙', enemyAvatar = '👹', first, enemyBonusCards = 0,
+  playerAvatar = '🧙', enemyAvatar = '👹', first,
 }) {
   const s = {
     seq: 0, fxSeq: 0, logSeq: 0, turn: 0, active: null, winner: null, reason: null,
@@ -43,20 +49,26 @@ export function createGame({
     lp: START_LP, mana: 0, maxMana: 0,
     deck: shuffle(ids.map((id) => ({ uid: nid(s), id }))),
     hand: [], grave: [],
-    monsters: Array(SLOTS).fill(null),
+    monsters: Array(MONSTER_SLOTS).fill(null),
     traps: Array(SLOTS).fill(null),
     field: null,
+    opened: false, // sudah memasang monster pembuka?
+    // --- sistem energi ---
+    energyTypes: deckEnergyTypes(ids), // tipe energi yang mungkin muncul
+    energyNext: null, // energi giliran ini (belum dipasang)
+    attached: false,
+    energyUpcoming: null, // energi giliran berikutnya (preview, yang benar-benar akan dipakai)
+    energyCount: 0
   });
   s.players.player = mk(playerDeck);
   s.players.enemy = mk(enemyDeck);
 
   const starter = first || (Math.random() < 0.5 ? 'player' : 'enemy');
   s.first = starter;
-  const second = opp(starter);
-  drawCards(s, starter, START_HAND);
-  drawCards(s, second, START_HAND + 1 + enemyBonusCards * (second === 'enemy' ? 1 : 0));
-  if (enemyBonusCards && starter === 'enemy') drawCards(s, 'enemy', enemyBonusCards);
+  drawCards(s, starter, OPENING_HAND);
+  drawCards(s, opp(starter), OPENING_HAND);
   log(s, `Undian: ${s.names[starter]} mendapat giliran pertama.`, starter);
+  ['player', 'enemy'].forEach((sd) => { s.players[sd].energyUpcoming = dominantEnergy(s.players[sd]); });
   startTurn(s, starter);
   s.fx = [];
   return s;
@@ -135,6 +147,7 @@ function makeInst(s, id, pos = 'atk') {
   return {
     uid: nid(s), id, pos, hp: d.hp, maxHp: d.hp,
     bAtk: 0, bDef: 0, tAtk: 0, equips: [],
+    energy: [], // energi yang menempel (array tipe, mis. ['api', 'api', 'petir'])
     shield: d.kw.includes('shield'),
     stun: 0, frozen: false, burn: 0, burnDmg: 0,
     sick: !d.kw.includes('haste') && !d.kw.includes('sergap'), acted: false,
@@ -373,9 +386,22 @@ function startTurn(s, side) {
   const p = s.players[side];
   p.maxMana = Math.min(MAX_MANA, p.maxMana + 1);
   p.mana = p.maxMana;
+  // energi baru muncul di Zona Energi; yang tidak dipasang giliran lalu hilang
+  // state lama (mis. sisa hot-reload) mungkin belum punya energyTypes: hitung dari semua kartu yang dikenal
+  if (!p.energyTypes) {
+    const known = [...p.deck, ...p.hand, ...p.grave, ...p.monsters.filter(Boolean)];
+    p.energyTypes = deckEnergyTypes(known.map((c) => c.id));
+  }
+  p.attached = false;
+  p.energyCount = (p.energyCount || 0) + 1;
+  // energi giliran ini = yang tadi dipreview; lalu undi preview untuk giliran berikutnya
+  p.energyNext = p.energyUpcoming ?? (p.energyCount === 1 ? dominantEnergy(p) : pickEnergy(p.energyTypes, rand));
+  p.energyUpcoming = pickEnergy(p.energyTypes, rand);
+  emit(s, { type: 'energy', side });
   log(s, `— Giliran ${s.turn}: ${s.names[side]} —`, side);
   emit(s, { type: 'turn', side });
-  if (s.turn > 1) drawCards(s, side, 1);
+  // giliran pertama tiap pemain (giliran 1 dan 2) tidak menarik kartu, jadi mulai tepat 6
+  if (s.turn > 2) drawCards(s, side, 1);
   if (s.winner) return;
 
   mech.onTurnStart(s, side);
@@ -388,7 +414,7 @@ function startTurn(s, side) {
     m.frozen = m.stun > 0;
     if (m.stun > 0) m.stun -= 1;
   });
-  for (let slot = 0; slot < SLOTS; slot++) {
+  for (let slot = 0; slot < MONSTER_SLOTS; slot++) {
     const m = p.monsters[slot];
     if (m && m.burn > 0) {
       m.burn -= 1;
@@ -400,11 +426,24 @@ function startTurn(s, side) {
     const f = CARDS[p.field.id];
     if (f.onStart) runFx(s, { side, src: null, element: f.element }, f.onStart);
   }
-  for (let slot = 0; slot < SLOTS; slot++) {
+  for (let slot = 0; slot < MONSTER_SLOTS; slot++) {
     const m = p.monsters[slot];
     if (!m) continue;
     const d = CARDS[m.id];
     if (d.onStart) runFx(s, { side, src: slot, element: d.element }, d.onStart);
+  }
+}
+
+function settlePromote(s, sim) {
+  s.promote = null;
+  if (s.winner) return;
+  for (const side of ['player', 'enemy']) {
+    const m = s.players[side].monsters;
+    if (m[ACTIVE] || !BENCH.some((i) => m[i])) continue;
+    if (!sim) { s.promote = side; return; }
+    // simulasi AI: otomatis pilih bangku terkuat
+    const best = BENCH.filter((i) => m[i]).sort((x, y) => (m[y].hp + CARDS[m[y].id].atk) - (m[x].hp + CARDS[m[x].id].atk))[0];
+    [m[ACTIVE], m[best]] = [m[best], m[ACTIVE]];
   }
 }
 
@@ -417,6 +456,13 @@ function endTurn(s, side) {
 // ---------------------------------------------------------------------
 //  Validasi
 // ---------------------------------------------------------------------
+// Fase pembuka: selama belum pernah mengisi spot Aktif, hanya boleh
+// memasang 1 monster dasar ke sana (gratis) atau mengakhiri giliran.
+export function needsOpening(s, side) {
+  const p = s.players[side];
+  return !p.opened && !p.monsters[ACTIVE];
+}
+
 export function canPlayCard(s, side, uid) {
   if (s.winner) return { ok: false, reason: 'Duel selesai' };
   if (s.active !== side) return { ok: false, reason: 'Bukan giliranmu' };
@@ -426,6 +472,10 @@ export function canPlayCard(s, side, uid) {
   if (!c) return { ok: false, reason: 'Kartu tidak ada di tangan' };
   const d = CARDS[c.id];
   if (d.evolvesFrom) return { ok: false, reason: 'Kartu evolusi: letakkan di atas monster asalnya' };
+  if (needsOpening(s, side)) {
+    if (d.type !== 'monster') return { ok: false, reason: 'Pasang monster ke spot Aktif dulu' };
+    return { ok: true, need: null, opening: true };
+  }
   if (d.cost > p.mana) return { ok: false, reason: 'Energi tidak cukup' };
   if (d.type === 'monster' && freeSlot(p.monsters) < 0) return { ok: false, reason: 'Zona monster penuh' };
   if (d.type === 'trap' && freeSlot(p.traps) < 0) return { ok: false, reason: 'Zona jebakan penuh' };
@@ -455,18 +505,22 @@ export function whyCannotAct(s, side, slot) {
   return null;
 }
 
+// true = serangan biasa juga harus membayar biaya energi yang tertera di kartu (biaya skill)
+export const ATTACK_NEEDS_ENERGY = true;
+
 export function canAttack(s, side, slot) {
   if (s.turn <= 1) return false;
   if (!actorReady(s, side, slot)) return false;
-  return s.players[side].monsters[slot].pos === 'atk';
+  const m = s.players[side].monsters[slot];
+  if (m.pos !== 'atk') return false;
+  return !ATTACK_NEEDS_ENERGY || canPay(m.energy, skillCost(CARDS[m.id]));
 }
 
 export function attackTargets(s, side, slot) {
   const eSide = opp(side);
   const mons = s.players[eSide].monsters.map((m, i) => (m ? i : -1)).filter((i) => i >= 0);
   if (!mons.length) return ['direct'];
-  const taunts = mons.filter((i) => statsOf(s, eSide, i).kw.includes('taunt'));
-  return filterAttackTargets(s, eSide, s.players[side].monsters[slot], taunts.length ? taunts : mons);
+  return filterAttackTargets(s, eSide, s.players[side].monsters[slot], mons);
 }
 
 export function canSkill(s, side, slot) {
@@ -474,15 +528,39 @@ export function canSkill(s, side, slot) {
   const m = s.players[side].monsters[slot];
   const sk = CARDS[m.id].skill;
   if (!sk) return { ok: false, reason: 'Tidak punya skill' };
-  if (sk.cost > s.players[side].mana) return { ok: false, reason: 'Energi tidak cukup' };
+  // biaya skill dibayar dari energi yang menempel pada monster (bukan mana)
+  if (!canPay(m.energy, skillCost(CARDS[m.id]))) return { ok: false, reason: 'Energi belum cukup' };
   if (sk.t === 'enemyMonster' && !s.players[opp(side)].monsters.some(Boolean)) return { ok: false, reason: 'Tidak ada target' };
   if (sk.t === 'allyMonster' && !s.players[side].monsters.some(Boolean)) return { ok: false, reason: 'Tidak ada target' };
   return { ok: true, need: sk.t };
 }
 
+// Boleh memasang energi giliran ini? (slot null = hanya cek giliran & ketersediaan energi)
+export function canAttachEnergy(s, side, slot) {
+  if (s.winner || s.active !== side) return { ok: false, reason: 'Bukan giliranmu' };
+  const p = s.players[side];
+  if (!p.energyNext) return { ok: false, reason: 'Tidak ada energi' };
+  if (p.attached) return { ok: false, reason: 'Sudah memasang energi giliran ini' };
+  if (slot != null && !p.monsters[slot]) return { ok: false, reason: 'Tidak ada monster' };
+  return { ok: true };
+}
+
 // ---------------------------------------------------------------------
 //  Aksi
 // ---------------------------------------------------------------------
+function doAttach(s, side, slot) {
+  if (!canAttachEnergy(s, side, slot).ok) return;
+  const p = s.players[side];
+  const m = p.monsters[slot];
+  const el = p.energyNext;
+  if (!m.energy) m.energy = [];
+  m.energy.push(el);
+  p.energyNext = null;
+  p.attached = true;
+  emit(s, { type: 'attach', side, slot, el });
+  log(s, `Energi ${el} dipasang ke ${CARDS[m.id].name}.`, side);
+}
+
 function doPlay(s, side, a) {
   const chk = canPlayCard(s, side, a.uid);
   if (!chk.ok) return;
@@ -491,13 +569,14 @@ function doPlay(s, side, a) {
   const idx = p.hand.findIndex((c) => c.uid === a.uid);
   const [card] = p.hand.splice(idx, 1);
   const d = CARDS[card.id];
-  p.mana -= d.cost;
+  if (!chk.opening) p.mana -= d.cost;
   emit(s, { type: 'cast', side, id: d.id, hidden: d.type === 'trap' });
 
   const targetOk = (tside, slot) => slot != null && !!s.players[tside].monsters[slot];
 
   if (d.type === 'monster') {
-    const slot = a.slot != null && !p.monsters[a.slot] ? a.slot : freeSlot(p.monsters);
+    let slot = a.slot != null && !p.monsters[a.slot] ? a.slot : freeSlot(p.monsters);
+    if (chk.opening) { slot = ACTIVE; p.opened = true; }
     const m = makeInst(s, d.id, a.pos === 'def' ? 'def' : 'atk');
     m.uid = card.uid;
     p.monsters[slot] = m;
@@ -609,11 +688,15 @@ function doSkill(s, side, a) {
     if (a.target == null || !s.players[tside].monsters[a.target]) return;
     T = { side: tside, slot: a.target };
   }
-  p.mana -= sk.cost;
+  // energi tidak habis saat skill dipakai (kecuali skill punya `discard`)
   m.acted = true;
   emit(s, { type: 'skill', side, slot: a.slot, name: sk.name });
   log(s, `${d.name} memakai skill ${sk.name}!`, side);
   runFx(s, { side, src: a.slot, T, element: d.element }, sk.fx);
+  if (sk.discard && p.monsters[a.slot] === m) {
+    discardEnergy(m, sk.discard.el, sk.discard.n);
+    log(s, `${d.name} membuang ${sk.discard.n} energi.`, side);
+  }
 }
 
 export function reduce(state, a, opts = {}) {
@@ -632,6 +715,9 @@ export function reduce(state, a, opts = {}) {
     case 'SKILL':
       doSkill(s, side, a);
       break;
+    case 'ATTACH':
+      doAttach(s, side, a.slot);
+      break;
     case 'TOGGLE': {
       if (s.active !== side) break;
       const m = s.players[side].monsters[a.slot];
@@ -640,6 +726,15 @@ export function reduce(state, a, opts = {}) {
       m.acted = true;
       emit(s, { type: 'toggle', side, slot: a.slot });
       log(s, `${CARDS[m.id].name} berpindah ke posisi ${m.pos === 'atk' ? 'Serang' : 'Bertahan'}.`, side);
+      break;
+    }
+    case 'PROMOTE': {
+      const m = s.players[side].monsters;
+      if (BENCH.includes(a.slot) && m[a.slot]) {
+        [m[ACTIVE], m[a.slot]] = [m[a.slot], m[ACTIVE]];
+        emit(s, { type: 'swap', side, a: ACTIVE, b: a.slot });
+        log(s, `${CARDS[m[ACTIVE].id].name} maju menjadi Aktif.`, side);
+      }
       break;
     }
     case 'SWAP':
@@ -661,8 +756,15 @@ export function reduce(state, a, opts = {}) {
 }
 
 // Semua aksi legal untuk sebuah sisi (dipakai AI)
+// Catatan: ATTACH sengaja tidak dimasukkan — AI memasang energi lewat aturan khusus di ai.js.
 export function legalActions(s, side) {
   const acts = [];
+  if (s.promote) {
+    if (s.promote === side) {
+      s.players[side].monsters.forEach((m, slot) => m && slot !== ACTIVE && acts.push({ type: 'PROMOTE', side, slot }));
+    }
+    return acts;
+  }
   if (s.winner || s.active !== side) return acts;
   const p = s.players[side];
   const e = s.players[opp(side)];
