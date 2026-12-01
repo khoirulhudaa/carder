@@ -39,12 +39,12 @@ const sk = (name, cost, t, effects) => ({ name, cost, t, fx: effects });
 // =====================================================================
 //  API 🔥
 // =====================================================================
-mon('api_kobar', 'Cindermander', 'api', 'C', 1, 600, 200, 500, '🦎', 'Naga', { kw: ['haste'] }, 'Api kecil yang tak sabar membakar dunia.');
-mon('api_pemanah', 'Flarcher', 'api', 'C', 2, 900, 300, 800, '🏹', 'Pemanah', { skill: sk('Ember Shot', 1, 'enemyMonster', [dmg('T', 500)]) }, 'Anak panahnya tak pernah padam.');
-mon('api_ksatria', 'Magmarok', 'api', 'R', 3, 1400, 600, 1300, '⚔️', 'Ksatria', { summon: [burn('randEnemy', 200)] }, 'Ditempa di dasar kawah gunung berapi.');
-mon('api_penyihir', 'Infernix', 'api', 'R', 4, 1500, 500, 1400, '🧙', 'Penyihir', { skill: sk('Inferno Orb', 2, 'enemyMonster', [dmg('T', 1000)]) }, 'Jubahnya selalu berasap.');
-mon('api_phoenix', 'Hoarora', 'api', 'E', 5, 2100, 800, 2000, '🦚', 'Burung Suci', { kw: ['haste'], death: [token('tkn_abu')] }, 'Dari abu ia lahir kembali, setiap fajar.');
-mon('api_naga', 'Charidrake', 'api', 'L', 7, 3200, 1200, 3400, '🐉', 'Naga', { kw: ['pierce'], summon: [dmg('allEnemy', 600)], skill: sk('Hellfire Breath', 3, null, [dmg('allEnemy', 1000)]) }, 'Satu embusan napasnya membakar seluruh lembah.');
+mon('api_kobar', 'Cindermander', 'api', 'C', 1, 600, 200, 500, '🦎', 'Naga', { kw: ['haste'], img: '/api/api1.jpg' }, 'Api kecil yang tak sabar membakar dunia.');
+mon('api_pemanah', 'Flarcher', 'api', 'C', 2, 900, 300, 800, '🏹', 'Pemanah', { skill: sk('Ember Shot', 1, 'enemyMonster', [dmg('T', 500)]), img: '/api/api2.jpg' }, 'Anak panahnya tak pernah padam.');
+mon('api_ksatria', 'Magmarok', 'api', 'R', 3, 1400, 600, 1300, '⚔️', 'Ksatria', { summon: [burn('randEnemy', 200)], img: '/api/api3.jpg' }, 'Ditempa di dasar kawah gunung berapi.');
+mon('api_penyihir', 'Infernix', 'api', 'R', 4, 1500, 500, 1400, '🧙', 'Penyihir', { skill: sk('Inferno Orb', 2, 'enemyMonster', [dmg('T', 1000)]), img: '/api/api4.jpg' }, 'Jubahnya selalu berasap.');
+mon('api_phoenix', 'Hoarora', 'api', 'E', 5, 2100, 800, 2000, '🦚', 'Burung Suci', { kw: ['haste'], death: [token('tkn_abu')], img: '/api/api5.jpg' }, 'Dari abu ia lahir kembali, setiap fajar.');
+mon('api_naga', 'Charidrake', 'api', 'L', 7, 3200, 1200, 3400, '🐉', 'Naga', { kw: ['pierce'], summon: [dmg('allEnemy', 600)], skill: sk('Hellfire Breath', 3, null, [dmg('allEnemy', 1000)]), img: '/api/api6.jpg' }, 'Satu embusan napasnya membakar seluruh lembah.');
 
 // =====================================================================
 //  AIR 💧
@@ -121,12 +121,13 @@ mon('glp_raja', 'Darkreign', 'gelap', 'L', 7, 3200, 1100, 3300, '😈', 'Raja Ib
 // =====================================================================
 
 // ---------- API ----------
-mon('api_gladiator', 'Blazaxe', 'api', 'R', 3, 1500, 500, 1200, '🪓', 'Prajurit', { kw: ['haste'], summon: [dmg('foe', 300)] }, 'Arena adalah rumahnya, bara adalah teman setianya.');
-mon('api_rubah', 'Vulpyrix', 'api', 'E', 5, 2300, 700, 1900, '🦊', 'Roh Rubah', { foil: 'holo', summon: [burn('randEnemy', 300)] }, 'Tiap ekornya menyimpan satu api yang berbeda.');
+mon('api_gladiator', 'Blazaxe', 'api', 'R', 3, 1500, 500, 1200, '🪓', 'Prajurit', { kw: ['haste'], summon: [dmg('foe', 300)], img: '/api/api7.jpg' }, 'Arena adalah rumahnya, bara adalah teman setianya.');
+mon('api_rubah', 'Vulpyrix', 'api', 'E', 5, 2300, 700, 1900, '🦊', 'Roh Rubah', { foil: 'holo', summon: [burn('randEnemy', 300)], img: '/api/api8.jpg' }, 'Tiap ekornya menyimpan satu api yang berbeda.');
 mon('api_ifrit', 'Volcanifrit', 'api', 'L', 8, 3800, 1200, 3600, '🧞', 'Jin Api', {
   foil: 'ember', tag: 'GX', kw: ['pierce'],
   summon: [dmg('allEnemy', 800)],
   skill: sk('Solar Detonation', 4, null, [dmg('allEnemy', 1500), burn('randEnemy', 400)]),
+  img: '/api/api9.jpg',
 }, 'Gurun pun meleleh saat ia terbangun dari lampunya.');
 
 // ---------- AIR ----------
@@ -286,8 +287,8 @@ field('fd_bulan', 'Crimson Moon Altar', 'gelap', 'E', 3, { el: 'gelap', atk: 400
 // =====================================================================
 
 // ---------- MONSTER ----------
-mon('api_bom', 'Boomber', 'api', 'C', 2, 1100, 100, 600, '🧨', 'Elemental', { death: [dmg('allEnemy', 400)] }, 'Rapuh, tapi meledak saat dipecahkan.');
-mon('api_panglima', 'Magmarshal', 'api', 'E', 5, 2300, 900, 2200, '⚒️', 'Panglima', { kw: ['haste'], skill: sk('War Cry', 2, null, [buff('allAlly', { atk: 300 })]) }, 'Teriakannya menyalakan api di setiap prajurit.');
+mon('api_bom', 'Boomber', 'api', 'C', 2, 1100, 100, 600, '🧨', 'Elemental', { death: [dmg('allEnemy', 400)], img: '/api/api10.jpg' }, 'Rapuh, tapi meledak saat dipecahkan.');
+mon('api_panglima', 'Magmarshal', 'api', 'E', 5, 2300, 900, 2200, '⚒️', 'Panglima', { kw: ['haste'], skill: sk('War Cry', 2, null, [buff('allAlly', { atk: 300 })]), img: '/api/api11.jpg' }, 'Teriakannya menyalakan api di setiap prajurit.');
 mon('air_embun', 'Dewlette', 'air', 'C', 1, 300, 300, 700, '💦', 'Peri Air', { start: [heal('allAlly', 150)] }, 'Setiap pagi ia menitipkan setetes embun untuk sahabatnya.');
 mon('air_salju', 'Frostrella', 'air', 'R', 4, 1300, 800, 1800, '❄️', 'Penyihir', { summon: [stun('randEnemy')] }, 'Senyumnya indah, sentuhannya membekukan.');
 mon('tnh_pemahat', 'Chiselite', 'tanah', 'C', 2, 600, 900, 1300, '🔨', 'Kurcaci', { kw: ['shield'] }, 'Ia memahat perisai sebelum memahat apa pun.');
@@ -307,6 +308,7 @@ mon('api_phoenix_abadi', 'Moltrion', 'api', 'L', 7, 3000, 1000, 3200, '🕊️',
   foil: 'ember', tag: 'EX', kw: ['haste'],
   summon: [burn('randEnemy', 300)],
   death: [token('tkn_abu'), heal('me', 1500)],
+  img: '/api/api12.jpg',
 }, 'Setiap kematian hanyalah awal dari api berikutnya.');
 mon('ntr_archon', 'Dianarch', 'netral', 'L', 7, 2800, 2200, 4200, '🔷', 'Archon', {
   foil: 'frost', tag: 'EX', kw: ['shield', 'taunt'],
@@ -392,8 +394,8 @@ spell('sp_korban', 'Shadow Offering', 'gelap', 'R', 2, 'allyMonster', [destroy('
 relic('rl_jubahbayang', 'Umbral Cloak', 'gelap', 'R', 2, { hp: 500, def: 300, kw: ['lifesteal'] }, '🧥', 'Menelan cahaya, dan juga luka.');
 
 // ---------- API ----------
-mon('api_penyembur', 'Spoutflare', 'api', 'C', 2, 1000, 300, 800, '🧯', 'Prajurit', { skill: sk('Fire Spout', 1, 'enemyMonster', [dmg('T', 400)]) }, 'Napasnya berbau belerang.');
-mon('api_pendekar', 'Embershade', 'api', 'R', 3, 1600, 500, 1100, '🦸', 'Pendekar', { kw: ['haste'] }, 'Pedangnya selalu membara sebelum ditarik.');
+mon('api_penyembur', 'Spoutflare', 'api', 'C', 2, 1000, 300, 800, '🧯', 'Prajurit', { skill: sk('Fire Spout', 1, 'enemyMonster', [dmg('T', 400)]), img: '/api/api13.jpg' }, 'Napasnya berbau belerang.');
+mon('api_pendekar', 'Embershade', 'api', 'R', 3, 1600, 500, 1100, '🦸', 'Pendekar', { kw: ['haste'], img: '/api/api14.jpg' }, 'Pedangnya selalu membara sebelum ditarik.');
 trap('tr_dinding', 'Pyre Wall', 'api', 'C', 2, 'summon', [dmg('trig', 500), burn('trig', 300)], '🔥', 'Api tiba-tiba menyala di jalan masuk.');
 
 // ---------- NETRAL ----------
@@ -415,13 +417,13 @@ relic('rl_kalung', 'Guardian Locket', 'netral', 'C', 2, { def: 300, hp: 500 }, '
 // =====================================================================
 
 // ---------- API 🔥 ----------
-mon('api_kalajengking', 'Skorpyre', 'api', 'C', 1, 600, 200, 500, '🦂', 'Serangga', { summon: [burn('randEnemy', 200)] }, 'Sengatnya meninggalkan bara yang tak mau padam.');
-mon('api_samurai', 'Samurblaze', 'api', 'R', 3, 1500, 600, 1300, '🎎', 'Samurai', { foil: 'ember', kw: ['haste'] }, 'Bilahnya terhunus lebih cepat dari kedipan mata.');
-mon('api_dukun', 'Chandelume', 'api', 'R', 4, 1400, 700, 1600, '🪔', 'Dukun', { skill: sk('Sacred Flame', 2, 'allyMonster', [heal('T', 800), buff('T', { atk: 200 })]) }, 'Apinya menghangatkan kawan, bukan membakar.');
-mon('api_singa', 'Pyroleo', 'api', 'E', 5, 2400, 800, 2200, '🦁', 'Hewan Buas', { foil: 'holo', kw: ['haste'], summon: [dmg('randEnemy', 700)] }, 'Surainya menyala seperti matahari tengah hari.');
-mon('api_salamander', 'Salamagma', 'api', 'E', 5, 2200, 1000, 2400, '🦎', 'Naga', { foil: 'ember', summon: [burn('randEnemy', 300)] }, 'Berenang di lahar seperti ikan di sungai.');
-mon('api_agni', 'Agnitei', 'api', 'L', 7, 3300, 1000, 3200, '🔥', 'Dewa Api', { foil: 'rainbow', tag: 'EX', kw: ['haste'], summon: [burn('randEnemy', 400)], death: [token('tkn_abu')] }, 'Persembahan pertama manusia adalah api miliknya.');
-mon('api_surtr', 'Heatrasur', 'api', 'L', 8, 4000, 1200, 3800, '🌋', 'Raksasa Api', {
+mon('api_kalajengking', 'Skorpyre', 'api', 'C', 1, 600, 200, 500, '🦂', 'Serangga', { summon: [burn('randEnemy', 200)], img: '/api/api15.jpg' }, 'Sengatnya meninggalkan bara yang tak mau padam.');
+mon('api_samurai', 'Samurblaze', 'api', 'R', 3, 1500, 600, 1300, '🎎', 'Samurai', { foil: 'ember', kw: ['haste'], img: '/api/api16.jpg' }, 'Bilahnya terhunus lebih cepat dari kedipan mata.');
+mon('api_dukun', 'Chandelume', 'api', 'R', 4, 1400, 700, 1600, '🪔', 'Dukun', { skill: sk('Sacred Flame', 2, 'allyMonster', [heal('T', 800), buff('T', { atk: 200 })]), img: '/api/api17.jpg' }, 'Apinya menghangatkan kawan, bukan membakar.');
+mon('api_singa', 'Pyroleo', 'api', 'E', 5, 2400, 800, 2200, '🦁', 'Hewan Buas', { foil: 'holo', kw: ['haste'], summon: [dmg('randEnemy', 700)], img: '/api/api18.jpg' }, 'Surainya menyala seperti matahari tengah hari.');
+mon('api_salamander', 'Salamagma', 'api', 'E', 5, 2200, 1000, 2400, '🦎', 'Naga', { foil: 'ember', summon: [burn('randEnemy', 300)], img: '/api/api19.jpg' }, 'Berenang di lahar seperti ikan di sungai.');
+mon('api_agni', 'Agnitei', 'api', 'L', 7, 3300, 1000, 3200, '🔥', 'Dewa Api', { foil: 'rainbow', tag: 'EX', kw: ['haste'], summon: [burn('randEnemy', 400)], death: [token('tkn_abu')], img: '/api/api20.jpg' }, 'Persembahan pertama manusia adalah api miliknya.');
+mon('api_surtr', 'Heatrasur', 'api', 'L', 8, 4000, 1200, 3800, '🌋', 'Raksasa Api', {  img: '/api/api21.jpg',
   foil: 'ember', tag: 'GX', kw: ['pierce'],
   summon: [dmg('allEnemy', 900)],
   skill: sk('Ragnarok Blade', 4, null, [dmg('allEnemy', 1400), burn('randEnemy', 400)]),
@@ -669,6 +671,73 @@ LIST.forEach((c) => {
 });
 
 // =====================================================================
+//  GAMBAR KARTU API NON-MONSTER — file ada di /public/api (api31.jpg ... api42.jpg)
+// =====================================================================
+const API_IMG = {
+  // sihir
+  sp_bolaapi: 31,     // Blaze Burst
+  sp_ledakan: 32,     // Magma Burst
+  sp_meteor: 33,      // Comet Rain
+  sp_tarian: 34,      // Battle Rhythm
+  sp_lahar: 35,       // Magma Lance
+  sp_inferno: 36,     // Ultimate Pyre
+
+  // relik
+  rl_pedang: 37,      // Blaze Blade
+  rl_mahkota: 38,     // Drake Crown
+  rl_cambuk: 39,      // Magma Whip
+
+  // jebakan
+  tr_api: 40,         // Flame Snare
+  tr_ranjau: 41,      // Lava Mine
+  tr_dinding: 42,     // Pyre Wall
+
+  // belum ada gambar: tr_letusan, fd_api, fd_kawah
+};
+
+LIST.forEach((c) => {
+  const n = API_IMG[c.id];
+  if (n) c.img = `/api/api${n}.jpg`;
+});
+
+// =====================================================================
+//  GAMBAR KARTU ANGIN — file ada di /public/angin (angin1.jpg ... angin12.jpg)
+//  Ubah angka di sini kalau ingin menukar gambar antar kartu.
+// =====================================================================
+const ANGIN_IMG = {
+  // ---------- legendaris ----------
+  agn_rajawali: 1,    // Raygale
+  agn_zephyros: 2,    // Tornadzeph
+  agn_garuda: 3,      // Garudyne
+  agn_quetzal: 4,     // Coatlquaza
+  agn_aeolus: 5,      // Aeolurus
+
+  // ---------- epik ----------
+  agn_griffin: 6,     // Bravigriff
+  agn_pegasus: 7,     // Skydash
+  agn_hantu: 8,       // Noctorm
+  agn_naga_awan: 9,   // Altaryn
+  agn_roc: 10,        // Skarmoroc
+
+  // ---------- langka ----------
+  agn_ninja: 11,      // Galeninja
+  agn_kupu: 12,       // Butterbreeze
+
+  // belum ada gambar (21 kartu):
+  // monster : agn_kolibri, agn_elang, agn_topan, agn_layang, agn_penari, agn_penjelajah,
+  //           agn_capung, agn_pendekar, agn_penyair, agn_pemandu
+  // sihir   : sp_badai, sp_semangat, sp_pembalik, sp_tornado, sp_anginsurga
+  // relik   : rl_sepatu, rl_jubahawan
+  // jebakan : tr_pusaran, tr_angin_balas
+  // medan   : fd_angin, fd_langit
+};
+
+LIST.forEach((c) => {
+  const n = ANGIN_IMG[c.id];
+  if (n) c.img = `/angin/angin${n}.jpg`;
+});
+
+// =====================================================================
 //  TOKEN (tidak masuk deck)
 // =====================================================================
 const tok = (id, name, element, atk, def, hp, icon, race, kw = []) => ({
@@ -873,6 +942,31 @@ function scaleFx(list) {
     scaleFx(c.fx);
   }
 });
+
+// =====================================================================
+//  ★★★★★ GELOMBANG 5 — KARTU API BARU (api22–api30) 🔥
+// =====================================================================
+
+// ---------- API 🔥 (WAVE 5) ----------
+mon('api_kobra', 'Infercobra', 'api', 'C', 1, 700, 100, 500, '🐍', 'Hewan Buas', { summon: [burn('foe', 150)], img: '/api/api22.jpg' }, 'Bisanya panas, bukan racun.');
+mon('api_pandai', 'Forgeron', 'api', 'C', 2, 800, 500, 900, '⚒️', 'Pandai Besi', { skill: sk('Heat Strike', 1, 'enemyMonster', [dmg('T', 450)]), img: '/api/api23.jpg' }, 'Palu dan logam cair, itulah dunianya.');
+mon('api_penyerbu', 'Embervade', 'api', 'R', 3, 1600, 400, 1100, '🏃', 'Prajurit', { kw: ['haste'], summon: [dmg('foe', 350)], img: '/api/api24.jpg' }, 'Datang seperti angin panas — cepat dan membakar.');
+mon('api_manticore', 'Mantipyre', 'api', 'R', 4, 1700, 600, 1500, '🦁', 'Monster', { foil: 'ember', kw: ['pierce'], summon: [burn('randEnemy', 250)], img: '/api/api25.jpg' }, 'Ekornya menyengat, mulutnya memuntahkan api.');
+mon('api_pemahat', 'Lavasculpt', 'api', 'R', 4, 1300, 900, 1700, '🗿', 'Pengrajin', { skill: sk('Molten Forge', 2, 'allyMonster', [buff('T', { atk: 400, def: 200 })]), img: '/api/api26.jpg' }, 'Memahat baja membara jadi senjata dewa.');
+mon('api_harimau', 'Blazetiger', 'api', 'E', 5, 2500, 700, 2100, '🐯', 'Hewan Buas', { foil: 'holo', kw: ['haste'], summon: [burn('allEnemy', 200)], img: '/api/api27.jpg' }, 'Loreng apinya menyilaukan sebelum cakarnya menghantam.');
+mon('api_behemoth', 'Pyrothemoth', 'api', 'E', 6, 2800, 1100, 2900, '🦏', 'Raksasa', { foil: 'ember', kw: ['taunt'], death: [dmg('allEnemy', 700)], img: '/api/api28.jpg' }, 'Tubuhnya begitu panas sampai tanah di bawahnya meleleh.');
+mon('api_vulkanos', 'Volkarion', 'api', 'L', 7, 3400, 1100, 3400, '🌋', 'Dewa Api', {
+  foil: 'rainbow', tag: 'EX', kw: ['haste', 'pierce'],
+  summon: [dmg('allEnemy', 700), burn('randEnemy', 400)],
+  skill: sk('Volcanic Surge', 3, null, [dmg('allEnemy', 1100), burn('allEnemy', 300)]),
+  img: '/api/api29.jpg',
+}, 'Di puncak gunung api tertinggi, ia menunggu.');
+mon('api_prometheus', 'Prometheron', 'api', 'L', 8, 3900, 1300, 4000, '🔥', 'Titan Api', {
+  foil: 'ember', tag: 'GX', kw: ['pierce', 'haste'],
+  summon: [burn('allEnemy', 500), dmg('foe', 800)],
+  skill: sk("Eternal Flame", 4, null, [dmg('allEnemy', 1600), burn('allEnemy', 500)]),
+  img: '/api/api30.jpg',
+}, 'Ia mencuri api dari langit dan memberikannya kepada dunia. Dunia belum memaafkannya.');
 
 export const ALL_CARDS = LIST;
 export const CARDS = Object.fromEntries([...LIST, ...Object.values(TOKENS)].map((c) => [c.id, c]));
