@@ -122,7 +122,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
         dim && 'brightness-[.55] saturate-50',
         className,
       )}
-      style={{ width: '10em', height: '14em', ...FONT }}
+      style={{ width: '10em', height: '16em', ...FONT }}
 
       // size card for mobile device
       // style={{ width: '100%', height: '16.5em', ...FONT }}
@@ -173,7 +173,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
           </div>
 
           {/* ===== gambar thumbnail (pakai c.img; tanpa emoji). Sedikit lebih pendek di kartu bersekil agar teks skill muat ===== */}
-          <div className={clsx('relative mx-[0.45em] mt-[0.35em] shrink-0 overflow-hidden rounded-[0.35em] ring-1 ring-inset ring-white/10', hasSkill ? 'h-[4.2em]' : 'h-[5.2em]')}>
+          <div className={clsx('relative mx-[0.45em] mt-[0.35em] shrink-0 overflow-hidden rounded-[0.35em] ring-1 ring-inset ring-white/10', hasSkill ? 'h-[7em]' : 'h-[6.2em]')}>
             {c.img ? (
               <img
                 src={c.img}

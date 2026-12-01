@@ -75,7 +75,10 @@ mon('agn_ninja', 'Galeninja', 'angin', 'R', 3, 1300, 400, 1100, '🥷', 'Ninja',
 mon('agn_topan', 'Twisterus', 'angin', 'R', 4, 1400, 600, 1500, '🌪️', 'Penyihir', { summon: [draw(1)] }, 'Menggulung rahasia dari seluruh penjuru.');
 mon('agn_griffin', 'Bravigriff', 'angin', 'E', 5, 2100, 800, 2100, '🦅', 'Makhluk Langit', { kw: ['haste', 'pierce'] }, 'Cakarnya menembus zirah paling tebal.');
 mon('agn_rajawali', 'Raygale', 'angin', 'L', 7, 3000, 1000, 3000, '🌀', 'Roh Angin', { summon: [draw(2)], skill: sk('Ruinous Typhoon', 3, null, [dmg('allEnemy', 900)]) }, 'Badai pertama di dunia, masih marah.');
-
+mon('agn_sylph', 'Zephyrine', 'angin', 'E', 5, 2200, 800, 2100, '🧝‍♀️', 'Peri Angin', {
+  foil: 'aurora', kw: ['haste'],
+  summon: [draw(1), buff('allAlly', { atk: 200 })],
+}, 'Ia berbisik pada badai, dan badai menurut.');
 // =====================================================================
 //  PETIR ⚡
 // =====================================================================
@@ -215,7 +218,6 @@ spell('sp_pelukan', 'Verdant Hug', 'alam', 'C', 2, null, [heal('me', 1000), heal
 spell('sp_cahaya', 'Smite Beam', 'cahaya', 'E', 4, 'enemyMonster', [destroy('T')], '☀️', 'Tak ada bayangan yang bisa bersembunyi.');
 spell('sp_jiwa', 'Soul Siphon', 'gelap', 'R', 3, 'enemyMonster', [dmg('T', 900), heal('me', 900)], '🧿', 'Nyawa berpindah tangan.');
 spell('sp_bangkit', 'Revive Rite', 'netral', 'E', 4, null, [revive(5)], '⚰️', 'Yang gugur dipanggil kembali.');
-spell('sp_ilmu', 'Old Lore', 'netral', 'C', 2, null, [draw(2)], '📜', 'Gulungan debu penuh rahasia.');
 spell('sp_perisai', 'Mystic Guard', 'netral', 'C', 1, 'allyMonster', [shield('T')], '🔰', 'Cahaya tipis yang menolak satu pukulan.');
 
 // ★ sihir baru
@@ -400,7 +402,7 @@ trap('tr_dinding', 'Pyre Wall', 'api', 'C', 2, 'summon', [dmg('trig', 500), burn
 
 // ---------- NETRAL ----------
 mon('ntr_kucing', 'Meowander', 'netral', 'C', 1, 500, 300, 700, '🐈', 'Hewan', { kw: ['haste'] }, 'Ia pergi ke mana pun ia mau.');
-mon('ntr_tukang', 'Tinkapair', 'netral', 'C', 2, 600, 600, 1000, '🧰', 'Pengrajin', { skill: sk('Quick Repair', 1, 'allyMonster', [heal('T', 500)]) }, 'Semua bisa diperbaiki, katanya.');
+// mon('ntr_tukang', 'Tinkapair', 'netral', 'C', 2, 600, 600, 1000, '🧰', 'Pengrajin', { skill: sk('Quick Repair', 1, 'allyMonster', [heal('T', 500)]) }, 'Semua bisa diperbaiki, katanya.');
 mon('ntr_ksatria', 'Wanderslash', 'netral', 'R', 3, 1300, 800, 1500, '🛡️', 'Ksatria', {}, 'Tak punya rumah, tak punya raja, tak pernah kalah.');
 mon('ntr_golembesi', 'Metagolem', 'netral', 'R', 4, 1400, 1500, 2200, '🦾', 'Golem', { kw: ['taunt'] }, 'Ditempa tanpa nama, dirakit tanpa hati.');
 mon('ntr_penyihir_agung', 'Alakamagus', 'netral', 'E', 5, 2000, 900, 2100, '🪄', 'Penyihir', { summon: [draw(1), mana(1)] }, 'Ia tahu mantra dari semua aliran.');
@@ -409,7 +411,6 @@ mon('ntr_naga_perak', 'Silvaxis', 'netral', 'L', 7, 3300, 1500, 3700, '🐲', 'N
   summon: [dmg('allEnemy', 600)],
   skill: sk('Silver Breath', 3, null, [dmg('allEnemy', 900), heal('me', 700)]),
 }, 'Ia lebih tua dari nama elemen mana pun.');
-spell('sp_ramuan', 'Restore Tonic', 'netral', 'C', 1, 'allyMonster', [heal('T', 800)], '🧪', 'Pahit, tapi manjur.');
 relic('rl_kalung', 'Guardian Locket', 'netral', 'C', 2, { def: 300, hp: 500 }, '🔗', 'Rantai tipis yang menolak maut.');
 
 // =====================================================================
@@ -604,7 +605,139 @@ spell('trn_pelatih', 'Coach Granite', 'netral', 'R', 2, 'allyMonster', [buff('T'
 spell('trn_perawat', 'Nurse Jolie', 'netral', 'E', 3, null, [heal('allAlly', 1200), heal('me', 800)], '👩‍⚕️', 'Semua monster pulih sebelum pertandingan berikutnya.', { tag: 'TRAINER', skin: 'trainer', grad: ['#7f1d3a', '#3b0a1c'] });
 spell('trn_rival', 'Rival Gareth', 'netral', 'E', 3, 'enemyMonster', [bounce('T'), dmg('foe', 500)], '😤', 'Ia datang menantang, lalu mengusir lawan dari arena.', { tag: 'TRAINER', skin: 'trainer', grad: ['#4c1d95', '#1e0a3c'] });
 spell('trn_juara', 'Champion Cynara', 'netral', 'L', 5, null, [buff('allAlly', { atk: 400, def: 300 }), draw(2), mana(1)], '🏅', 'Sabuk juara membangkitkan seluruh pasukan.', { tag: 'TRAINER', skin: 'trainer', grad: ['#7c4a0a', '#2b1705'] });
+// =====================================================================
+//  🎓 KARTU TRAINER — 20 KARTU TAMBAHAN
+//  Format sama dengan trainer di atas: skin 'trainer' + grad [gelap1, gelap2].
+//  Belum punya img, jadi tampil dengan placeholder gradien.
+// =====================================================================
 
+// ---------- Common ----------
+spell('trn_peneliti', 'Researcher Maple', 'netral', 'C', 1, null, [draw(1), heal('me', 300)], '🧑‍🔬', 'Catatan kecil, manfaat besar.', { tag: 'TRAINER', skin: 'trainer', grad: ['#134e4a', '#0f172a'] });
+spell('trn_kadet', 'Cadet Pip', 'netral', 'C', 1, 'allyMonster', [buff('T', { atk: 300 })], '🎒', 'Semangat pemula tak kenal takut.', { tag: 'TRAINER', skin: 'trainer', grad: ['#3f6212', '#1a2e05'] });
+spell('trn_medis', 'Medic Rowan', 'netral', 'C', 2, 'allyMonster', [heal('T', 1000)], '🩺', 'Perban cepat, senyum lebih cepat.', { tag: 'TRAINER', skin: 'trainer', grad: ['#9f1239', '#4c0519'] });
+spell('trn_nelayan', 'Fisher Marlo', 'netral', 'C', 2, null, [draw(1), heal('allAlly', 300)], '🎣', 'Sabar menunggu, hasilnya selalu ada.', { tag: 'TRAINER', skin: 'trainer', grad: ['#075985', '#172554'] });
+
+// ---------- Rare ----------
+spell('trn_penjelajah', 'Ranger Sage', 'netral', 'R', 2, null, [mana(1), draw(1)], '🧭', 'Jalan pintas yang hanya ia kenal.', { tag: 'TRAINER', skin: 'trainer', grad: ['#166534', '#052e16'] });
+spell('trn_petani', 'Farmer Willa', 'netral', 'R', 2, null, [heal('allAlly', 600)], '👩‍🌾', 'Panen besar untuk semua yang lapar.', { tag: 'TRAINER', skin: 'trainer', grad: ['#a16207', '#422006'] });
+spell('trn_pengintai', 'Scout Kestrel', 'netral', 'R', 3, 'enemyMonster', [dmg('T', 600), stun('T')], '🔭', 'Melihat celah sebelum lawan sadar.', { tag: 'TRAINER', skin: 'trainer', grad: ['#374151', '#111827'] });
+spell('trn_insinyur', 'Engineer Voltz', 'netral', 'R', 3, 'allyMonster', [buff('T', { atk: 300, def: 300 }), shield('T')], '🛠️', 'Setiap monster bisa di-upgrade.', { tag: 'TRAINER', skin: 'trainer', grad: ['#92400e', '#1c1917'] });
+spell('trn_bijak', 'Sage Elowen', 'netral', 'R', 3, null, [dmg('allEnemy', 600)], '🔮', 'Satu mantra tua, seluruh arena bergetar.', { tag: 'TRAINER', skin: 'trainer', grad: ['#5b21b6', '#1e1b4b'] });
+spell('trn_detektif', 'Detective Noir', 'netral', 'R', 3, 'enemyMonster', [dmg('T', 500), discard(1)], '🕵️', 'Setiap rahasia lawan terbongkar.', { tag: 'TRAINER', skin: 'trainer', grad: ['#27272a', '#09090b'] });
+spell('trn_penjaga', 'Warden Basalt', 'netral', 'R', 3, 'allyMonster', [shield('T'), buff('T', { def: 500 })], '🛡️', 'Tak satu pun lewat tanpa izinnya.', { tag: 'TRAINER', skin: 'trainer', grad: ['#475569', '#0f172a'] });
+
+// ---------- Epic ----------
+spell('trn_pemburu', 'Hunter Draven', 'netral', 'E', 3, 'enemyMonster', [dmg('T', 1800)], '🏹', 'Satu buruan, satu anak panah.', { tag: 'TRAINER', skin: 'trainer', grad: ['#7c2d12', '#1c0a05'] });
+spell('trn_kolektor', 'Collector Vesper', 'netral', 'E', 4, null, [draw(2), mana(1)], '🗃️', 'Koleksinya tak ada habisnya.', { tag: 'TRAINER', skin: 'trainer', grad: ['#6d28d9', '#1e1b4b'] });
+spell('trn_peledak', 'Blaster Rex', 'netral', 'E', 4, null, [dmg('allEnemy', 900), dmg('foe', 400)], '💣', 'Subtil bukan keahliannya.', { tag: 'TRAINER', skin: 'trainer', grad: ['#b91c1c', '#2a0a0a'] });
+spell('trn_pendeta', 'Priestess Lumen', 'netral', 'E', 4, null, [heal('allAlly', 1000), shield('allAlly')], '🕊️', 'Doa yang menaungi seluruh pasukan.', { tag: 'TRAINER', skin: 'trainer', grad: ['#a16207', '#451a03'] });
+spell('trn_penjaga_makam', 'Gravekeeper Mort', 'netral', 'E', 4, null, [revive(4), heal('me', 500)], '⚰️', 'Ia tahu di mana semua jiwa disimpan.', { tag: 'TRAINER', skin: 'trainer', grad: ['#3730a3', '#0f0a2e'] });
+spell('trn_kapten', 'Captain Aurelia', 'netral', 'E', 4, null, [buff('allAlly', { atk: 300, def: 200 }), draw(1)], '⚓', 'Komandonya jelas, pasukannya tak ragu.', { tag: 'TRAINER', skin: 'trainer', grad: ['#0e7490', '#082f49'] });
+
+// ---------- Legendary ----------
+spell('trn_elite', 'Elite Ignatius', 'netral', 'L', 6, null, [dmg('allEnemy', 1400), burn('randEnemy', 400)], '🔥', 'Tantangan terakhir sebelum puncak liga.', { tag: 'TRAINER', skin: 'trainer', grad: ['#9a3412', '#2a0f05'] });
+spell('trn_komandan', 'Commander Zenith', 'netral', 'L', 6, null, [buff('allAlly', { atk: 500, def: 300 }), draw(2)], '🎖️', 'Satu aba-aba, seluruh barisan bergerak.', { tag: 'TRAINER', skin: 'trainer', grad: ['#1e3a8a', '#0b1226'] });
+spell('trn_emeritus', 'Professor Oakheart', 'netral', 'L', 5, null, [draw(3), mana(2)], '📚', 'Ilmunya setua hutan, semua ia bagikan.', { tag: 'TRAINER', skin: 'trainer', grad: ['#14532d', '#052e16'] });
+
+// =====================================================================
+//  🎓 KARTU TRAINER — GELOMBANG BARU (23 kartu)
+//  TEMPEL di cards.js tepat SETELAH kartu 'trn_emeritus'
+//  dan SEBELUM bagian "GAMBAR KARTU AIR" (harus sebelum blok SKALA ANGKA,
+//  supaya angkanya ikut diperkecil otomatis).
+//  Angka memakai skala LAMA (dibagi 16 oleh blok SKALA ANGKA).
+//  Nama kartu sudah diubah (bukan nama aslinya).
+// =====================================================================
+const trn = (id, name, r, cost, target, effects, icon, flavor, g1, g2) =>
+  spell(id, name, 'netral', r, cost, target, effects, icon, flavor, { tag: 'TRAINER', skin: 'trainer', grad: [g1, g2] });
+
+const trnTool = (id, name, r, cost, bonus, icon, flavor, g1, g2) =>
+  relic(id, name, 'netral', r, cost, bonus, icon, flavor, { tag: 'TRAINER', skin: 'trainer', grad: [g1, g2] });
+
+// ---------- SUPPORTER ----------
+// Professor's Research -> tarik kartu
+trn('trn_dosen', 'Lecturer Quill', 'C', 2, null, [draw(2)], '🖋️', 'Dua halaman catatan, dua ide segar.', '#0f766e', '#042f2e');
+// Boss's Orders -> paksa lawan tukar
+trn('trn_bos', 'Overseer Valk', 'R', 2, 'enemyMonster', [bounce('T')], '🕴️', 'Satu perintah, dan lawan harus mundur dari arena.', '#1f2937', '#030712');
+// Giovanni -> tambah damage
+trn('trn_jenderal', 'Warlord Vance', 'R', 2, null, [tbuff('allAlly', 400)], '🥷', 'Hari ini semua pukulan terasa lebih berat.', '#78350f', '#1c0a02');
+// Erika -> sembuhkan monster Alam
+trn('trn_tukangkebun', 'Gardener Fenna', 'C', 1, 'allyMonster', [heal('T', 800)], '🌷', 'Teh bunga, tawa lembut, luka pun pulih.', '#4d7c0f', '#1a2e05');
+// Misty -> energi
+trn('trn_penyelam', 'Tidecaller Marisol', 'R', 2, 'allyMonster', [heal('T', 400), mana(1)], '🏊‍♀️', 'Ia melempar koin ke kolam, ombak menjawab.', '#0369a1', '#082f49');
+// Blaine -> bonus untuk monster tertentu
+trn('trn_pengolahapi', 'Pyromaster Cinder', 'R', 2, 'allyMonster', [buff('T', { atk: 500 })], '🧑‍🍳', 'Setiap soal api, jawabannya selalu: tambah panas.', '#b45309', '#2a0f05');
+// Brock -> pasang energi / perkuat monster keras
+trn('trn_penambang', 'Miner Granit', 'C', 1, 'allyMonster', [buff('T', { def: 400, hp: 200 })], '⛏️', 'Batu yang keras lahir dari sabar yang lebih keras.', '#57534e', '#1c1917');
+// Koga -> racun, melumpuhkan
+trn('trn_shinobi', 'Shinobi Venomi', 'R', 2, 'enemyMonster', [burn('T', 300), stun('T')], '🥋', 'Racunnya halus, efeknya terasa sampai ke tulang.', '#6b21a8', '#2e1065');
+// Lt. Surge -> pindahkan energi ke petarung utama
+trn('trn_kapten_listrik', 'Captain Dynamo', 'R', 2, 'allyMonster', [buff('T', { atk: 300 }), mana(1)], '🪖', 'Semua tenaga disalurkan ke garis depan.', '#a16207', '#422006');
+// Iono -> kocok ulang tangan
+trn('trn_streamer', 'Streamer Nova', 'E', 3, null, [discard(1), draw(3)], '🎧', 'Kocok semua, ambil lagi, penonton heboh.', '#db2777', '#4a044e');
+// =====================================================================
+//  🎓 KARTU TRAINER — GELOMBANG 3 (18 kartu baru, untuk tr49–tr66)
+//  TEMPEL di cards.js tepat SETELAH kartu 'fd_stadion'
+//  dan SEBELUM bagian "GAMBAR KARTU AIR" (pakai helper trn() & trnTool()
+//  yang sudah ada di blok gelombang sebelumnya).
+//  Angka memakai skala LAMA (dibagi 16 oleh blok SKALA ANGKA).
+// =====================================================================
+
+// ---------- SUPPORTER / KARAKTER ----------
+trn('trn_pawang', 'Tamer Zuri', 'C', 1, 'allyMonster', [heal('T', 500), buff('T', { atk: 200 })], '🧑‍🌾', 'Monster yang dirawat dengan sabar selalu setia.', '#65a30d', '#1a2e05');
+trn('trn_pesulap', 'Magician Flux', 'R', 2, null, [draw(1), dmg('allEnemy', 300)], '🎩', 'Lihat baik-baik, kartunya hilang… dan lawan pun tersengat.', '#7e22ce', '#2e1065');
+trn('trn_pilot', 'Pilot Skye', 'R', 2, 'allyMonster', [tbuff('T', 600), draw(1)], '🧑‍✈️', 'Terbang rendah, menyerang cepat, pulang membawa kabar.', '#0284c7', '#0c4a6e');
+trn('trn_koki', 'Chef Brulée', 'C', 2, null, [heal('allAlly', 500), heal('me', 300)], '👨‍🍳', 'Semua pulih kalau perut sudah kenyang.', '#c2410c', '#431407');
+trn('trn_hakim', 'Judge Verdict', 'E', 4, 'enemyMonster', [destroy('T')], '⚖️', 'Palunya jatuh sekali, putusannya tak bisa banding.', '#334155', '#020617');
+trn('trn_penyair_jalan', 'Bard Lyric', 'R', 2, null, [buff('allAlly', { atk: 200 }), draw(1)], '🪕', 'Satu bait lagu, seluruh pasukan bersemangat.', '#be123c', '#4c0519');
+trn('trn_bandit', 'Rogue Umbra', 'R', 3, 'enemyMonster', [dmg('T', 700), discard(1)], '🦹‍♂️', 'Ia mengambil nyawa dan kartu, tanpa suara.', '#3f3f46', '#09090b');
+trn('trn_ilmuwan', 'Dr. Voltaire', 'E', 4, null, [dmg('allEnemy', 700), stun('randEnemy')], '🧪', 'Percobaan terakhirnya meledak. Tepat sasaran.', '#0f766e', '#042f2e');
+trn('trn_ratu', 'Queen Seraphine', 'L', 6, null, [heal('allAlly', 1200), buff('allAlly', { atk: 400 }), draw(1)], '👸', 'Mahkotanya membuat seluruh pasukan berdiri tegak.', '#db2777', '#500724');
+trn('trn_arkamagus', 'Archmage Solenne', 'L', 6, null, [draw(2), mana(2), shield('allAlly')], '🧙‍♀️', 'Ilmunya melintasi semua elemen, tanpa batas.', '#4f46e5', '#1e1b4b');
+
+// ---------- ITEM ----------
+trn('trn_ramuanagung', 'Hyper Elixir', 'R', 2, 'allyMonster', [heal('T', 1200)], '🍶', 'Setetes saja, luka terdalam pun menutup.', '#e11d48', '#4c0519');
+trn('trn_pemantik', 'Spark Lighter', 'C', 1, 'enemyMonster', [burn('T', 300)], '🔦', 'Kecil, murah, dan sangat menyebalkan.', '#ea580c', '#431407');
+trn('trn_jaring', 'Net Launcher', 'C', 2, 'enemyMonster', [stun('T')], '🕸️', 'Tak ada yang bisa kabur dari jaring ini.', '#475569', '#0f172a');
+trn('trn_bomasap', 'Smoke Bomb', 'R', 2, 'allyMonster', [shield('T'), draw(1)], '💨', 'Asap tebal, satu serangan pun meleset.', '#6b7280', '#111827');
+
+// ---------- TOOL ----------
+trnTool('trn_sarungtangan', 'Power Gauntlet', 'R', 2, { atk: 500 }, '🥊', 'Setiap pukulan terasa dua kali lipat.', '#b91c1c', '#450a0a');
+trnTool('trn_kacamata', 'Scout Goggles', 'C', 1, { atk: 200, hp: 300, kw: ['haste'] }, '🥽', 'Melihat musuh lebih dulu, bergerak lebih dulu.', '#0891b2', '#083344');
+trnTool('trn_sepatulari', 'Sprint Boots', 'R', 2, { atk: 300, kw: ['haste'] }, '🥾', 'Langkah pertama selalu miliknya.', '#a16207', '#422006');
+
+// ---------- STADIUM ----------
+field('fd_markas', 'Training Grounds', 'netral', 'R', 2, { el: 'netral', atk: 200, def: 100 }, [heal('me', 200)], '🏋️', 'Semua monster Netral +200 ATK, +100 DEF dan memulihkan LP-mu tiap giliran.', { tag: 'TRAINER', skin: 'trainer', grad: ['#15803d', '#052e16'] });
+
+// ---------- ITEM ----------
+// Poké Ball
+trn('trn_bola', 'Capture Orb', 'C', 1, null, [draw(1)], '🔴', 'Lempar, tangkap, dapatkan.', '#b91c1c', '#450a0a');
+// Potion
+trn('trn_ramuanmini', 'Mini Elixir', 'C', 1, 'allyMonster', [heal('T', 350)], '🧴', 'Sedikit, tapi cukup untuk lanjut bertarung.', '#be185d', '#500724');
+// X Speed
+trn('trn_kecepatan', 'Swift Serum', 'C', 1, 'allyMonster', [tbuff('T', 400)], '💨', 'Satu suntikan, satu giliran penuh kecepatan.', '#0891b2', '#083344');
+// Switch
+trn('trn_tukar', 'Swap Beacon', 'C', 1, 'allyMonster', [bounce('T')], '🔁', 'Tarik mundur, ganti pemain, tanpa biaya.', '#4338ca', '#1e1b4b');
+// Red Card
+trn('trn_kartumerah', 'Scarlet Gambit', 'R', 2, 'enemyMonster', [discard(2), draw(1)], '🟥', 'Kocok tangan lawan, kacaukan rencananya.', '#dc2626', '#450a0a');
+// Hand Scope
+trn('trn_lensa', 'Peek Lens', 'C', 1, null, [draw(1), discard(1)], '🔍', 'Intip tangan lawan, curi satu rahasia.', '#475569', '#0f172a');
+// Ultra Ball / Nest Ball
+trn('trn_bolaagung', 'Master Capture Orb', 'E', 3, null, [draw(2), mana(1)], '🟡', 'Cari apa pun dari dalam deck, lalu sisakan tenaga.', '#ca8a04', '#422006');
+// Rare Candy
+trn('trn_permen', 'Growth Candy', 'E', 3, 'allyMonster', [buff('T', { atk: 700, hp: 700 })], '🍬', 'Satu gigitan, loncat satu tahap evolusi.', '#c026d3', '#4a044e');
+
+// ---------- TOOL (relik trainer) ----------
+// Giant Cape
+trnTool('trn_jubahraksasa', 'Titan Mantle', 'R', 2, { hp: 900 }, '🧥', 'Berat, tapi melindungi dari segalanya.', '#15803d', '#052e16');
+// Bravery Charm
+trnTool('trn_jimatberani', 'Valor Charm', 'C', 1, { hp: 500 }, '🧿', 'Keberanian kecil yang tergantung di leher.', '#b45309', '#2a1203');
+// Rocky Helmet
+trnTool('trn_helmduri', 'Thornback Helm', 'R', 2, { def: 500, hp: 300, kw: ['taunt'] }, '⛑️', 'Siapa pun yang memukulnya, ikut merasakan sakitnya.', '#78716c', '#1c1917');
+// Exp. Share
+trnTool('trn_berbagi', 'Spirit Share', 'R', 2, { atk: 200, hp: 400, kw: ['shield'] }, '📡', 'Pengalaman satu monster mengalir ke yang lain.', '#0d9488', '#042f2e');
+
+// ---------- STADIUM (medan trainer) ----------
+field('fd_stadion', 'Champion Arena', 'netral', 'E', 3, { el: 'netral', atk: 200, def: 200 }, [heal('me', 300)], '🏟️', 'Semua monster Netral +200 ATK/DEF dan memulihkan LP-mu tiap giliran.', { tag: 'TRAINER', skin: 'trainer', grad: ['#1d4ed8', '#0b1226'] });
 // =====================================================================
 //  GAMBAR KARTU AIR — file ada di /public (air1.jpg ... air19.jpg)
 //  Ubah angka di sini kalau ingin menukar gambar antar kartu.
@@ -670,6 +803,161 @@ LIST.forEach((c) => {
   if (n) c.img = `/air/air${n}.${AIR_EXT[n] || 'jpg'}`;
 });
 
+const PETIR_IMG = {
+  // ---------- monster legendaris ----------
+  ptr_raja: 1,        // Zekrovolt
+  ptr_zeus: 2,        // Zapzeus
+  ptr_thor: 3,        // Thorndurus
+  ptr_indra: 4,       // Indrakou
+
+  // ---------- monster epik ----------
+  ptr_valkyrie: 5,    // Voltkyrie
+  ptr_tesla: 6,       // Magnezapp
+  ptr_naga: 7,        // Raidrake
+  ptr_rubah: 8,       // Zorovolt
+};
+
+LIST.forEach((c) => {
+  const n = PETIR_IMG[c.id];
+  if (n) c.img = `/listrik/ls${n}.jpg`;
+});
+
+// =====================================================================
+//  GAMBAR KARTU TRAINER — file ada di /public/trainer (tr1.jpg ... tr39.jpg)
+//  GANTI blok TRAINER_IMG lama di cards.js dengan blok ini.
+//  Ubah angka di sini kalau ingin menukar gambar antar kartu.
+//  Kartu trainer yang tidak ada di tabel ini tampil dengan placeholder gradien.
+// =====================================================================
+const TRAINER_IMG = {
+  // ---------- 5 trainer utama ----------
+  trn_profesor: 1,    // Professor Hazelbark
+  trn_pelatih: 2,     // Coach Granite
+  trn_perawat: 3,     // Nurse Jolie
+  trn_rival: 4,       // Rival Gareth
+  trn_juara: 5,       // Champion Cynara
+
+  // ---------- legendaris ----------
+  trn_elite: 6,       // Elite Ignatius
+  trn_komandan: 7,    // Commander Zenith
+  trn_emeritus: 8,    // Professor Oakheart
+
+  // ---------- supporter gelombang baru ----------
+  trn_bos: 9,         // Overseer Valk
+  trn_jenderal: 10,   // Warlord Vance
+  trn_streamer: 11,   // Streamer Nova
+  trn_shinobi: 12,    // Shinobi Venomi
+  trn_kapten_listrik: 13, // Captain Dynamo
+  trn_pengolahapi: 14,    // Pyromaster Cinder
+  trn_tukangkebun: 15,    // Gardener Fenna
+  trn_penyelam: 16,       // Tidecaller Marisol
+
+  // ---------- common ----------
+  trn_peneliti: 17,   // Researcher Maple
+  trn_kadet: 18,      // Cadet Pip
+  trn_medis: 19,      // Medic Rowan
+  trn_nelayan: 20,    // Fisher Marlo
+
+  // ---------- rare ----------
+  trn_penjelajah: 21, // Ranger Sage
+  trn_petani: 22,     // Farmer Willa
+  trn_pengintai: 23,  // Scout Kestrel
+  trn_insinyur: 24,   // Engineer Voltz
+  trn_bijak: 25,      // Sage Elowen
+  trn_detektif: 26,   // Detective Noir
+  trn_penjaga: 27,    // Warden Basalt
+
+  // ---------- epic ----------
+  trn_pemburu: 28,    // Hunter Draven
+  trn_kolektor: 29,   // Collector Vesper
+  trn_peledak: 30,    // Blaster Rex
+  trn_pendeta: 31,    // Priestess Lumen
+  trn_penjaga_makam: 32, // Gravekeeper Mort
+  trn_kapten: 33,     // Captain Aurelia
+
+  // ---------- gelombang baru (sisa supporter) ----------
+  trn_dosen: 34,      // Lecturer Quill
+  trn_penambang: 35,  // Miner Granit
+
+  // ---------- item & stadium ----------
+  trn_bola: 36,       // Capture Orb
+  trn_ramuanmini: 37, // Mini Elixir
+  trn_bolaagung: 38,  // Master Capture Orb
+  fd_stadion: 39,     // Champion Arena
+
+  // ---------- sisa kartu lama (tr40–tr48) ----------
+  trn_kecepatan: 40,  // Swift Serum
+  trn_tukar: 41,      // Swap Beacon
+  trn_kartumerah: 42, // Scarlet Gambit
+  trn_lensa: 43,      // Peek Lens
+  trn_permen: 44,     // Growth Candy
+  trn_jubahraksasa: 45, // Titan Mantle
+  trn_jimatberani: 46,  // Valor Charm
+  trn_helmduri: 47,   // Thornback Helm
+  trn_berbagi: 48,    // Spirit Share
+
+  // ---------- kartu BARU (tr49–tr66) — lihat trainer-baru-2.js ----------
+  trn_pawang: 49,         // Tamer Zuri
+  trn_pesulap: 50,        // Magician Flux
+  trn_pilot: 51,          // Pilot Skye
+  trn_koki: 52,           // Chef Brulée
+  trn_hakim: 53,          // Judge Verdict
+  trn_penyair_jalan: 54,  // Bard Lyric
+  trn_bandit: 55,         // Rogue Umbra
+  trn_ilmuwan: 56,        // Dr. Voltaire
+  trn_ratu: 57,           // Queen Seraphine
+  trn_arkamagus: 58,      // Archmage Solenne
+  trn_ramuanagung: 59,    // Hyper Elixir
+  trn_pemantik: 60,       // Spark Lighter
+  trn_jaring: 61,         // Net Launcher
+  trn_bomasap: 62,        // Smoke Bomb
+  trn_sarungtangan: 63,   // Power Gauntlet
+  trn_kacamata: 64,       // Scout Goggles
+  trn_sepatulari: 65,     // Sprint Boots
+  fd_markas: 66,          // Training Grounds
+   // ---------- monster netral (tr67–tr87) ----------
+  ntr_boneka: 67,          // Woodolly
+  ntr_penjaga: 68,         // Bastigate
+  ntr_alkemis: 69,         // Alchemaze
+  ntr_prisma: 70,          // Prismadrax
+  ntr_archon: 71,          // Dianarch
+  ntr_kucing: 72,          // Meowander
+  // ntr_tukang: 73,          // Tinkapair
+  ntr_ksatria: 74,         // Wanderslash
+  ntr_golembesi: 75,       // Metagolem
+  ntr_penyihir_agung: 76,  // Alakamagus
+  ntr_naga_perak: 77,      // Silvaxis
+  ntr_hamster: 78,         // Hamsterly
+  ntr_pemburu: 79,         // Bountipup
+  ntr_bard: 80,            // Jigglylyre
+  ntr_golemperunggu: 81,   // Bronzonger
+  ntr_monk: 82,            // Hitmonkai
+  ntr_kimera: 83,          // Chimeroar
+  ntr_jam: 84,             // Dialchron
+  ntr_pelangi: 85,         // Rainbeak
+  ntr_kosmos: 86,          // Cosmaegis
+  ntr_penguasa: 87,        // Arcelord
+
+  // ---------- sihir netral (tr88–tr91) ----------
+  sp_bangkit: 88,          // Revive Rite
+  sp_perisai: 89,          // Mystic Guard
+  sp_supernova: 90,        // Starfall Nova
+  sp_aliran: 91,           // Power Surge
+
+  // ---------- relik netral (tr92–tr94) ----------
+  rl_kristal: 92,          // Starshard Crystal
+  rl_kalung: 93,           // Guardian Locket
+  rl_kompas: 94,           // Destiny Compass
+
+  // ---------- jebakan netral (tr95–tr96) ----------
+  tr_cermin: 95,           // Rebound Mirror
+  tr_segel: 96,            // Spell Lock
+};
+
+LIST.forEach((c) => {
+  const n = TRAINER_IMG[c.id];
+  if (n) c.img = `/trainer/tr${n}.jpg`;
+});
+
 // =====================================================================
 //  GAMBAR KARTU API NON-MONSTER — file ada di /public/api (api31.jpg ... api42.jpg)
 // =====================================================================
@@ -705,36 +993,122 @@ LIST.forEach((c) => {
 //  Ubah angka di sini kalau ingin menukar gambar antar kartu.
 // =====================================================================
 const ANGIN_IMG = {
-  // ---------- legendaris ----------
+  // ---------- monster legendaris ----------
   agn_rajawali: 1,    // Raygale
   agn_zephyros: 2,    // Tornadzeph
   agn_garuda: 3,      // Garudyne
   agn_quetzal: 4,     // Coatlquaza
   agn_aeolus: 5,      // Aeolurus
 
-  // ---------- epik ----------
+  // ---------- monster epik ----------
   agn_griffin: 6,     // Bravigriff
   agn_pegasus: 7,     // Skydash
   agn_hantu: 8,       // Noctorm
   agn_naga_awan: 9,   // Altaryn
   agn_roc: 10,        // Skarmoroc
 
-  // ---------- langka ----------
+  // ---------- monster langka ----------
   agn_ninja: 11,      // Galeninja
   agn_kupu: 12,       // Butterbreeze
 
-  // belum ada gambar (21 kartu):
-  // monster : agn_kolibri, agn_elang, agn_topan, agn_layang, agn_penari, agn_penjelajah,
-  //           agn_capung, agn_pendekar, agn_penyair, agn_pemandu
-  // sihir   : sp_badai, sp_semangat, sp_pembalik, sp_tornado, sp_anginsurga
-  // relik   : rl_sepatu, rl_jubahawan
-  // jebakan : tr_pusaran, tr_angin_balas
-  // medan   : fd_angin, fd_langit
+  // ---------- sihir ----------
+  sp_badai: 16,       // Whirlwind Draw
+  sp_semangat: 17,    // Spirit Breeze
+  sp_pembalik: 18,    // Backdraft Gust
+  sp_tornado: 19,     // Cyclone Sweep
+  sp_anginsurga: 20,  // Celestial Gale
+
+  // ---------- relik ----------
+  rl_sepatu: 21,      // Gale Sneakers
+  rl_jubahawan: 22,   // Cloudweave Cape
+
+  // ---------- jebakan ----------
+  tr_pusaran: 23,     // Twister Ward
+  tr_angin_balas: 24, // Vengeful Gale
+
+  // ---------- medan ----------
+  fd_angin: 25,       // Skyward Plains
+  fd_langit: 26,      // Cloud Throne
+
+  // ---------- monster (sisa gambar) ----------
+  agn_kolibri: 27,    // Hummiflit
+  agn_elang: 28,      // Pidgehawk
+  agn_topan: 29,      // Twisterus
+  agn_layang: 30,     // Kitewisp
+  agn_penari: 31,     // Oricario
+  agn_penjelajah: 32, // Staraptain
+  agn_capung: 33,     // Yanflit
+  agn_pendekar: 34,   // Cloudetch
+  agn_penyair: 35,    // Melodyra
+  agn_pemandu: 36,    // Cloudwhisp
+
+  // ---------- kartu baru ----------
+  agn_sylph: 37,      // Zephyrine
+
+  // belum ada gambar (7 monster): agn_layang, agn_penari, agn_penjelajah,
+  //                               agn_capung, agn_pendekar, agn_penyair, agn_pemandu
 };
 
 LIST.forEach((c) => {
   const n = ANGIN_IMG[c.id];
   if (n) c.img = `/angin/angin${n}.jpg`;
+});
+
+// =====================================================================
+//  GAMBAR KARTU TANAH — file ada di /public/tanah (tanah1.jpg ... tanah27.jpg)
+//  Ubah angka di sini kalau ingin menukar gambar antar kartu.
+// =====================================================================
+const TANAH_IMG = {
+  // ---------- monster legendaris ----------
+  tnh_titan: 1,       // Tyranitan
+  tnh_atlas: 2,       // Atlasdon
+  tnh_ptah: 3,        // Regiptah
+  tnh_gaia: 4,        // Gaiarus
+
+  // ---------- monster epik ----------
+  tnh_beruang: 5,     // Ursarock
+  tnh_cacing: 6,      // Dunetrix
+  tnh_wyvern: 7,      // Aerowyrm
+  tnh_mamut: 8,       // Mamoquake
+  tnh_banteng: 9,     // Taurock
+  tnh_raksasa: 10,    // Gigagold
+
+  // ---------- monster langka ----------
+  tnh_golem: 11,      // Golemor
+  tnh_ksatria: 12,    // Rhyknight
+  tnh_armadilo: 13,   // Sandshard
+  tnh_prajurit: 14,   // Rhygrunt
+  tnh_pasir: 15,      // Dunemystic
+  tnh_pengawal: 16,   // Rampacave
+  tnh_kristal: 17,    // Carbinmage
+
+  // ---------- monster common ----------
+  tnh_kerikil: 18,    // Geodudle
+  tnh_kurcaci: 19,    // Digdugg
+  tnh_pemahat: 20,    // Chiselite
+  tnh_tikus: 21,      // Moledigg
+  tnh_semut: 22,      // Antigger
+
+  // ---------- sihir ----------
+  sp_gempa: 23,       // Quake Rumble
+  sp_longsor: 24,     // Rockfall Crush
+  sp_pilar: 25,       // Rock Spire
+  sp_bencana: 26,     // Terra Cataclysm
+
+  // ---------- relik ----------
+  rl_gada: 27,        // Mountain Mace
+
+  rl_perisai: 28,     // Rock Helm
+  tr_tanah: 29,       // Sand Pitfall
+  tr_arca: 30,        // Idol Snare
+  tr_retakan: 31,     // Terra Fissure
+  fd_tanah: 32,       // Boulder Valley
+  fd_gurun: 33,
+};
+
+LIST.forEach((c) => {
+  const n = TANAH_IMG[c.id];
+  if (n) c.img = `/tanah/tanah${n}.jpg`;
 });
 
 // =====================================================================
@@ -943,31 +1317,26 @@ function scaleFx(list) {
   }
 });
 
-// =====================================================================
-//  ★★★★★ GELOMBANG 5 — KARTU API BARU (api22–api30) 🔥
-// =====================================================================
+const TRAINER_GRAD = {
+  C: ['#475569', '#0f172a'],
+  R: ['#1e3a8a', '#0b1226'],
+  E: ['#6d28d9', '#1e1b4b'],
+  L: ['#b45309', '#2b1705'],
+};
 
-// ---------- API 🔥 (WAVE 5) ----------
-mon('api_kobra', 'Infercobra', 'api', 'C', 1, 700, 100, 500, '🐍', 'Hewan Buas', { summon: [burn('foe', 150)], img: '/api/api22.jpg' }, 'Bisanya panas, bukan racun.');
-mon('api_pandai', 'Forgeron', 'api', 'C', 2, 800, 500, 900, '⚒️', 'Pandai Besi', { skill: sk('Heat Strike', 1, 'enemyMonster', [dmg('T', 450)]), img: '/api/api23.jpg' }, 'Palu dan logam cair, itulah dunianya.');
-mon('api_penyerbu', 'Embervade', 'api', 'R', 3, 1600, 400, 1100, '🏃', 'Prajurit', { kw: ['haste'], summon: [dmg('foe', 350)], img: '/api/api24.jpg' }, 'Datang seperti angin panas — cepat dan membakar.');
-mon('api_manticore', 'Mantipyre', 'api', 'R', 4, 1700, 600, 1500, '🦁', 'Monster', { foil: 'ember', kw: ['pierce'], summon: [burn('randEnemy', 250)], img: '/api/api25.jpg' }, 'Ekornya menyengat, mulutnya memuntahkan api.');
-mon('api_pemahat', 'Lavasculpt', 'api', 'R', 4, 1300, 900, 1700, '🗿', 'Pengrajin', { skill: sk('Molten Forge', 2, 'allyMonster', [buff('T', { atk: 400, def: 200 })]), img: '/api/api26.jpg' }, 'Memahat baja membara jadi senjata dewa.');
-mon('api_harimau', 'Blazetiger', 'api', 'E', 5, 2500, 700, 2100, '🐯', 'Hewan Buas', { foil: 'holo', kw: ['haste'], summon: [burn('allEnemy', 200)], img: '/api/api27.jpg' }, 'Loreng apinya menyilaukan sebelum cakarnya menghantam.');
-mon('api_behemoth', 'Pyrothemoth', 'api', 'E', 6, 2800, 1100, 2900, '🦏', 'Raksasa', { foil: 'ember', kw: ['taunt'], death: [dmg('allEnemy', 700)], img: '/api/api28.jpg' }, 'Tubuhnya begitu panas sampai tanah di bawahnya meleleh.');
-mon('api_vulkanos', 'Volkarion', 'api', 'L', 7, 3400, 1100, 3400, '🌋', 'Dewa Api', {
-  foil: 'rainbow', tag: 'EX', kw: ['haste', 'pierce'],
-  summon: [dmg('allEnemy', 700), burn('randEnemy', 400)],
-  skill: sk('Volcanic Surge', 3, null, [dmg('allEnemy', 1100), burn('allEnemy', 300)]),
-  img: '/api/api29.jpg',
-}, 'Di puncak gunung api tertinggi, ia menunggu.');
-mon('api_prometheus', 'Prometheron', 'api', 'L', 8, 3900, 1300, 4000, '🔥', 'Titan Api', {
-  foil: 'ember', tag: 'GX', kw: ['pierce', 'haste'],
-  summon: [burn('allEnemy', 500), dmg('foe', 800)],
-  skill: sk("Eternal Flame", 4, null, [dmg('allEnemy', 1600), burn('allEnemy', 500)]),
-  img: '/api/api30.jpg',
-}, 'Ia mencuri api dari langit dan memberikannya kepada dunia. Dunia belum memaafkannya.');
+LIST.forEach((c) => {
+  if (c.element !== 'netral' || c.skin === 'trainer') return;
+  c.tag = 'TRAINER';
+  c.skin = 'trainer';
+  c.foil = null;
+  c.grad = TRAINER_GRAD[c.rarity] || TRAINER_GRAD.C;
+});
 
 export const ALL_CARDS = LIST;
 export const CARDS = Object.fromEntries([...LIST, ...Object.values(TOKENS)].map((c) => [c.id, c]));
-export const getCard = (id) => CARDS[id];
+
+// ID kartu yang sudah dihapus diarahkan ke kembarannya
+const ALIAS = { sp_ilmu: 'trn_dosen', sp_ramuan: 'trn_tukangkebun' };
+Object.entries(ALIAS).forEach(([lama, baru]) => { CARDS[lama] = CARDS[baru]; });
+
+export const getCard = (id) => CARDS[id];;
