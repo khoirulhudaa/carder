@@ -1,4 +1,7 @@
-/* Muka kartu berwarna elemen dengan tekstur awan/bercak seperti kartu Pokémon */
+/* =====================================================================
+   MUKA KARTU BERWARNA ELEMEN
+   Tekstur awan/bercak seperti kartu Pokémon
+   ===================================================================== */
 .elem-face {
   background-color: var(--e2);
   background-image:
@@ -12,7 +15,8 @@
     linear-gradient(170deg, var(--e1), var(--e2));
   background-size: auto, auto, auto, 200px 200px, auto;
 }
-/* ===== teks kartu elemen: hitam, medium; nama skill bold ===== */
+
+/* ===== teks kartu elemen: warna hitam, font diatur di card-font.css ===== */
 .elem-face,
 .elem-face .text-white,
 .elem-face p,
@@ -20,35 +24,38 @@
 .elem-face span,
 .elem-face [class*="text-[#"] {
   color: #000 !important;
-  font-weight: 500 !important;
   text-shadow: none !important;
 }
 
-/* nama skill: bold */
-.elem-face .skill-name {
+/* teks isi: Futura medium */
+.elem-face p,
+.elem-face span {
+  font-weight: 500 !important;
+}
+
+/* judul, nama skill, damage, label kemampuan: Gill Sans Condensed Bold
+   (selektor lebih spesifik, jadi menang atas aturan span di atas) */
+.elem-face .font-title,
+.elem-face b.skill-name,
+.elem-face .font-black {
+  font-family: var(--font-title) !important;
   font-weight: 700 !important;
 }
 
-/* angka damage skill & statistik tetap tebal agar jelas */
+/* nama skill + angka damage sedikit lebih tebal secara visual */
+.elem-face b.skill-name,
 .elem-face .font-black {
-  font-weight: 800 !important;
+  letter-spacing: 0.015em;
 }
 
 /* garis pemisah statistik */
-.elem-face .border-white\/10 { border-color: rgba(0, 0, 0, 0.25) !important; }
+.elem-face .border-white\/10 {
+  border-color: rgba(0, 0, 0, 0.3) !important;
+}
 
 /* lencana biaya */
 .elem-face [title="Biaya"] {
   color: #000 !important;
   border-color: #000 !important;
-  background: rgba(255, 255, 255, 0.45) !important;
+  background: rgba(255, 255, 255, 0.5) !important;
 }
-
-/* elemen terang (alam, tanah, petir, cahaya): teks hitam agar terbaca */
-.elem-dark .text-white,
-.elem-dark [class*="text-[#"],
-.elem-dark p,
-.elem-dark b {
-  color: #111 !important;
-}
-.elem-dark .border-white\/10 { border-color: rgba(0,0,0,.2) !important; }

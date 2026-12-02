@@ -69,10 +69,19 @@ export function CardBack({ size = 'md', className }) {
   );
 }
 
+// dipakai layout gold
 const Stat = ({ label, value }) => (
   <div className="leading-none">
     <div className="text-[0.34em] text-[#7c8498]">{label}</div>
     <div className="mt-[0.15em] text-[0.74em] font-semibold text-white">{value}</div>
+  </div>
+);
+
+// bar putih kecil di bagian bawah (ATK / DEF)
+const Bar = ({ label, value }) => (
+  <div className="flex h-full items-center justify-center gap-[0.4em] rounded-[0.3em] bg-white/80 px-[0.3em] leading-none text-[#111] shadow-[0_0.05em_0.12em_rgba(0,0,0,.3)]">
+    <span className="text-[0.3em] font-semibold uppercase tracking-wide">{label}</span>
+    <span className="text-[0.42em] font-bold tabular-nums">{value}</span>
   </div>
 );
 
@@ -126,6 +135,8 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
             : `linear-gradient(160deg, ${r.color}, rgba(255,255,255,.1) 65%)`,
       };
 
+  const tagStyle = { backgroundImage: TAG_GRADIENT[foil || (trainer ? 'trainer' : '')] || TAG_GRADIENT.rainbow };
+
   return (
     <div
       {...rest}
@@ -173,115 +184,207 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
               ? { '--e1': elemBg.a, '--e2': elemBg.b, '--et': elemBg.t, '--es': elemBg.s, '--el': elemBg.l, '--eshade': elemBg.shade }
               : { backgroundImage: `radial-gradient(90% 35% at 50% 0%, ${accent}22, transparent 100%)` }}
         >
-          {/* ===== kepala ===== */}
-          <div className="flex items-start gap-[0.4em] px-[0.5em] pt-[0.45em]">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-[0.3em]">
-                <span className="line-clamp-2 text-[0.6em] font-semibold leading-[1.1] tracking-[-0.01em] text-white">{c.name}</span>
-                {c.tag && (
-                  <span className="shrink-0 rounded-[0.25em] border border-white/25 px-[0.35em] py-[0.08em] text-[0.4em] font-bold leading-none">
-                    <span className="tag-chip" style={{ backgroundImage: TAG_GRADIENT[foil || (trainer ? 'trainer' : '')] || TAG_GRADIENT.rainbow }}>
-                      {c.tag}
-                    </span>
-                  </span>
+          {gold ? (
+            <>
+              {/* ================= LAYOUT GOLD (tidak diubah) ================= */}
+              <div className="flex items-start gap-[0.4em] px-[0.5em] pt-[0.45em]">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-[0.3em]">
+                    <span className="line-clamp-2 text-[0.6em] font-semibold leading-[1.1] tracking-[-0.01em] text-white">{c.name}</span>
+                    {c.tag && (
+                      <span className="shrink-0 rounded-[0.25em] border border-white/25 px-[0.35em] py-[0.08em] text-[0.4em] font-bold leading-none">
+                        <span className="tag-chip" style={tagStyle}>{c.tag}</span>
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-[0.4em] ml-[-2px] text-[0.42em] leading-none text-[#7c8498]">
+                    {c.token ? 'Token' : `${typeIcon} ${typeName}`}
+                    {c.race ? ` · ${c.race}` : ''}
+                  </div>
+                </div>
+                <span
+                  className="flex h-[1.5em] w-[1.5em] shrink-0 items-center justify-center rounded-full border text-[0.78em] font-semibold leading-none"
+                  style={{ borderColor: `${accent}`, color: accent, background: `${accent}14` }}
+                  title="Biaya"
+                >
+                  {c.cost}
+                </span>
+              </div>
+
+              <div className={clsx('relative mx-[0.45em] mt-[0.35em] shrink-0 overflow-hidden rounded-[0.35em] ring-1 ring-inset ring-white/10 gold-art', hasSkill ? 'h-[6em]' : 'h-[6em]')}>
+                {c.img ? (
+                  <img src={c.img} alt={c.name} loading="lazy" draggable={false} className="h-full w-full object-cover" />
+                ) : (
+                  <div className="h-full w-full" style={{ background: `linear-gradient(135deg, ${el.from}, ${el.to})` }} />
                 )}
               </div>
-              <div className="mt-[0.4em] ml-[-2px] text-[0.42em] leading-none text-[#7c8498]">
-                {c.token ? 'Token' : `${typeIcon} ${typeName}`}
-                {c.race ? ` · ${c.race}` : ''}
+
+              <div className="mx-[0.55em] mt-[0.35em] flex items-center justify-between px-1 pt-3 text-[0.4em] leading-none text-[#98a0b3] gold-elrow">
+                <span className="flex w-max items-center gap-[0em]">
+                  <span className="text-[1.3em] leading-none" aria-hidden>{elIcon}</span>
+                  <span className="relative top-[0.8px] text-[1em] font-semibold leading-none" title={elName}>{elName}</span>
+                </span>
+                <span className="flex items-center gap-[0.35em]" title={r.name}>
+                  {Array.from({ length: 4 }, (_, i) => (
+                    <i key={i} className="inline-block h-[0.7em] w-[0.7em] rotate-45" style={{ background: i < stars ? r.color : 'rgba(255,255,255,.12)' }} />
+                  ))}
+                </span>
               </div>
-            </div>
-            <span
-              className="flex h-[1.5em] w-[1.5em] shrink-0 items-center justify-center rounded-full border text-[0.78em] font-semibold leading-none"
-              style={{ borderColor: `${accent}`, color: accent, background: `${accent}14` }}
-              title="Biaya"
-            >
-              {c.cost}
-            </span>
-          </div>
 
-          {/* ===== gambar thumbnail (pakai c.img; tanpa emoji). Sedikit lebih pendek di kartu bersekil agar teks skill muat ===== */}
-          <div className={clsx('relative mx-[0.45em] mt-[0.35em] shrink-0 overflow-hidden rounded-[0.35em] ring-1 ring-inset ring-white/10', hasSkill ? 'h-[7em]' : 'h-[6.2em]', gold && 'gold-art')}>
-            {c.img ? (
-              <img
-                src={c.img}
-                alt={c.name}
-                loading="lazy"
-                draggable={false}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              // placeholder gradien elemen untuk kartu yang belum punya gambar
-              <div
-                className="h-full w-full"
-                style={{ background: `linear-gradient(135deg, ${el.from}, ${el.to})` }}
-              />
-            )}
-          </div>
+              <div className={clsx('mx-[0.55em] flex min-h-0 flex-1 flex-col overflow-hidden px-1.5', hasSkill ? 'mt-[0.5em] gap-[0.2em] text-[0.44em] leading-[1.2]' : 'mt-[0.8em] gap-[0.25em] text-[0.47em] leading-[1.25]')}>
+                {hasSkill && (
+                  <div className="shrink-0">
+                    <div className="flex items-center gap-[0.5em]">
+                      <span className="flex shrink-0 items-center gap-[0.15em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
+                      <b className="skill-name min-w-0 flex-1 truncate font-semibold leading-[1.1] text-white">{c.skill.name}</b>
+                      {skDmg != null && <span className="shrink-0 text-[1.45em] font-black leading-none tabular-nums text-white">{skDmg}</span>}
+                    </div>
+                    <p className="mt-[0.15em] line-clamp-3 text-[#aab1c2]">{skillDesc(c)}</p>
+                  </div>
+                )}
+                {shownLines.map((l, i) => (hasSkill ? (
+                  <p key={i} className="text-[#aab1c2]">
+                    <b className="font-semibold" style={{ color: accent }}>{l.k}:</b> {l.text}
+                  </p>
+                ) : (
+                  <div key={i}>
+                    <div className="flex items-center gap-[0.4em]">
+                      {l.skill ? <span className="flex shrink-0 items-center gap-[0.15em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span> : null}
+                      <b className={clsx('font-semibold', l.skill && 'skill-name')} style={{ color: l.skill ? '#fff' : accent }}>{l.k}</b>
+                    </div>
+                    <p className="text-[#aab1c2]">{l.text}</p>
+                  </div>
+                )))}
+                {c.flavor && !hasSkill && lines.length <= 1 && !c.token && <p className="mt-auto line-clamp-2 text-[0.92em] italic text-[#6b7387]">{c.flavor}</p>}
+              </div>
 
-          {/* elemen + rarity */}
-<div className={clsx('mx-[0.55em] mt-[0.35em] flex items-center justify-between text-[0.4em] pt-3 px-1 leading-none text-[#98a0b3]', gold && 'gold-elrow')}>
-            <span className="flex items-center w-max gap-[0em]">
-              <span className="text-[1.3em] leading-none" aria-hidden>{elIcon}</span>
-              <span className="text-[1em] relative top-[0.8px] font-semibold leading-none" title={elName}>{elName}</span>
-            </span>
-            <span className="flex items-center gap-[0.35em]" title={r.name}>
-              {Array.from({ length: 4 }, (_, i) => (
-                <i key={i} className="inline-block h-[0.7em] w-[0.7em] rotate-45" style={{ background: i < stars ? r.color : 'rgba(255,255,255,.12)' }} />
-              ))}
-            </span>
-          </div>
-
-          {/* ===== skill + efek ===== */}
-          <div className={clsx('mx-[0.55em] px-1.5 flex min-h-0 flex-1 flex-col overflow-hidden', hasSkill ? 'mt-[0.5em] gap-[0.2em] text-[0.44em] leading-[1.2]' : clsx('mt-[0.8em] gap-[0.25em]', trainer ? 'text-[0.4em] leading-[1.25]' : 'text-[0.47em] leading-[1.25]'))}>
-            {hasSkill && (
-              <div className="shrink-0">
-                {/* [ikon energi]  Nama Skill ................ damage */}
-                <div className="flex items-center gap-[0.5em]">
-                  <span className="flex shrink-0 items-center gap-[0.15em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
-                  <b className="skill-name min-w-0 flex-1 truncate font-semibold leading-[1.1] text-white">{c.skill.name}</b>
-                  {skDmg != null && <span className="shrink-0 text-[1.45em] font-black leading-none tabular-nums text-white">{skDmg}</span>}
+              {hideStats ? <div className="h-[0.4em] shrink-0" /> : (
+                <div className="mx-[0.55em] mb-[0.4em] mt-[0.2em] flex items-end justify-between border-t border-white/10 pt-[0.3em]">
+                  {mon ? (
+                    <>
+                      <Stat label="ATK" value={c.atk} />
+                      <Stat label="DEF" value={c.def} />
+                      <Stat label="HP" value={c.hp} />
+                    </>
+                  ) : (
+                    <span className="text-[0.42em] leading-none text-[#7c8498]">{typeIcon} {typeName} · {r.name}</span>
+                  )}
                 </div>
-                <p className="mt-[0.15em] line-clamp-3 text-[#aab1c2]">{skillDesc(c)}</p>
-              </div>
-            )}
-            {shownLines.map((l, i) => (hasSkill ? (
-              <p key={i} className="text-[#aab1c2]">
-                <b className="font-semibold" style={{ color: accent }}>{l.k}:</b> {l.text}
-              </p>
-            ) : (
-              <div key={i}>
-                <div className="flex items-center gap-[0.4em]">
-                    {l.skill ? <span className="flex shrink-0 items-center gap-[0.15em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span> : <></>}
-                    <b className={clsx('font-semibold', l.skill && 'skill-name')} style={{ color: l.skill ? '#fff' : accent }}>
-                    {l.k}
-                  </b>
-                </div>
-                <p className="text-[#aab1c2]">{l.text}</p>
-              </div>
-            )))}
-            {c.flavor && !hasSkill && lines.length <= 1 && !c.token && <p className="mt-auto line-clamp-2 text-[0.92em] italic text-[#6b7387]">{c.flavor}</p>}
-          </div>
+              )}
 
-          {/* ===== statistik (disembunyikan di arena, ruangnya dipakai teks efek) ===== */}
-          {hideStats ? <div className="h-[0.4em] shrink-0" /> : <div className="mx-[0.55em] mb-[0.4em] mt-[0.2em] flex items-end justify-between border-t border-white/10 pt-[0.3em]">
-            {mon ? (
-              <>
-                <Stat label="ATK" value={c.atk} />
-                <Stat label="DEF" value={c.def} />
-                <Stat label="HP" value={c.hp} />
-              </>
-            ) : (
-              <span className="text-[0.42em] leading-none text-[#7c8498]">
-                {typeIcon} {typeName} · {r.name}
-              </span>
-            )}
-          </div>}
-
-          {gold && (
-            <>
               <div className="gold-holo" />
               <div className="gold-glare" />
+            </>
+          ) : (
+            <>
+              {/* ================= LAYOUT ALA KARTU POKÉMON (non-gold) ================= */}
+
+              {/* 1. header: [biaya] jenis/race + NAMA ........ HP [elemen] */}
+              <div className="flex h-[2.5em] shrink-0 items-center gap-[0.35em] px-[0.25em] pt-[0.25em]">
+                <span
+                  className="flex h-[1.5em] w-[1.5em] shrink-0 items-center justify-center rounded-full border text-[0.8em] font-bold leading-none"
+                  style={{ borderColor: accent, color: accent, background: `${accent}22` }}
+                  title="Biaya"
+                >
+                  {c.cost}
+                </span>
+
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[0.34em] leading-none text-[#7c8498]">
+                    {c.token ? 'Token' : `${typeIcon} ${typeName}`}
+                    {c.race ? ` · ${c.race}` : ''}
+                  </div>
+                  <div className="mt-[0.25em] flex items-center gap-[0.25em]">
+                    <span className="truncate text-[0.66em] font-bold leading-[1.05] tracking-[-0.01em] text-white">{c.name}</span>
+                    {c.tag && (
+                      <span className="shrink-0 rounded-[0.25em] border border-white/25 px-[0.3em] py-[0.08em] text-[0.34em] font-bold leading-none">
+                        <span className="tag-chip" style={tagStyle}>{c.tag}</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-[0.25em]">
+                  {mon && (
+                    <span className="flex items-baseline gap-[0.15em] leading-none text-white">
+                      <span className="text-[0.34em] font-bold">HP</span>
+                      <span className="text-[0.8em] font-bold tabular-nums">{c.hp}</span>
+                    </span>
+                  )}
+                  <span
+                    className="flex h-[1.3em] w-[1.3em] items-center justify-center rounded-full bg-white/80 text-[0.7em] leading-none"
+                    title={elName}
+                    aria-hidden
+                  >
+                    {elIcon}
+                  </span>
+                </div>
+              </div>
+
+              {/* 2. jendela gambar dengan bingkai metalik */}
+              <div
+                className="mx-[0.3em] mt-[0.1em] shrink-0 rounded-[0.35em] p-[0.1em] shadow-[0_0.05em_0.2em_rgba(0,0,0,.35)]"
+                style={{ background: 'linear-gradient(135deg,#fff6c9,#d9c27a 35%,#f4efd2 55%,#b9a45c 80%,#fff3b8)' }}
+              >
+                <div className="relative h-[5.9em] overflow-hidden rounded-[0.28em] ring-1 ring-inset ring-black/30">
+                  {c.img ? (
+                    <img src={c.img} alt={c.name} loading="lazy" draggable={false} className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="h-full w-full" style={{ background: `linear-gradient(135deg, ${el.from}, ${el.to})` }} />
+                  )}
+                </div>
+              </div>
+
+              {/* 3. skill / efek: area luas, teks lebih besar */}
+              <div className="mx-[0.7em] mt-[1em] flex min-h-0 flex-1 flex-col gap-[0.8em] overflow-hidden text-[0.4em] leading-[1.25]">
+                {hasSkill && (
+                  <div className="shrink-0">
+                    <div className="flex items-center gap-[0.6em]">
+                      <span className="flex shrink-0 items-center gap-[0.1em] text-[1.6em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
+                      <b className="skill-name min-w-0 flex-1 truncate text-[1.2em] font-black leading-[1.1] text-white">{c.skill.name}</b>
+                      {skDmg != null && <span className="shrink-0 text-[1.7em] font-black leading-none tabular-nums text-white">{skDmg}</span>}
+                    </div>
+                    <p className="mt-[0.25em] pl-1 pt-1 line-clamp-4 text-[#aab1c2]">{skillDesc(c)}</p>
+                  </div>
+                )}
+
+                <div className={'pl-1'}>
+                  {shownLines.map((l, i) => (
+                    l.skill && !hasSkill ? (
+                      <div key={i} className="shrink-0">
+                        <div className="flex items-center gap-[0.6em]">
+                          <span className="flex shrink-0 items-center gap-[0.15em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
+                          <b className="skill-name min-w-0 flex-1 truncate text-[1.2em] font-black leading-[1.1] text-white">{l.k}</b>
+                        </div>
+                        <p className="mt-[0.25em] line-clamp-4 text-[#aab1c2]">{l.text}</p>
+                      </div>
+                    ) : (
+                      <p key={i} className="line-clamp-5 text-[#aab1c2]">
+                        <b className="font-bold" style={{ color: accent }}>{l.k}:</b> {l.text}
+                      </p>
+                    )
+                  ))}
+                </div>
+              </div>
+
+              {/* 4. ATK / DEF: bar kecil di paling bawah */}
+              {!hideStats ? (
+                <div className="mx-[0.6em] mb-[0.5em] mt-[0.2em] grid h-[1em] shrink-0 grid-cols-2 gap-[0.4em]">
+                  {mon ? (
+                    <>
+                      <Bar label="ATK" value={c.atk} />
+                      <Bar label="DEF" value={c.def} />
+                    </>
+                  ) : (
+                    <>
+                      <Bar label={typeName} value={typeIcon} />
+                      <Bar label="Rarity" value={r.name} />
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div className="h-[0.5em] shrink-0" />
+              )}
             </>
           )}
 

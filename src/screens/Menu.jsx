@@ -96,7 +96,7 @@ function PanelTitle({ icon: Icon, iconClass, children, right }) {
 function Backdrop() {
   return (
     <>
-      <video src="/bg3.mp4" autoPlay muted loop className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat" />
+      {/* <video src="/bg3.mp4" autoPlay muted loop className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat" /> */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"

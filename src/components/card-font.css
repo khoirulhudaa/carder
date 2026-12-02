@@ -1,0 +1,35 @@
+@import url('https://fonts.googleapis.com/css2?family=Cabin+Condensed:wght@600;700&family=Jost:wght@400;500;600&display=swap');
+
+/* Pakai font asli bila terpasang di perangkat */
+@font-face {
+  font-family: 'CardTitleLocal';
+  src: local('Gill Sans Condensed Bold'), local('GillSans-CondensedBold'),
+       local('Gill Sans MT Condensed'), local('GillSansMT-Condensed');
+  font-weight: 700;
+}
+@font-face {
+  font-family: 'CardBodyLocal';
+  src: local('Futura Condensed Medium'), local('Futura-CondensedMedium'),
+       local('Futura Medium'), local('Futura-Medium');
+  font-weight: 500;
+}
+
+:root {
+  --font-title: 'CardTitleLocal', 'Cabin Condensed', 'Gill Sans', 'Gill Sans MT', system-ui, sans-serif;
+  --font-body:  'CardBodyLocal', 'Jost', Futura, 'Century Gothic', system-ui, sans-serif;
+}
+
+/* Judul, nama kartu, serangan (skill), kemampuan, damage, biaya */
+.font-title,
+.card3d .skill-name {
+  font-family: var(--font-title) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em;
+}
+
+/* Teks isi / deskripsi */
+.card3d p {
+  font-family: var(--font-body);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
