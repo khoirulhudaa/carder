@@ -82,12 +82,12 @@ mon('agn_sylph', 'Zephyrine', 'angin', 'E', 5, 2200, 800, 2100, '🧝‍♀️',
 // =====================================================================
 //  PETIR ⚡
 // =====================================================================
-mon('ptr_tikus', 'Pikazzle', 'petir', 'C', 1, 500, 200, 500, '🐭', 'Hewan', { summon: [dmg('foe', 300)] }, 'Gigitan kecil, setrum besar.');
-mon('ptr_robot', 'Magnebolt', 'petir', 'C', 2, 1000, 400, 700, '🤖', 'Mekanik', { skill: sk('Zap Jolt', 1, 'enemyMonster', [dmg('T', 400)]) }, 'Dirakit dari sisa menara petir.');
-mon('ptr_dukun', 'Voltaman', 'petir', 'R', 3, 1300, 400, 1100, '🌩️', 'Dukun', { skill: sk('Thunder Call', 2, 'enemyMonster', [dmg('T', 900)]) }, 'Memanggil langit lewat tarian.');
-mon('ptr_serigala', 'Jolteron', 'petir', 'R', 4, 1900, 500, 1500, '🐺', 'Hewan Buas', { kw: ['haste'] }, 'Larinya meninggalkan bekas hangus.');
-mon('ptr_valkyrie', 'Voltkyrie', 'petir', 'E', 5, 2200, 700, 1900, '👸', 'Valkyrie', { kw: ['pierce'], summon: [dmg('randEnemy', 700)] }, 'Tombaknya adalah petir yang memadat.');
-mon('ptr_raja', 'Zekrovolt', 'petir', 'L', 7, 3300, 900, 3200, '👑', 'Dewa Petir', { skill: sk("Heaven's Wrath", 4, null, [dmg('allEnemy', 1200), dmg('foe', 800)]) }, 'Ketika ia marah, malam menjadi siang.');
+mon('ptr_tikus', 'Pikazzle', 'petir', 'C', 1, 500, 200, 500, '🐭', 'Hewan', { summon: [dmg('foe', 300)] , img: '/listrik/ls9.jpg'}, 'Gigitan kecil, setrum besar.');
+mon('ptr_robot', 'Magnebolt', 'petir', 'C', 2, 1000, 400, 700, '🤖', 'Mekanik', { skill: sk('Zap Jolt', 1, 'enemyMonster', [dmg('T', 400)]) , img: '/listrik/ls10.jpg'}, 'Dirakit dari sisa menara petir.');
+mon('ptr_dukun', 'Voltaman', 'petir', 'R', 3, 1300, 400, 1100, '🌩️', 'Dukun', { skill: sk('Thunder Call', 2, 'enemyMonster', [dmg('T', 900)]) , img: '/listrik/ls11.jpg'}, 'Memanggil langit lewat tarian.');
+mon('ptr_serigala', 'Jolteron', 'petir', 'R', 4, 1900, 500, 1500, '🐺', 'Hewan Buas', { kw: ['haste'] , img: '/listrik/ls12.jpg'}, 'Larinya meninggalkan bekas hangus.');
+mon('ptr_valkyrie', 'Voltkyrie', 'petir', 'E', 5, 2200, 700, 1900, '👸', 'Valkyrie', { kw: ['pierce'], summon: [dmg('randEnemy', 700)] , img: '/listrik/ls13.jpg'}, 'Tombaknya adalah petir yang memadat.');
+mon('ptr_raja', 'Zekrovolt', 'petir', 'L', 7, 3300, 900, 3200, '👑', 'Dewa Petir', { skill: sk("Heaven's Wrath", 4, null, [dmg('allEnemy', 1200), dmg('foe', 800)]) , img: '/listrik/ls14.jpg'}, 'Ketika ia marah, malam menjadi siang.');
 
 // =====================================================================
 //  ALAM 🌿
@@ -160,12 +160,13 @@ mon('agn_zephyros', 'Tornadzeph', 'angin', 'L', 8, 3500, 1000, 3400, '🌬️', 
 }, 'Napasnya adalah musim yang berganti.');
 
 // ---------- PETIR ----------
-mon('ptr_kumbang', 'Vikabolt', 'petir', 'R', 3, 1300, 600, 1200, '🪲', 'Serangga', { kw: ['haste'], summon: [dmg('foe', 400)] }, 'Sayap logamnya berdengung dengan arus tinggi.');
-mon('ptr_tesla', 'Magnezapp', 'petir', 'E', 5, 2400, 900, 2400, '⚙️', 'Mekanik', { foil: 'holo', kw: ['pierce'], skill: sk('Coil Flash', 2, 'enemyMonster', [dmg('T', 1200)]) }, 'Hasil karya ilmuwan yang tak pernah tidur.');
+mon('ptr_kumbang', 'Vikabolt', 'petir', 'R', 3, 1300, 600, 1200, '🪲', 'Serangga', { kw: ['haste'], summon: [dmg('foe', 400)] , img: '/listrik/ls15.jpg'}, 'Sayap logamnya berdengung dengan arus tinggi.');
+mon('ptr_tesla', 'Magnezapp', 'petir', 'E', 5, 2400, 900, 2400, '⚙️', 'Mekanik', { foil: 'holo', kw: ['pierce'], skill: sk('Coil Flash', 2, 'enemyMonster', [dmg('T', 1200)]) , img: '/listrik/ls16.jpg'}, 'Hasil karya ilmuwan yang tak pernah tidur.');
 mon('ptr_zeus', 'Zapzeus', 'petir', 'L', 8, 4000, 1000, 3600, '⚡', 'Dewa Petir', {
   foil: 'rainbow', tag: 'GX', kw: ['pierce', 'haste'],
   summon: [dmg('allEnemy', 700)],
   skill: sk('Olympian Bolt', 4, null, [dmg('allEnemy', 1500), dmg('foe', 1000)]),
+  img: '/listrik/ls17.jpg',
 }, 'Satu lemparan tombak, seluruh langit menyala.');
 
 // ---------- ALAM ----------
@@ -213,7 +214,7 @@ spell('sp_bolaapi', 'Blaze Burst', 'api', 'C', 2, 'enemyMonster', [dmg('T', 1000
 spell('sp_hujan', 'Soothing Rain', 'air', 'C', 2, null, [heal('allAlly', 700)], '🌧️', 'Setiap tetes membawa kehidupan.');
 spell('sp_gempa', 'Quake Rumble', 'tanah', 'R', 4, null, [dmg('allEnemy', 800)], '🌋', 'Tanah pun murka.');
 spell('sp_badai', 'Whirlwind Draw', 'angin', 'R', 3, 'enemyMonster', [bounce('T'), draw(1)], '🌬️', 'Mengusir musuh dan membawa pengetahuan.');
-spell('sp_petir', 'Thunder Crush', 'petir', 'R', 3, 'enemyMonster', [dmg('T', 1400), dmg('foe', 400)], '🌩️', 'Satu sambaran, dua korban.');
+spell('sp_petir', 'Thunder Crush', 'petir', 'R', 3, 'enemyMonster', [dmg('T', 1400), dmg('foe', 400)], '🌩️', 'Satu sambaran, dua korban.', { img: '/listrik/ls40.jpg' });
 spell('sp_pelukan', 'Verdant Hug', 'alam', 'C', 2, null, [heal('me', 1000), heal('allAlly', 500)], '🌼', 'Hutan memeluk anak-anaknya.');
 spell('sp_cahaya', 'Smite Beam', 'cahaya', 'E', 4, 'enemyMonster', [destroy('T')], '☀️', 'Tak ada bayangan yang bisa bersembunyi.');
 spell('sp_jiwa', 'Soul Siphon', 'gelap', 'R', 3, 'enemyMonster', [dmg('T', 900), heal('me', 900)], '🧿', 'Nyawa berpindah tangan.');
@@ -225,7 +226,7 @@ spell('sp_ledakan', 'Magma Burst', 'api', 'R', 4, null, [dmg('allEnemy', 1000), 
 spell('sp_pasang', 'Tidal Slam', 'air', 'C', 3, 'enemyMonster', [dmg('T', 700), stun('T')], '🌊', 'Satu hantaman air, satu momen terhenti.');
 spell('sp_longsor', 'Rockfall Crush', 'tanah', 'C', 3, 'enemyMonster', [dmg('T', 1200)], '🪨', 'Gunung melepaskan sebagian bebannya.');
 spell('sp_semangat', 'Spirit Breeze', 'angin', 'C', 2, 'allyMonster', [buff('T', { atk: 400 }), draw(1)], '🍃', 'Angin dari belakang selalu menguntungkan.');
-spell('sp_rantai', 'Chain Lightning Storm', 'petir', 'E', 5, null, [dmg('allEnemy', 1100), dmg('foe', 600)], '⛈️', 'Satu sambaran melompat ke semua.', { foil: 'holo' });
+spell('sp_rantai', 'Chain Lightning Storm', 'petir', 'E', 5, null, [dmg('allEnemy', 1100), dmg('foe', 600)], '⛈️', 'Satu sambaran melompat ke semua.', { foil: 'holo', img: '/listrik/ls41.jpg' });
 spell('sp_panen', 'Grand Harvest', 'alam', 'R', 3, null, [heal('allAlly', 900), draw(1)], '🌾', 'Hasil bumi untuk semua yang setia.');
 spell('sp_berkah', 'Holy Boon', 'cahaya', 'R', 3, 'allyMonster', [heal('T', 1500), shield('T')], '🙏', 'Doa yang terjawab.');
 spell('sp_kutukan', 'Doom Hex', 'gelap', 'E', 5, 'enemyMonster', [destroy('T'), dmg('foe', 700)], '💀', 'Sebut namanya, dan ia pun lenyap.', { foil: 'cosmic' });
@@ -238,7 +239,7 @@ relic('rl_pedang', 'Blaze Blade', 'api', 'R', 2, { atk: 500 }, '🗡️');
 relic('rl_mutiara', 'Tidepearl Charm', 'air', 'C', 2, { hp: 700, def: 200 }, '🦪');
 relic('rl_perisai', 'Rock Helm', 'tanah', 'C', 2, { def: 400, hp: 400 }, '🪖');
 relic('rl_sepatu', 'Gale Sneakers', 'angin', 'R', 2, { atk: 300, kw: ['haste'] }, '👟');
-relic('rl_cincin', 'Volt Band', 'petir', 'E', 3, { atk: 700, kw: ['pierce'] }, '💍');
+relic('rl_cincin', 'Volt Band', 'petir', 'E', 3, { atk: 700, kw: ['pierce'] }, '💍', '', { img: '/listrik/ls45.jpg' });
 relic('rl_akar', 'Lifeblood Root', 'alam', 'C', 2, { hp: 600, atk: 200 }, '🪴');
 relic('rl_jimat', 'Blessed Amulet', 'cahaya', 'R', 2, { atk: 300, def: 300, kw: ['shield'] }, '📿');
 relic('rl_taring', 'Nightfang', 'gelap', 'E', 3, { atk: 500, kw: ['lifesteal'] }, '🦷');
@@ -256,7 +257,7 @@ trap('tr_api', 'Flame Snare', 'api', 'C', 2, 'attack', [negate(), burn('trig', 4
 trap('tr_air', 'Aqua Barrier', 'air', 'C', 2, 'attack', [negate(), stun('trig')], '🌊', 'Arus deras menghentikan serbuan.');
 trap('tr_tanah', 'Sand Pitfall', 'tanah', 'C', 2, 'summon', [dmg('trig', 600), stun('trig')], '🕳️', 'Tanah runtuh di bawah kaki penyerbu.');
 trap('tr_alam', 'Bramble Trap', 'alam', 'R', 3, 'summon', [dmg('trig', 1000), stun('trig')], '🪤', 'Sulur berduri menyambut tamu tak diundang.');
-trap('tr_petir', 'Thunder Whirl', 'petir', 'R', 3, 'summon', [dmg('trig', 1500)], '🌀', 'Tersembunyi, lalu menyambar.');
+trap('tr_petir', 'Thunder Whirl', 'petir', 'R', 3, 'summon', [dmg('trig', 1500)], '🌀', 'Tersembunyi, lalu menyambar.', { img: '/listrik/ls48.jpg' });
 trap('tr_cahaya', 'Sacred Seal', 'cahaya', 'R', 3, 'attack', [negate(), heal('me', 800)], '🔆', 'Serangan menjadi berkah bagi pemiliknya.');
 trap('tr_cermin', 'Rebound Mirror', 'netral', 'E', 3, 'attack', [negate(), dmg('trig', 1500)], '🪞', 'Kekuatan penyerang berbalik padanya.');
 trap('tr_segel', 'Spell Lock', 'netral', 'R', 2, 'spell', [negate()], '🔮', 'Mantra lawan lenyap tanpa bekas.');
@@ -296,7 +297,7 @@ mon('air_salju', 'Frostrella', 'air', 'R', 4, 1300, 800, 1800, '❄️', 'Penyih
 mon('tnh_pemahat', 'Chiselite', 'tanah', 'C', 2, 600, 900, 1300, '🔨', 'Kurcaci', { kw: ['shield'] }, 'Ia memahat perisai sebelum memahat apa pun.');
 mon('tnh_wyvern', 'Aerowyrm', 'tanah', 'E', 5, 2200, 1400, 2700, '🦖', 'Naga', { kw: ['taunt'], death: [dmg('foe', 800)] }, 'Saat jatuh, serpihan tubuhnya menghantam lawan.');
 mon('agn_pemandu', 'Cloudwhisp', 'angin', 'R', 3, 1000, 500, 1500, '☁️', 'Roh Angin', { summon: [mana(1)] }, 'Menunjukkan jalan pintas lewat langit.');
-mon('ptr_belut', 'Eelektrix', 'petir', 'C', 2, 900, 300, 800, '🐍', 'Hewan', { skill: sk('Shock Touch', 2, 'enemyMonster', [stun('T')]) }, 'Satu sentuhan, seluruh tubuh lawan kaku.');
+mon('ptr_belut', 'Eelektrix', 'petir', 'C', 2, 900, 300, 800, '🐍', 'Hewan', { skill: sk('Shock Touch', 2, 'enemyMonster', [stun('T')]) , img: '/listrik/ls18.jpg'}, 'Satu sentuhan, seluruh tubuh lawan kaku.');
 mon('alm_lebah', 'Apiqueen', 'alam', 'R', 4, 1300, 700, 1700, '🐝', 'Serangga', { summon: [token('tkn_lebah')] }, 'Dengung sayapnya memanggil pasukan kecil.');
 mon('chy_pelindung', 'Guardawn', 'cahaya', 'C', 2, 600, 700, 1100, '⛑️', 'Pelindung', { skill: sk('Guardian Glow', 2, 'allyMonster', [shield('T')]) }, 'Berdiri di depan agar yang lain tak terluka.');
 mon('glp_necro', 'Cubonecro', 'gelap', 'R', 4, 1400, 600, 1500, '🦴', 'Necromancer', { summon: [token('tkn_tengkorak')], skill: sk('Raise Dead', 3, null, [revive(3)]) }, 'Bagi dia, kuburan hanyalah gudang.');
@@ -349,12 +350,12 @@ spell('sp_pembalik', 'Backdraft Gust', 'angin', 'C', 2, 'enemyMonster', [bounce(
 trap('tr_pusaran', 'Twister Ward', 'angin', 'C', 2, 'attack', [negate(), dmg('trig', 500)], '🌪️', 'Angin memutar serangan kembali pada penyerangnya.');
 
 // ---------- PETIR ----------
-mon('ptr_tupai', 'Pachivolt', 'petir', 'C', 1, 600, 100, 500, '🐿️', 'Hewan', { summon: [dmg('foe', 200)] }, 'Ekornya menyimpan lebih banyak setrum daripada yang terlihat.');
-mon('ptr_penangkal', 'Rotorod', 'petir', 'C', 2, 400, 800, 1000, '🗼', 'Mekanik', { kw: ['taunt'], death: [dmg('allEnemy', 300)] }, 'Menarik semua sambaran, lalu membalasnya.');
-mon('ptr_elektro', 'Electromaga', 'petir', 'R', 4, 1400, 500, 1400, '🧙‍♀️', 'Penyihir', { skill: sk('Chain Bolt', 3, null, [dmg('allEnemy', 700)]) }, 'Rambutnya berdiri setiap kali ia merapal.');
-mon('ptr_naga', 'Raidrake', 'petir', 'E', 5, 2300, 800, 2200, '🐲', 'Naga', { foil: 'holo', kw: ['pierce'], summon: [dmg('allEnemy', 400)] }, 'Raungannya diikuti kilat.');
-spell('sp_beruntun', 'Double Zap', 'petir', 'R', 3, 'enemyMonster', [dmg('T', 900), stun('T')], '🌩️', 'Sambaran pertama melukai, yang kedua melumpuhkan.');
-relic('rl_tombak', 'Bolt Spear', 'petir', 'R', 2, { atk: 500, hp: 300 }, '🔱', 'Dilempar, lalu kembali ke tangan.');
+mon('ptr_tupai', 'Pachivolt', 'petir', 'C', 1, 600, 100, 500, '🐿️', 'Hewan', { summon: [dmg('foe', 200)] , img: '/listrik/ls19.jpg'}, 'Ekornya menyimpan lebih banyak setrum daripada yang terlihat.');
+mon('ptr_penangkal', 'Rotorod', 'petir', 'C', 2, 400, 800, 1000, '🗼', 'Mekanik', { kw: ['taunt'], death: [dmg('allEnemy', 300)] , img: '/listrik/ls20.jpg'}, 'Menarik semua sambaran, lalu membalasnya.');
+mon('ptr_elektro', 'Electromaga', 'petir', 'R', 4, 1400, 500, 1400, '🧙‍♀️', 'Penyihir', { skill: sk('Chain Bolt', 3, null, [dmg('allEnemy', 700)]) , img: '/listrik/ls21.jpg'}, 'Rambutnya berdiri setiap kali ia merapal.');
+mon('ptr_naga', 'Raidrake', 'petir', 'E', 5, 2300, 800, 2200, '🐲', 'Naga', { foil: 'holo', kw: ['pierce'], summon: [dmg('allEnemy', 400)] , img: '/listrik/ls22.jpg'}, 'Raungannya diikuti kilat.');
+spell('sp_beruntun', 'Double Zap', 'petir', 'R', 3, 'enemyMonster', [dmg('T', 900), stun('T')], '🌩️', 'Sambaran pertama melukai, yang kedua melumpuhkan.', { img: '/listrik/ls42.jpg' });
+relic('rl_tombak', 'Bolt Spear', 'petir', 'R', 2, { atk: 500, hp: 300 }, '🔱', 'Dilempar, lalu kembali ke tangan.', { img: '/listrik/ls46.jpg' });
 
 // ---------- TANAH ----------
 mon('tnh_tikus', 'Moledigg', 'tanah', 'C', 1, 500, 400, 800, '🐀', 'Hewan', { summon: [heal('me', 300)] }, 'Menggali, dan selalu menemukan makanan.');
@@ -470,16 +471,17 @@ mon('agn_aeolus', 'Aeolurus', 'angin', 'L', 8, 3400, 1100, 3500, '💨', 'Dewa A
 }, 'Sekali ia melepas tali kantungnya, dunia pun berputar.');
 
 // ---------- PETIR ⚡ ----------
-mon('ptr_kodok', 'Toadzel', 'petir', 'C', 1, 500, 300, 600, '🐸', 'Hewan', { summon: [dmg('foe', 300)] }, 'Bernyanyi saat hujan, menyetrum saat diganggu.');
-mon('ptr_ksatria', 'Zebstrider', 'petir', 'R', 3, 1400, 600, 1300, '🏇', 'Ksatria', { kw: ['haste'] }, 'Tungganginya lebih cepat dari gema guntur.');
-mon('ptr_dinamo', 'Dynamoto', 'petir', 'R', 4, 1300, 800, 1600, '🔌', 'Mekanik', { foil: 'gold', skill: sk('Power Discharge', 2, null, [mana(1), dmg('foe', 500)]) }, 'Menyimpan badai di dalam dadanya.');
-mon('ptr_rubah', 'Zorovolt', 'petir', 'E', 5, 2300, 700, 2000, '🦊', 'Roh Rubah', { foil: 'holo', kw: ['haste'], summon: [dmg('randEnemy', 700)] }, 'Ekornya menyalakan langit malam.');
-mon('ptr_titan', 'Klinkoil', 'petir', 'E', 5, 2500, 1200, 2500, '🏗️', 'Mekanik', { foil: 'rainbow', kw: ['pierce'], skill: sk('Coil Burst', 3, null, [dmg('allEnemy', 800)]) }, 'Raksasa baja yang menelan petir untuk sarapan.');
-mon('ptr_thor', 'Thorndurus', 'petir', 'L', 7, 3400, 1200, 3400, '🔨', 'Dewa Petir', { foil: 'holo', tag: 'EX', kw: ['pierce'], summon: [dmg('foe', 900)] }, 'Setiap ayunan palunya adalah guntur.');
+mon('ptr_kodok', 'Toadzel', 'petir', 'C', 1, 500, 300, 600, '🐸', 'Hewan', { summon: [dmg('foe', 300)] , img: '/listrik/ls23.jpg'}, 'Bernyanyi saat hujan, menyetrum saat diganggu.');
+mon('ptr_ksatria', 'Zebstrider', 'petir', 'R', 3, 1400, 600, 1300, '🏇', 'Ksatria', { kw: ['haste'] , img: '/listrik/ls24.jpg'}, 'Tungganginya lebih cepat dari gema guntur.');
+mon('ptr_dinamo', 'Dynamoto', 'petir', 'R', 4, 1300, 800, 1600, '🔌', 'Mekanik', { foil: 'gold', skill: sk('Power Discharge', 2, null, [mana(1), dmg('foe', 500)]) , img: '/listrik/ls25.jpg'}, 'Menyimpan badai di dalam dadanya.');
+mon('ptr_rubah', 'Zorovolt', 'petir', 'E', 5, 2300, 700, 2000, '🦊', 'Roh Rubah', { foil: 'holo', kw: ['haste'], summon: [dmg('randEnemy', 700)] , img: '/listrik/ls26.jpg'}, 'Ekornya menyalakan langit malam.');
+mon('ptr_titan', 'Klinkoil', 'petir', 'E', 5, 2500, 1200, 2500, '🏗️', 'Mekanik', { foil: 'rainbow', kw: ['pierce'], skill: sk('Coil Burst', 3, null, [dmg('allEnemy', 800)]) , img: '/listrik/ls27.jpg'}, 'Raksasa baja yang menelan petir untuk sarapan.');
+mon('ptr_thor', 'Thorndurus', 'petir', 'L', 7, 3400, 1200, 3400, '🔨', 'Dewa Petir', { foil: 'holo', tag: 'EX', kw: ['pierce'], summon: [dmg('foe', 900)] , img: '/listrik/ls28.jpg'}, 'Setiap ayunan palunya adalah guntur.');
 mon('ptr_indra', 'Indrakou', 'petir', 'L', 8, 3900, 1100, 3700, '👁️', 'Dewa Petir', {
   foil: 'rainbow', tag: 'GX', kw: ['pierce', 'haste'],
   summon: [dmg('allEnemy', 800)],
   skill: sk('Vajra Annihilator', 4, null, [dmg('allEnemy', 1400), stun('randEnemy')]),
+  img: '/listrik/ls29.jpg',
 }, 'Vajra di tangannya membelah langit tujuh lapis.');
 
 // ---------- ALAM 🌿 ----------
@@ -553,8 +555,8 @@ spell('sp_pilar', 'Rock Spire', 'tanah', 'C', 2, 'allyMonster', [buff('T', { def
 spell('sp_bencana', 'Terra Cataclysm', 'tanah', 'E', 5, null, [dmg('allEnemy', 1200), stun('randEnemy')], '🌍', 'Bumi bergoyang, dunia berhenti sejenak.', { foil: 'gold' });
 spell('sp_tornado', 'Cyclone Sweep', 'angin', 'R', 4, null, [bounce('randEnemy'), dmg('allEnemy', 700)], '🌪️', 'Menyapu bersih lapangan dalam sekejap.', { foil: 'aurora' });
 spell('sp_anginsurga', 'Celestial Gale', 'angin', 'E', 4, null, [draw(2), buff('allAlly', { atk: 200 })], '🍃', 'Berembus dari tempat yang tak bisa dijangkau.', { foil: 'holo' });
-spell('sp_sambar', 'Godstrike Bolt', 'petir', 'E', 5, 'enemyMonster', [dmg('T', 2000), dmg('foe', 700)], '⚡', 'Langit murka, hanya satu yang tersambar.', { foil: 'rainbow' });
-spell('sp_isi', 'Voltage Boost', 'petir', 'C', 1, 'allyMonster', [tbuff('T', 600)], '🔋', 'Satu giliran penuh kekuatan.');
+spell('sp_sambar', 'Godstrike Bolt', 'petir', 'E', 5, 'enemyMonster', [dmg('T', 2000), dmg('foe', 700)], '⚡', 'Langit murka, hanya satu yang tersambar.', { foil: 'rainbow', img: '/listrik/ls43.jpg' });
+spell('sp_isi', 'Voltage Boost', 'petir', 'C', 1, 'allyMonster', [tbuff('T', 600)], '🔋', 'Satu giliran penuh kekuatan.', { img: '/listrik/ls44.jpg' });
 spell('sp_semi', 'Everspring', 'alam', 'E', 5, null, [heal('allAlly', 1100), buff('allAlly', { atk: 200 })], '🌸', 'Seluruh medan mekar dalam satu helaan napas.', { foil: 'emerald' });
 spell('sp_duri', 'Thornfall', 'alam', 'R', 3, 'enemyMonster', [dmg('T', 1100), stun('T')], '🌵', 'Ribuan duri jatuh dari langit.');
 spell('sp_fajar', 'Daybreak Atonement', 'cahaya', 'L', 6, null, [heal('allAlly', 1500), buff('allAlly', { atk: 300 })], '🌄', 'Pagi yang menghapus semua malam.', { foil: 'gold', tag: 'EX' });
@@ -569,7 +571,7 @@ relic('rl_cambuk', 'Magma Whip', 'api', 'R', 2, { atk: 500, kw: ['haste'] }, '�
 relic('rl_trisula', 'Abyss Trident', 'air', 'E', 3, { atk: 500, hp: 500 }, '🔱', 'Ditempa dari karang di dasar palung.', { foil: 'frost' });
 relic('rl_gada', 'Mountain Mace', 'tanah', 'E', 3, { atk: 500, def: 500, kw: ['taunt'] }, '🏏', 'Beratnya setara dengan satu bukit.', { foil: 'gold' });
 relic('rl_jubahawan', 'Cloudweave Cape', 'angin', 'E', 3, { atk: 400, hp: 400, kw: ['haste'] }, '☁️', 'Ringan seperti napas, cepat seperti badai.', { foil: 'aurora' });
-relic('rl_palu', 'Thunder Maul', 'petir', 'E', 3, { atk: 800, kw: ['pierce'] }, '🔨', 'Gagangnya masih berdengung.', { foil: 'rainbow' });
+relic('rl_palu', 'Thunder Maul', 'petir', 'E', 3, { atk: 800, kw: ['pierce'] }, '🔨', 'Gagangnya masih berdengung.', { foil: 'rainbow', img: '/listrik/ls47.jpg' });
 relic('rl_benih', 'Genesis Seed', 'alam', 'E', 3, { hp: 900, atk: 300, kw: ['taunt'] }, '🌰', 'Dari benih ini seluruh hutan bermula.', { foil: 'emerald' });
 relic('rl_halo', 'Sacred Halo', 'cahaya', 'E', 3, { atk: 400, def: 400, hp: 400, kw: ['shield'] }, '⭕', 'Lingkaran cahaya yang menolak bahaya.', { foil: 'gold' });
 relic('rl_sabit', 'Gloomreaper Scythe', 'gelap', 'E', 3, { atk: 700, kw: ['lifesteal'] }, '🌙', 'Mengambil nyawa, memberi nyawa.', { foil: 'cosmic' });
@@ -582,7 +584,7 @@ trap('tr_letusan', 'Hidden Eruption', 'api', 'E', 4, 'summon', [dmg('trig', 1500
 trap('tr_arus', 'Undertow Trap', 'air', 'R', 3, 'attack', [negate(), bounce('trig')], '🌀', 'Penyerang terseret kembali ke tangan pemiliknya.', { foil: 'frost' });
 trap('tr_retakan', 'Terra Fissure', 'tanah', 'E', 4, 'summon', [destroy('trig')], '⛏️', 'Bumi terbuka, lalu menutup kembali.', { foil: 'gold' });
 trap('tr_angin_balas', 'Vengeful Gale', 'angin', 'R', 3, 'spell', [negate(), draw(1)], '🌬️', 'Mantra lawan dilahap angin, lalu menjadi pengetahuan.', { foil: 'aurora' });
-trap('tr_jerat', 'Static Noose', 'petir', 'R', 3, 'summon', [dmg('trig', 900), stun('trig')], '🪢', 'Kabel tak terlihat menyetrum siapa pun yang melangkah.', { foil: 'rainbow' });
+trap('tr_jerat', 'Static Noose', 'petir', 'R', 3, 'summon', [dmg('trig', 900), stun('trig')], '🪢', 'Kabel tak terlihat menyetrum siapa pun yang melangkah.', { foil: 'rainbow', img: '/listrik/ls49.jpg' });
 trap('tr_akar', 'Rootbind Snare', 'alam', 'R', 3, 'summon', [stun('trig'), heal('me', 600)], '🌱', 'Akar tua menarik penyusup ke dalam tanah.', { foil: 'emerald' });
 trap('tr_pembalas', 'Holy Reckoning', 'cahaya', 'E', 4, 'attack', [negate(), dmg('trig', 1800)], '⚖️', 'Timbangan langit menjatuhkan hukuman seketika.', { foil: 'gold' });
 trap('tr_kutuk', 'Hex Rebound', 'gelap', 'R', 3, 'spell', [negate(), dmg('foe', 800)], '🕯️', 'Kutukan yang kau lempar kembali menghantuimu.', { foil: 'cosmic' });
@@ -803,24 +805,108 @@ LIST.forEach((c) => {
   if (n) c.img = `/air/air${n}.${AIR_EXT[n] || 'jpg'}`;
 });
 
-const PETIR_IMG = {
+const GELAP_IMG = {
   // ---------- monster legendaris ----------
-  ptr_raja: 1,        // Zekrovolt
-  ptr_zeus: 2,        // Zapzeus
-  ptr_thor: 3,        // Thorndurus
-  ptr_indra: 4,       // Indrakou
+  glp_raja: 1,        // Darkreign
+  glp_nyx: 2,         // Nyxelia
+  glp_fenrir: 3,      // Fenrifang
+  glp_lilith: 4,      // Lilithene
+  glp_hades: 5,       // Hadeatrix
 
   // ---------- monster epik ----------
-  ptr_valkyrie: 5,    // Voltkyrie
-  ptr_tesla: 6,       // Magnezapp
-  ptr_naga: 7,        // Raidrake
-  ptr_rubah: 8,       // Zorovolt
+  glp_iblis: 6,       // Gengaroth
+  glp_wraith: 7,      // Wraitomb
+  glp_succubus: 8,    // Salazzubus
+  glp_naga: 9,        // Dracobone
+  glp_reaper: 10,     // Sablereap
+
+  // ---------- monster langka ----------
+  glp_vampir: 11,     // Vamprobat
+  glp_maut: 12,       // Dusknight
+  glp_penyihir: 13,   // Hexmagius
+  glp_necro: 14,      // Cubonecro
+  glp_ghoul: 15,      // Ghoulpin
+  glp_assassin: 16,   // Weavilash
+  glp_darah: 17,      // Sanguilock
+
+  // ---------- monster common ----------
+  glp_kelelawar: 18,  // Zubbat
+  glp_hantu: 19,      // Gastlurk
+  glp_tikus: 20,      // Rattashade
+
+  // belum ada gambar: sp_jiwa, sp_kutukan, sp_korban, sp_gerhana, sp_bisikan,
+  //                   rl_taring, rl_jubahbayang, rl_sabit,
+  //                   tr_lubang, tr_bayangan, tr_kutuk,
+  //                   fd_gelap, fd_bulan
 };
 
 LIST.forEach((c) => {
-  const n = PETIR_IMG[c.id];
-  if (n) c.img = `/listrik/ls${n}.jpg`;
+  const n = GELAP_IMG[c.id];
+  if (n) c.img = `/gelap/gl${n}.jpg`;
 });
+
+const CAHAYA_IMG = {
+  // ---------- monster legendaris ----------
+  chy_serafim: 1,     // Seraphiro
+  chy_aurelia: 2,     // Solarelia
+  chy_michael: 3,     // Mikaelion
+  chy_helios: 4,      // Heliosaur
+
+  // ---------- monster epik ----------
+  chy_agung: 5,       // Archeon
+  chy_sphinx: 6,      // Sphynxeon
+  chy_bintang: 7,     // Staryarch
+  chy_griffin: 8,     // Goldgryff
+  chy_valkyrie: 9,    // Dawnkyrie
+
+  // ---------- monster langka ----------
+  chy_paladin: 10,    // Galladin
+  chy_unicorn: 11,    // Unicornyx
+  chy_fajar: 12,      // Cobalight
+  chy_biarawati: 13,  // Blissera
+  chy_pegasus: 14,    // Pegalume
+  chy_kesatria: 15,   // Escavalume
+  chy_oracle: 16,     // Esporacle
+
+  // ---------- monster common ----------
+  chy_anak: 17,       // Togelet
+  chy_pendeta: 18,    // Litlume
+  chy_pelindung: 19,  // Guardawn
+  chy_lilin: 20,      // Wickling
+
+  // ---------- sihir ----------
+  sp_cahaya: 21,      // Smite Beam
+  sp_berkah: 22,      // Holy Boon
+  sp_mukjizat: 23,    // Wondrous Dawn
+  sp_fajar: 24,       // Daybreak Atonement
+  sp_lindung: 25,     // Radiant Veil
+
+  // ---------- relik ----------
+  rl_jimat: 26,       // Blessed Amulet
+  rl_sayap: 27,       // Seraph Wings
+  rl_halo: 28, 
+    // ---------- jebakan ----------
+  tr_cahaya: 29,      // Sacred Seal
+  tr_pantulan: 30,    // Halo Rebound
+  tr_penjara: 31,     // Radiant Cage
+  tr_pembalas: 32,    // Holy Reckoning
+
+  // ---------- medan ----------
+  fd_cahaya: 33,  
+  fd_surga: 34,       // Celestial Garden
+
+  // belum ada gambar: sp_berkah, sp_mukjizat, sp_fajar, sp_lindung,
+  //                   rl_jimat, rl_sayap, rl_halo,
+  //                   tr_cahaya, tr_pantulan, tr_penjara, tr_pembalas,
+  //                   fd_cahaya, fd_surga
+};
+
+LIST.forEach((c) => {
+  const n = CAHAYA_IMG[c.id];
+  if (n) c.img = `/cahaya/ch${n}.jpg`;
+});
+
+// PETIR_IMG block removed — img sudah di-set langsung di properti tiap kartu (ls9–ls39)
 
 // =====================================================================
 //  GAMBAR KARTU TRAINER — file ada di /public/trainer (tr1.jpg ... tr39.jpg)
@@ -1330,6 +1416,56 @@ LIST.forEach((c) => {
   c.skin = 'trainer';
   c.foil = null;
   c.grad = TRAINER_GRAD[c.rarity] || TRAINER_GRAD.C;
+});
+
+// =====================================================================
+//  ★★★★★ GELOMBANG 5 — KARTU PETIR BARU (ls30–ls39) ⚡
+// =====================================================================
+
+// ---------- PETIR ⚡ (WAVE 5) ----------
+mon('ptr_siput', 'Snailzap', 'petir', 'C', 1, 400, 400, 700, '🐌', 'Hewan', { summon: [dmg('foe', 200)], img: '/listrik/ls30.jpg' }, 'Lambat, tapi sengatannya tak terduga.');
+mon('ptr_lebah', 'Buzzolt', 'petir', 'C', 2, 800, 300, 700, '🐝', 'Serangga', { kw: ['haste'], summon: [dmg('foe', 250)], img: '/listrik/ls31.jpg' }, 'Suara dengungannya adalah tanda badai datang.');
+mon('ptr_mage', 'Stormscribe', 'petir', 'R', 3, 1200, 500, 1200, '📖', 'Penyihir', { skill: sk('Arc Surge', 2, 'enemyMonster', [dmg('T', 800), stun('T')]), img: '/listrik/ls32.jpg' }, 'Setiap halaman catatannya menyimpan formula petir.');
+mon('ptr_elang', 'Thunderhawk', 'petir', 'R', 3, 1400, 400, 1100, '🦅', 'Burung', { kw: ['haste', 'pierce'], img: '/listrik/ls33.jpg' }, 'Menyambar dari langit sebelum mata bisa mengikuti.');
+mon('ptr_besi', 'Ironjolt', 'petir', 'R', 4, 1500, 1000, 1700, '⚙️', 'Mekanik', { kw: ['shield'], skill: sk('Discharge Armor', 2, null, [dmg('allEnemy', 500)]), img: '/listrik/ls34.jpg' }, 'Zirahnya mengalirkan petir ke seluruh medan saat dihantam.');
+mon('ptr_penyihir_badai', 'Stormara', 'petir', 'E', 5, 2100, 700, 2000, '🧙‍♀️', 'Penyihir', { foil: 'holo', summon: [dmg('randEnemy', 600)], skill: sk('Tempest Arc', 2, 'enemyMonster', [dmg('T', 1100)]), img: '/listrik/ls35.jpg' }, 'Rambutnya selalu berdiri—bukan karena takut, karena penuh muatan.');
+mon('ptr_harimau', 'Raiztigar', 'petir', 'E', 5, 2400, 800, 2300, '🐯', 'Hewan Buas', { foil: 'holo', kw: ['haste'], summon: [dmg('allEnemy', 400)], img: '/listrik/ls36.jpg' }, 'Loreng di tubuhnya adalah bekas sambaran petir yang ia serap.');
+mon('ptr_oracle', 'Oraclestrike', 'petir', 'E', 6, 2200, 900, 2500, '🔮', 'Peramal', { foil: 'rainbow', kw: ['pierce'], summon: [stun('randEnemy'), dmg('foe', 500)], img: '/listrik/ls37.jpg' }, 'Meramal siapa yang akan disambar berikutnya—dan selalu benar.');
+mon('ptr_odin', 'Odinvolt', 'petir', 'L', 7, 3500, 1200, 3600, '🗡️', 'Dewa Perang', {
+  foil: 'rainbow', tag: 'EX', kw: ['pierce'],
+  summon: [dmg('foe', 800), stun('randEnemy')],
+  skill: sk("Gungnir's Bolt", 3, 'enemyMonster', [destroy('T'), dmg('foe', 500)]),
+  img: '/listrik/ls38.jpg',
+}, 'Tombaknya tak pernah meleset. Tidak sekali pun.');
+mon('ptr_susanoo', 'Susanault', 'petir', 'L', 8, 4100, 1300, 4000, '⛩️', 'Dewa Badai', {
+  foil: 'rainbow', tag: 'GX', kw: ['pierce', 'haste'],
+  summon: [dmg('allEnemy', 900), stun('randEnemy')],
+  skill: sk('Totsuka Annihilation', 4, null, [dmg('allEnemy', 1500), dmg('foe', 1000)]),
+  img: '/listrik/ls39.jpg',
+}, 'Dewa yang mengusir badai—dan mendatangkan yang jauh lebih besar.');
+
+// =====================================================================
+//  ★ KARTU GOLD (full-art) — 5 kartu terbaik tiap elemen
+//  Dipilih dari kartu paling langka (Legendary, lalu Epic) dengan skill terkuat.
+//  Desain diatur skin 'gold' -> Card.jsx + card-gold.css
+// =====================================================================
+const GOLD_IDS = {
+  api:    ['api_ifrit', 'api_surtr', 'api_agni', 'api_phoenix_abadi', 'api_naga'],
+  air:    ['air_poseidon', 'air_tiamat', 'air_njord', 'air_leviathan', 'air_kraken'],
+  tanah:  ['tnh_atlas', 'tnh_gaia', 'tnh_ptah', 'tnh_titan', 'tnh_cacing'],
+  angin:  ['agn_zephyros', 'agn_aeolus', 'agn_garuda', 'agn_quetzal', 'agn_rajawali'],
+  petir:  ['ptr_zeus', 'ptr_indra', 'ptr_susanoo', 'ptr_odin', 'ptr_thor'],
+  alam:   ['alm_yggdrasil', 'alm_cernunnos', 'alm_keramat', 'alm_demeter', 'alm_dewi'],
+  cahaya: ['chy_helios', 'chy_aurelia', 'chy_michael', 'chy_serafim', 'chy_sphinx'],
+  gelap:  ['glp_hades', 'glp_nyx', 'glp_lilith', 'glp_fenrir', 'glp_raja'],
+};
+const GOLD_SET = new Set(Object.values(GOLD_IDS).flat());
+
+LIST.forEach((c) => {
+  if (GOLD_SET.has(c.id)) {
+    c.skin = 'gold';
+    c.foil = 'gold';
+  }
 });
 
 export const ALL_CARDS = LIST;

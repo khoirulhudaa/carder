@@ -3,6 +3,9 @@ import { CARDS } from '../data/cards.js';
 import { ELEMENTS } from '../data/elements.js';
 import { RARITY, TYPE_NAMES } from '../engine/constants.js';
 import { skillCost } from '../engine/energy.js';
+import './card-silver.css';
+import './card-gold.css';
+import './card-element.css';
 import { describeCard } from '../data/describe.js';
 import { skillDamage, skillDesc } from '../data/skillText.js';
 import './card-foil.css';
@@ -37,6 +40,16 @@ const TAG_GRADIENT = {
 
 // ikon kategori kartu (ikon elemen ada di EnergyIcon.jsx)
 const TYPE_ICON = { monster: '🐾', spell: '📜', relic: '💍', trap: '🪤', field: '🏞️', trainer: '🎓' };
+// warna muka kartu per elemen: a/b = gradien latar, t = teks utama, s = teks sekunder, l = label tebal
+const ELEMENT_BG = {
+  api:    { a: '#ff8a4c', b: '#e2461f', t: '#ffffff', s: '#fff1e8', l: '#ffffff', shade: 'rgba(90,20,0,.55)' },
+  air:    { a: '#4aa8ee', b: '#1f6fcf', t: '#ffffff', s: '#eaf5ff', l: '#ffffff', shade: 'rgba(0,30,90,.5)' },
+  alam:   { a: '#b6e84a', b: '#6fbf2a', t: '#10260a', s: '#1d3a10', l: '#0a1c05', shade: 'rgba(255,255,255,.55)' },
+  tanah:  { a: '#e9a63a', b: '#b8731a', t: '#2a1500', s: '#3a2000', l: '#1c0e00', shade: 'rgba(255,240,200,.5)' },
+  petir:  { a: '#ffe94a', b: '#f2c200', t: '#2a2000', s: '#3a2e00', l: '#1c1500', shade: 'rgba(255,255,220,.55)' },
+  gelap:  { a: '#3b8a8f', b: '#123a44', t: '#ffffff', s: '#dff3f4', l: '#ffffff', shade: 'rgba(0,20,25,.6)' },
+  cahaya: { a: '#d6f1ff', b: '#8fd0f5', t: '#0b2540', s: '#10375c', l: '#06182c', shade: 'rgba(255,255,255,.6)' },
+};
 
 export function CardBack({ size = 'md', className }) {
   return (
@@ -72,6 +85,9 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   const mon = c.type === 'monster';
   const foil = c.foil || null;
   const trainer = c.skin === 'trainer';
+  const gold = c.skin === 'gold';
+  const plain = !foil && !trainer && !gold; // kartu biasa -> border silver holo
+  const elemBg = !trainer && !gold ? ELEMENT_BG[c.element] : null;
   const grad = c.grad || ['#0f3d4a', '#1e1b4b'];
   const typeName = trainer ? 'Trainer' : TYPE_NAMES[c.type];
   const typeIcon = TYPE_ICON[trainer ? 'trainer' : c.type] || '';
@@ -87,7 +103,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   const shownLines = skIdx >= 0 ? lines.filter((_, i) => i !== skIdx) : lines;
 
   const handleMove = (e) => {
-    if (foil || c.rarity === 'L') {
+    if (foil || c.rarity === 'L' || plain) {
       const b = e.currentTarget.getBoundingClientRect();
       const x = (e.clientX - b.left) / b.width;
       const y = (e.clientY - b.top) / b.height;
@@ -101,7 +117,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   };
 
   // bingkai hairline: netral untuk Common, bernuansa warna rarity untuk R/E/L
-  const frameStyle = foil || trainer
+  const frameStyle = foil || trainer || plain
     ? {}
     : {
         background:
@@ -114,12 +130,22 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
     <div
       {...rest}
       onClick={onClick}
-      onMouseMove={handleMove}
+      onPointerMove={handleMove}
+      onPointerLeave={(e) => {
+        const s = e.currentTarget.style;
+        s.setProperty('--mx', '50%');
+        s.setProperty('--my', '50%');
+        s.setProperty('--rx', '0deg');
+        s.setProperty('--ry', '0deg');
+        rest.onMouseLeave?.(e);
+      }}
       className={clsx(
         'card3d relative w-full shrink-0 select-none transition-transform duration-150',
         SIZE[size],
         onClick && 'cursor-pointer',
         dim && 'brightness-[.55] saturate-50',
+        gold && 'gold-card',
+        plain && 'silver-card',
         className,
       )}
       style={{ width: '10em', height: '16em', ...FONT }}
@@ -129,21 +155,23 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
 
     >
       <div
-        className={clsx('card-inner absolute inset-0 rounded-[0.6em] p-[0.08em]', foil && `frame-anim frame-${foil}`, trainer && 'trainer-frame')}
+        className={clsx('card-inner absolute inset-0 rounded-[0.6em] p-[0.08em]', foil && `frame-anim frame-${foil}`, trainer && 'trainer-frame', plain && 'silver-frame')}
         style={{
           ...frameStyle,
           boxShadow: selected
             ? `0 0 0 0.12em #fff, 0 0 1.2em ${accent}88`
             : glow
               ? `0 0 0.9em ${accent}88`
-              : foil
-                ? `0 0.3em 1.2em rgba(0,0,0,.55), 0 0 0.9em ${accent}44`
-                : '0 0.3em 0.9em rgba(0,0,0,.45)',
+              : 'none',
         }}
       >
         <div
-          className={clsx('relative flex h-full w-full flex-col overflow-hidden rounded-[0.54em] text-[#e8eaf0]', trainer ? 'trainer-face' : 'bg-[#0d1017]', !foil && !trainer && c.rarity === 'L' && 'holo-soft')}
-          style={trainer ? { '--t1': grad[0], '--t2': grad[1] } : { backgroundImage: `radial-gradient(90% 35% at 50% 0%, ${accent}22, transparent 100%)` }}
+          className={clsx('relative flex h-full w-full flex-col overflow-hidden rounded-[0.54em] text-[#e8eaf0]', trainer ? 'trainer-face' : elemBg ? 'elem-face' : 'bg-[#0d1017]', !foil && !trainer && c.rarity === 'L' && 'holo-soft', gold && 'gold-face')}
+          style={trainer
+            ? { '--t1': grad[0], '--t2': grad[1] }
+            : elemBg
+              ? { '--e1': elemBg.a, '--e2': elemBg.b, '--et': elemBg.t, '--es': elemBg.s, '--el': elemBg.l, '--eshade': elemBg.shade }
+              : { backgroundImage: `radial-gradient(90% 35% at 50% 0%, ${accent}22, transparent 100%)` }}
         >
           {/* ===== kepala ===== */}
           <div className="flex items-start gap-[0.4em] px-[0.5em] pt-[0.45em]">
@@ -173,7 +201,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
           </div>
 
           {/* ===== gambar thumbnail (pakai c.img; tanpa emoji). Sedikit lebih pendek di kartu bersekil agar teks skill muat ===== */}
-          <div className={clsx('relative mx-[0.45em] mt-[0.35em] shrink-0 overflow-hidden rounded-[0.35em] ring-1 ring-inset ring-white/10', hasSkill ? 'h-[7em]' : 'h-[6.2em]')}>
+          <div className={clsx('relative mx-[0.45em] mt-[0.35em] shrink-0 overflow-hidden rounded-[0.35em] ring-1 ring-inset ring-white/10', hasSkill ? 'h-[7em]' : 'h-[6.2em]', gold && 'gold-art')}>
             {c.img ? (
               <img
                 src={c.img}
@@ -192,7 +220,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
           </div>
 
           {/* elemen + rarity */}
-          <div className="mx-[0.55em] mt-[0.35em] flex items-center justify-between text-[0.4em] pt-3 px-1 leading-none text-[#98a0b3]">
+<div className={clsx('mx-[0.55em] mt-[0.35em] flex items-center justify-between text-[0.4em] pt-3 px-1 leading-none text-[#98a0b3]', gold && 'gold-elrow')}>
             <span className="flex items-center w-max gap-[0em]">
               <span className="text-[1.3em] leading-none" aria-hidden>{elIcon}</span>
               <span className="text-[1em] relative top-[0.8px] font-semibold leading-none" title={elName}>{elName}</span>
@@ -211,7 +239,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                 {/* [ikon energi]  Nama Skill ................ damage */}
                 <div className="flex items-center gap-[0.5em]">
                   <span className="flex shrink-0 items-center gap-[0.15em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
-                  <b className="min-w-0 flex-1 truncate font-semibold leading-[1.1] text-white">{c.skill.name}</b>
+                  <b className="skill-name min-w-0 flex-1 truncate font-semibold leading-[1.1] text-white">{c.skill.name}</b>
                   {skDmg != null && <span className="shrink-0 text-[1.45em] font-black leading-none tabular-nums text-white">{skDmg}</span>}
                 </div>
                 <p className="mt-[0.15em] line-clamp-3 text-[#aab1c2]">{skillDesc(c)}</p>
@@ -224,8 +252,8 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
             ) : (
               <div key={i}>
                 <div className="flex items-center gap-[0.4em]">
-                  {l.skill ? <span className="flex shrink-0 items-center gap-[0.15em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span> : <></>}
-                  <b className="font-semibold" style={{ color: l.skill ? '#fff' : accent }}>
+                    {l.skill ? <span className="flex shrink-0 items-center gap-[0.15em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span> : <></>}
+                    <b className={clsx('font-semibold', l.skill && 'skill-name')} style={{ color: l.skill ? '#fff' : accent }}>
                     {l.k}
                   </b>
                 </div>
@@ -249,6 +277,13 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
               </span>
             )}
           </div>}
+
+          {gold && (
+            <>
+              <div className="gold-holo" />
+              <div className="gold-glare" />
+            </>
+          )}
 
           {foil && (
             <>

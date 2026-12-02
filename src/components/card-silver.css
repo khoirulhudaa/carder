@@ -1,0 +1,73 @@
+/* =====================================================================
+   BORDER HOLOGRAFIK PELANGI — hanya untuk kartu biasa
+   Variabel dari Card.jsx: --mx --my (posisi kursor, %), --rx --ry (derajat)
+   ===================================================================== */
+
+/* 1) tilt 3D halus */
+.card3d.silver-card {
+  transform: perspective(700px) rotateX(calc(var(--rx, 0deg) * 1.4)) rotateY(calc(var(--ry, 0deg) * 1.4));
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.card3d.silver-card:hover {
+  transform: perspective(700px) rotateX(calc(var(--rx, 0deg) * 1.4)) rotateY(calc(var(--ry, 0deg) * 1.4)) scale(1.03);
+}
+
+/* 2) dasar border: pelangi jenuh, langsung terlihat tanpa hover */
+.card-inner.silver-frame {
+  position: absolute;
+  isolation: isolate;
+  padding: 0.3em !important;
+  background: linear-gradient(
+    125deg,
+    #3fd2ff 0%, #6f8bff 10%, #b86bff 20%, #ff63c8 30%, #ff9f5a 38%,
+    #ffe94d 46%, #6bff8f 56%, #3fe6ff 66%, #6f8bff 76%, #c46bff 86%,
+    #ff63c8 94%, #3fd2ff 100%
+  ) !important;
+  background-size: 300% 300% !important;
+  background-position: var(--mx, 50%) var(--my, 50%) !important;
+}
+
+/* 3) lapisan pelangi bergerak otomatis (selalu hidup) + ikut kursor */
+.card-inner.silver-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  mix-blend-mode: color-dodge;
+  opacity: 0.45;
+  background: repeating-linear-gradient(
+    55deg,
+    #ff7ac8 0%, #ffe066 8%, #7dffa8 16%, #66dcff 24%, #a98bff 32%, #ff7ac8 40%
+  );
+  background-size: 260% 260%;
+  background-position: calc(100% - var(--mx, 50%)) calc(100% - var(--my, 50%));
+  animation: rainbowdrift 6s ease-in-out infinite alternate;
+  filter: saturate(1.3);
+}
+@keyframes rainbowdrift {
+  from { background-size: 260% 260%; transform: translateX(-2%); }
+  to   { background-size: 320% 320%; transform: translateX(2%); }
+}
+
+/* 4) kilau putih lembut (pantulan perak) */
+.card-inner.silver-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  opacity: 0.6;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.95) 50%, transparent 65%);
+  background-size: 300% 300%;
+  background-position: calc(var(--mx, 50%) * 1.2) var(--my, 50%);
+}
+
+/* 5) muka kartu menutupi tengah, hanya tepi yang terlihat */
+.silver-frame > div {
+  position: relative;
+  z-index: 1;
+  border-radius: 0.34em;
+}
