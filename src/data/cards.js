@@ -892,11 +892,6 @@ const CAHAYA_IMG = {
 
   // ---------- medan ----------
   fd_surga: 34,       // Celestial Garden
-
-  // belum ada gambar: sp_berkah, sp_mukjizat, sp_fajar, sp_lindung,
-  //                   rl_jimat, rl_sayap, rl_halo,
-  //                   tr_cahaya, tr_pantulan, tr_penjara, tr_pembalas,
-  //                   fd_cahaya, fd_surga
 };
 
 LIST.forEach((c) => {
@@ -1196,6 +1191,30 @@ LIST.forEach((c) => {
 });
 
 // =====================================================================
+//  TUKAR GAMBAR: kartu terkuat KE-3 tiap elemen <-> kartu cahaya (ch14–ch21)
+//  Tiap pasangan saling menukar gambar. Mau ganti pasangan? Ubah daftar ini.
+// =====================================================================
+const SWAP_IMG = [
+  ['api_agni',     'chy_pelindung'], // ch19
+  ['air_njord',    'chy_kesatria'],  // ch15
+  ['tnh_ptah',     'sp_cahaya'],     // ch21
+  ['agn_garuda',   'chy_anak'],      // ch17
+  ['ptr_susanoo',  'chy_pegasus'],   // ch14
+  ['alm_keramat',  'chy_lilin'],     // ch20
+  ['chy_michael',  'chy_oracle'],    // ch16
+  ['glp_lilith',   'chy_pendeta'],   // ch18
+];
+
+const BY_ID = Object.fromEntries(LIST.map((c) => [c.id, c]));
+SWAP_IMG.forEach(([a, b]) => {
+  const ca = BY_ID[a];
+  const cb = BY_ID[b];
+  if (!ca || !cb) return;
+  [ca.img, cb.img] = [cb.img, ca.img];
+  ca.fullArt = true; // kartu terkuat ke-3 -> gambar full seperti gold
+});
+
+// =====================================================================
 //  TOKEN (tidak masuk deck)
 // =====================================================================
 const tok = (id, name, element, atk, def, hp, icon, race, kw = []) => ({
@@ -1448,14 +1467,14 @@ mon('ptr_susanoo', 'Susanault', 'petir', 'L', 8, 4100, 1300, 4000, '⛩️', 'De
 //  Desain diatur skin 'gold' -> Card.jsx + card-gold.css
 // =====================================================================
 const GOLD_IDS = {
-  api:    ['api_ifrit', 'api_surtr', 'api_agni', 'api_phoenix_abadi', 'api_naga'],
-  air:    ['air_poseidon', 'air_tiamat', 'air_njord', 'air_leviathan', 'air_kraken'],
-  tanah:  ['tnh_atlas', 'tnh_gaia', 'tnh_ptah', 'tnh_titan', 'tnh_cacing'],
-  angin:  ['agn_zephyros', 'agn_aeolus', 'agn_garuda', 'agn_quetzal', 'agn_rajawali'],
-  petir:  ['ptr_zeus', 'ptr_indra', 'ptr_susanoo', 'ptr_odin', 'ptr_thor'],
-  alam:   ['alm_yggdrasil', 'alm_cernunnos', 'alm_keramat', 'alm_demeter', 'alm_dewi'],
-  cahaya: ['chy_helios', 'chy_aurelia', 'chy_michael', 'chy_serafim', 'chy_sphinx'],
-  gelap:  ['glp_hades', 'glp_nyx', 'glp_lilith', 'glp_fenrir', 'glp_raja'],
+  api:    ['api_ifrit', 'api_surtr'],
+  air:    ['air_poseidon', 'air_tiamat'],
+  tanah:  ['tnh_atlas', 'tnh_gaia'],
+  angin:  ['agn_zephyros', 'agn_aeolus'],
+  petir:  ['ptr_zeus', 'ptr_indra'],
+  alam:   ['alm_yggdrasil', 'alm_cernunnos'],
+  cahaya: ['chy_helios', 'chy_aurelia'],
+  gelap:  ['glp_hades', 'glp_nyx'],
 };
 const GOLD_SET = new Set(Object.values(GOLD_IDS).flat());
 

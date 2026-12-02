@@ -59,3 +59,69 @@
   border-color: #000 !important;
   background: rgba(255, 255, 255, 0.5) !important;
 }
+
+/* =====================================================================
+   FULL-ART (kartu swap): gambar menutup seluruh kartu, warna asli
+   ===================================================================== */
+.full-art-img {
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+}
+.full-art-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* konten di atas gambar (overlay foil tetap absolute) */
+.elem-face.full-art > :not(.full-art-img, .foil-sheen, .foil-glitter) {
+  position: relative;
+  z-index: 10;
+}
+
+.full-art-img img {
+  filter: brightness(0.8);
+}
+
+/* sembunyikan bingkai metalik thumbnail di kartu full-art */
+.elem-face.full-art > div[style*="linear-gradient(135deg"] {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+/* teks hitam + garis putih tipis agar terbaca di atas gambar */
+.elem-face.full-art p,
+.elem-face.full-art b,
+.elem-face.full-art .text-white,
+.elem-face.full-art [class*="text-[#"],
+.elem-face.full-art [title="Biaya"] {
+  color: #000 !important;
+  -webkit-text-stroke: 0.035em #fff;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0 1px #fff, 0 0 1px #fff,
+    1px 0 0 #fff, -1px 0 0 #fff, 0 1px 0 #fff, 0 -1px 0 #fff !important;
+}
+
+/* garis pemisah statistik tetap tipis */
+.elem-face.full-art .border-white\/10 {
+  border-color: rgba(255, 255, 255, 0.6) !important;
+}
+/* hilangkan bingkai pada kartu full-art supaya gambar sampai ke tepi */
+.card3d:has(.full-art) .card-inner {
+  padding: 0 !important;
+  background: none !important;
+  animation: none !important;
+}
+.elem-face.full-art {
+  border-radius: 0.6em !important;
+}
+.full-art-img {
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+}

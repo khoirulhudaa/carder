@@ -96,6 +96,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   const trainer = c.skin === 'trainer';
   const gold = c.skin === 'gold';
   const plain = !foil && !trainer && !gold; // kartu biasa -> border silver holo
+  const fullArt = !!c.fullArt && !gold && !trainer;
   const elemBg = !trainer && !gold ? ELEMENT_BG[c.element] : null;
   const grad = c.grad || ['#0f3d4a', '#1e1b4b'];
   const typeName = trainer ? 'Trainer' : TYPE_NAMES[c.type];
@@ -177,7 +178,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
         }}
       >
         <div
-          className={clsx('relative flex h-full w-full flex-col overflow-hidden rounded-[0.54em] text-[#e8eaf0]', trainer ? 'trainer-face' : elemBg ? 'elem-face' : 'bg-[#0d1017]', !foil && !trainer && c.rarity === 'L' && 'holo-soft', gold && 'gold-face')}
+          className={clsx('relative flex h-full w-full flex-col overflow-hidden rounded-[0.54em] text-[#e8eaf0]', trainer ? 'trainer-face' : elemBg ? 'elem-face' : 'bg-[#0d1017]', fullArt && 'full-art', !foil && !trainer && c.rarity === 'L' && 'holo-soft', gold && 'gold-face')}
           style={trainer
             ? { '--t1': grad[0], '--t2': grad[1] }
             : elemBg
@@ -279,6 +280,16 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
             <>
               {/* ================= LAYOUT ALA KARTU POKÉMON (non-gold) ================= */}
 
+              {/* gambar full-art: anak langsung muka kartu, menutup seluruh kartu */}
+              {fullArt && (
+                <div className="full-art-img">
+                  {c.img ? (
+                    <img src={c.img} alt={c.name} loading="lazy" draggable={false} className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="h-full w-full" style={{ background: `linear-gradient(135deg, ${el.from}, ${el.to})` }} />
+                  )}
+                </div>
+              )}
               {/* 1. header: [biaya] jenis/race + NAMA ........ HP [elemen] */}
               <div className="flex h-[2.5em] shrink-0 items-center gap-[0.35em] px-[0.25em] pt-[0.25em]">
                 <span
@@ -323,16 +334,25 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
 
               {/* 2. jendela gambar dengan bingkai metalik */}
               <div
-                className="mx-[0.3em] mt-[0.1em] shrink-0 rounded-[0.35em] p-[0.1em] shadow-[0_0.05em_0.2em_rgba(0,0,0,.35)]"
-                style={{ background: 'linear-gradient(135deg,#fff6c9,#d9c27a 35%,#f4efd2 55%,#b9a45c 80%,#fff3b8)' }}
+                className={clsx(
+                  'mx-[0.3em] mt-[0.1em] shrink-0 rounded-[0.35em]',
+                  !fullArt && 'p-[0.1em] shadow-[0_0.05em_0.2em_rgba(0,0,0,.35)]',
+                )}
+                style={fullArt ? { background: 'transparent', pointerEvents: 'none' } : { background: 'linear-gradient(135deg,#fff6c9,#d9c27a 35%,#f4efd2 55%,#b9a45c 80%,#fff3b8)' }}
               >
-                <div className="relative h-[5.9em] overflow-hidden rounded-[0.28em]">
-                  {c.img ? (
-                    <img src={c.img} alt={c.name} loading="lazy" draggable={false} className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="h-full w-full" style={{ background: `linear-gradient(135deg, ${el.from}, ${el.to})` }} />
-                  )}
-                </div>
+                {/* 2. gambar */}
+                {fullArt ? (
+                  // spacer transparan, hanya menjaga posisi teks
+                  <div aria-hidden className="h-[6.2em] shrink-0 border-0 bg-transparent" style={{ pointerEvents: 'none' }} />
+                ) : (
+                  <div className="relative h-[6.2em] w-full shrink-0 overflow-hidden border-y border-black/30">
+                    {c.img ? (
+                      <img src={c.img} alt={c.name} loading="lazy" draggable={false} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="h-full w-full" style={{ background: `linear-gradient(135deg, ${el.from}, ${el.to})` }} />
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* 3. skill / efek: area luas, teks lebih besar */}
