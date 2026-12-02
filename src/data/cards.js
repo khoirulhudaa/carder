@@ -278,7 +278,6 @@ field('fd_tanah', 'Boulder Valley', 'tanah', 'R', 2, { el: 'tanah', atk: 100, de
 field('fd_angin', 'Skyward Plains', 'angin', 'R', 2, { el: 'angin', atk: 300, def: 0 }, null, '☁️', 'Monster Angin +300 ATK.');
 field('fd_petir', 'Tempest Fields', 'petir', 'R', 2, { el: 'petir', atk: 300, def: 0 }, null, '⛈️', 'Monster Petir +300 ATK.');
 field('fd_alam', 'Ancient Woods', 'alam', 'R', 2, { el: 'alam', atk: 200, def: 200 }, null, '🌲', 'Monster Alam tumbuh kuat.');
-field('fd_cahaya', 'Sacred Shrine', 'cahaya', 'R', 2, { el: 'cahaya', atk: 200, def: 200 }, [heal('me', 200)], '⛩️', 'Monster Cahaya diberkati.');
 field('fd_gelap', 'Haunted Graveyard', 'gelap', 'R', 2, { el: 'gelap', atk: 300, def: 0 }, null, '🪦', 'Monster Gelap +300 ATK.');
 
 // ★ medan baru
@@ -892,7 +891,6 @@ const CAHAYA_IMG = {
   tr_pembalas: 32,    // Holy Reckoning
 
   // ---------- medan ----------
-  fd_cahaya: 33,  
   fd_surga: 34,       // Celestial Garden
 
   // belum ada gambar: sp_berkah, sp_mukjizat, sp_fajar, sp_lindung,

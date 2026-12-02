@@ -17,7 +17,7 @@
 .card-inner.silver-frame {
   position: absolute;
   isolation: isolate;
-  padding: 0.3em !important;
+  padding: 0.12em !important;
   background: linear-gradient(
     125deg,
     #3fd2ff 0%, #6f8bff 10%, #b86bff 20%, #ff63c8 30%, #ff9f5a 38%,

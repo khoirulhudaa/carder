@@ -326,7 +326,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                 className="mx-[0.3em] mt-[0.1em] shrink-0 rounded-[0.35em] p-[0.1em] shadow-[0_0.05em_0.2em_rgba(0,0,0,.35)]"
                 style={{ background: 'linear-gradient(135deg,#fff6c9,#d9c27a 35%,#f4efd2 55%,#b9a45c 80%,#fff3b8)' }}
               >
-                <div className="relative h-[5.9em] overflow-hidden rounded-[0.28em] ring-1 ring-inset ring-black/30">
+                <div className="relative h-[5.9em] overflow-hidden rounded-[0.28em]">
                   {c.img ? (
                     <img src={c.img} alt={c.name} loading="lazy" draggable={false} className="h-full w-full object-cover" />
                   ) : (
@@ -348,7 +348,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                   </div>
                 )}
 
-                <div className={'pl-1'}>
+                <div className={'pl-1 flex flex-col gap-y-1'}>
                   {shownLines.map((l, i) => (
                     l.skill && !hasSkill ? (
                       <div key={i} className="shrink-0">
