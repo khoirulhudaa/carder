@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { AlertTriangle } from 'lucide-react';
 import Card from '../components/Card.jsx';
 import Header from '../components/Header.jsx';
+import EnergyIcon from '../components/EnergyIcon.jsx';
 import { useStore } from '../store/useStore.js';
 import { CARDS } from '../data/cards.js';
 import { OPPONENTS, DIFFICULTIES, buildEnemyDeck } from '../data/opponents.js';
@@ -83,17 +84,17 @@ function DeckCards({ ids }) {
 
 export default function DuelSetup({ onBack, onStart }) {
   const { decks, activeDeck, collection, setActiveDeck } = useStore();
-  const [deckId, setDeckId] = useState(activeDeck || decks[0]?.id);
   const [oppId, setOppId] = useState('api');
   const [diff, setDiff] = useState('normal');
 
-  const deck = decks.find((d) => d.id === deckId);
+  // deck selalu deck aktif dari Deck Builder
+  const deck = decks.find((d) => d.id === activeDeck) || decks[0];
   const check = deck ? validateDeck(deck.cards, collection) : { ok: false, errors: ['Belum ada deck'] };
   const opp = OPPONENTS.find((o) => o.id === oppId);
 
   const start = () => {
     sfx.cast();
-    setActiveDeck(deckId);
+    setActiveDeck(deck.id);
     onStart({
       deck: deck.cards,
       enemyDeck: buildEnemyDeck(opp, diff),
@@ -107,32 +108,47 @@ export default function DuelSetup({ onBack, onStart }) {
     <div className="flex h-[100dvh] flex-col">
       <Header title="Trainer Challenge" onBack={onBack} />
       <div className="mx-auto min-h-0 w-full max-w-8xl flex-1 space-y-5 overflow-y-auto p-3 sm:p-3 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 lg:space-y-0 lg:overflow-hidden">
-        {/* ===== kiri: lawan ===== */}
+       {/* ===== kiri: pilih elemen lawan ===== */}
         <section className="lg:flex lg:min-h-0 lg:flex-col">
-          <div className="tcg-strip grid grid-cols-1 gap-2 sm:grid-cols-2 lg:min-h-0 lg:flex-1 lg:auto-rows-fr lg:overflow-y-auto">
-            {OPPONENTS.map((o) => {
-              const el = o.element ? ELEMENTS[o.element] : null;
-              const on = oppId === o.id;
-              return (
-                <button
-                  key={o.id}
-                  onClick={() => { sfx.click(); setOppId(o.id); }}
-                  className={clsx(
-                    'tcg-item rounded-lg flex items-center gap-3 px-6 py-2.5 text-left active:scale-[.99] lg:min-h-0 lg:px-5 lg:py-1.5',
-                    on ? 'is-on bg-gradient-to-r from-yellow-200 to-yellow-400 !text-slate-900' : 'bg-white/10 hover:bg-white/20',
-                  )}
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-white/50 bg-black/30 text-2xl">{o.avatar}</span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-extrabold lg:whitespace-normal lg:leading-tight">{o.name}</span>
-                    <span className={clsx('block truncate text-xs lg:line-clamp-2 lg:whitespace-normal', on ? 'text-slate-700' : 'text-white/70')}>
-                      <i className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: el?.color || '#94a3b8' }} />
-                      {el ? el.name : 'Acak'} · {o.desc}
+          <div className="tcg-strip flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+            {/* grid elemen: mengisi sisa tinggi panel */}
+            <div className="grid grid-cols-3 gap-2.5 lg:min-h-0 lg:flex-1 lg:auto-rows-fr">
+              {OPPONENTS.map((o) => {
+                const el = o.element ? ELEMENTS[o.element] : null;
+                const on = oppId === o.id;
+                return (
+                  <button
+                    key={o.id}
+                    onClick={() => { sfx.click(); setOppId(o.id); }}
+                    aria-label={el ? el.name : 'Acak'}
+                    aria-pressed={on}
+                    className={clsx(
+                      'tcg-item relative flex min-h-[84px] flex-col items-center justify-center gap-1.5 overflow-hidden rounded-xl border-2 p-2 transition active:scale-95 lg:min-h-0',
+                      on
+                        ? 'bg-gradient-to-b from-gray-200 to-gray-400 text-slate-900'
+                        : 'border-white/25 bg-white/10 hover:bg-white/20',
+                    )}
+                  >
+                    {/* cahaya warna elemen di belakang ikon */}
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 opacity-30"
+                      style={{ background: `radial-gradient(circle at 50% 40%, ${el?.color || '#94a3b8'}, transparent 70%)` }}
+                    />
+                    <span className="relative drop-shadow-[0_2px_4px_rgba(0,0,0,.5)]">
+                      <EnergyIcon
+                        type={o.element || 'netral'}
+                        size="xl"
+                        className="h-14 w-14 text-[56px] sm:h-16 sm:w-16 sm:text-[64px] lg:h-[clamp(56px,9vh,96px)] lg:w-[clamp(56px,9vh,96px)] lg:text-[clamp(56px,9vh,96px)]"
+                      />
                     </span>
-                  </span>
-                </button>
-              );
-            })}
+                    <span className="relative text-[11px] font-extrabold uppercase tracking-wide sm:text-xs">
+                      {el ? el.name : 'Acak'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </section>
 
@@ -140,26 +156,9 @@ export default function DuelSetup({ onBack, onStart }) {
         <div className="space-y-5 lg:flex lg:min-h-0 lg:flex-col lg:gap-4 lg:space-y-0">
           <section className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
             <div className="tcg-strip flex flex-col gap-2 lg:min-h-0 lg:flex-1">
-              <div className="flex shrink-0 flex-wrap justify-center gap-2">
-                {decks.map((d) => {
-                  const ok = validateDeck(d.cards, collection).ok;
-                  return (
-                    <button
-                      key={d.id}
-                      onClick={() => { sfx.click(); setDeckId(d.id); }}
-                      className={clsx(
-                        'flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold',
-                        deckId === d.id ? 'border-yellow-200 bg-yellow-300 text-slate-900' : 'border-white/40 bg-white/10 hover:bg-white/20',
-                      )}
-                    >
-                      {!ok && <AlertTriangle size={12} />}
-                      {d.name} · {d.cards.length} kartu
-                    </button>
-                  );
-                })}
-                {decks.length === 0 && <p className="p-4 text-sm text-white/80">Belum ada deck. Buat di Deck Builder.</p>}
-              </div>
-              {deck && <DeckCards key={deck.id} ids={deck.cards} />}
+              {deck
+                ? <DeckCards key={deck.id} ids={deck.cards} />
+                : <p className="p-4 text-center text-sm text-white/80">Belum ada deck. Buat di Deck Builder.</p>}
             </div>
             {!check.ok && (
               <p className="mt-2 rounded-md border border-yellow-300/50 bg-black/50 p-2.5 text-xs text-yellow-200">

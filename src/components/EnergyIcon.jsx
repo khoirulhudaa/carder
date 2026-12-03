@@ -22,9 +22,9 @@ const SZ = {
   sm: 'h-5 w-5 text-[2em]',
   md: 'h-6 w-6 text-sm',
   lg: 'h-11 w-11 text-2xl',
+  xl: 'text-[length:inherit]', // ukuran diatur dari luar lewat className (h-* w-* text-*)
 };
-// ukuran simbol di dalam cakram
-const GLYPH = { em: '0.5em', pill: '0.5em', sm: '0.5em', md: '0.5em', lg: '0.5em' };
+const GLYPH = { em: '0.5em', pill: '0.5em', sm: '0.5em', md: '0.5em', lg: '0.5em', xl: '0.5em' };
 
 // 'any' = lingkaran putih berbintang, seperti di kartu Pokémon TCG
 export default function EnergyIcon({ type = 'any', size = 'em', glow, className }) {

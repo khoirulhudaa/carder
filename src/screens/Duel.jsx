@@ -1,8 +1,8 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ArrowDown, ArrowUp, Flag, Hand, Layers, PanelRightClose,
-  PanelRightOpen, ScrollText, Shield, Sparkles, Sword, Swords, X, Zap,
+  ArrowDown, ArrowUp, Flag, Flame, Hand, Hourglass, Layers, Moon, PanelRightClose,
+  PanelRightOpen, ScrollText, Shield, ShieldPlus, Snowflake, Sparkles, Sword, Swords, X, Zap,
 } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Card from '../components/Card.jsx';
@@ -443,15 +443,24 @@ function CardFit({ id, hideStats, className, children }) {
   );
 }
 
+const STATUS_ICONS = {
+  def:    { Icon: Shield,     label: 'Defending',  bg: 'bg-blue-600' },
+  shield: { Icon: ShieldPlus, label: 'Shield',     bg: 'bg-cyan-500' },
+  burn:   { Icon: Flame,      label: 'Burning',    bg: 'bg-orange-500' },
+  frozen: { Icon: Snowflake,  label: 'Frozen',     bg: 'bg-sky-400' },
+  new:    { Icon: Hourglass,  label: 'Just summoned', bg: 'bg-slate-600' },
+  asleep: { Icon: Moon,       label: 'Asleep',     bg: 'bg-violet-500' },
+};
+
 // Monster on the board: same card face as in hand, plus numbers, status and attached energy
 function BoardCard({ inst, side, selected, targetable, flash, attack, onClick, onHover }) {
   const badges = [
-    inst.pos === 'def' && 'Defending',
-    inst.shield && 'Shield',
-    inst.burn > 0 && 'Burning',
-    (inst.frozen || inst.stun > 0) && 'Frozen',
-    inst.sick && 'New',
-    inst.asleep && 'Asleep',
+    inst.pos === 'def' && 'def',
+    inst.shield && 'shield',
+    inst.burn > 0 && 'burn',
+    (inst.frozen || inst.stun > 0) && 'frozen',
+    inst.sick && 'new',
+    inst.asleep && 'asleep',
   ].filter(Boolean);
   return (
     <motion.div
@@ -476,13 +485,6 @@ function BoardCard({ inst, side, selected, targetable, flash, attack, onClick, o
           flash && `fx-${flash}`,
         )}
       >
-        {badges.length > 0 && (
-          <div className="absolute inset-x-0 top-[18%] flex flex-wrap justify-center gap-0.5 px-0.5">
-            {badges.map((b) => (
-              <span key={b} className="rounded bg-black/75 px-1 text-[0.65em] font-extrabold leading-snug text-white">{b}</span>
-            ))}
-          </div>
-        )}
         {/* energy attached to the monster */}
         {inst.energy?.length > 0 && (
           <div className="absolute inset-x-0 bottom-[2%] flex flex-wrap justify-center gap-[0.15em] px-0.5">
@@ -490,6 +492,25 @@ function BoardCard({ inst, side, selected, targetable, flash, attack, onClick, o
           </div>
         )}
       </CardFit>
+
+      {/* status icons: column on the card's left edge */}
+      {badges.length > 0 && (
+        <div className="absolute -left-[0.55em] top-[8%] z-10 flex flex-col gap-[0.25em]">
+          {badges.map((k) => {
+            const { Icon, label, bg } = STATUS_ICONS[k];
+            return (
+              <span
+                key={k}
+                title={label}
+                aria-label={label}
+                className={clsx('grid h-[1.7em] w-[1.7em] place-items-center rounded-full border border-white/80 text-white shadow-[0_1px_4px_rgba(0,0,0,.6)]', bg)}
+              >
+                <Icon className="h-[62%] w-[62%]" strokeWidth={2.5} />
+              </span>
+            );
+          })}
+        </div>
+      )}
     </motion.div>
   );
 }
@@ -498,6 +519,7 @@ function BoardCard({ inst, side, selected, targetable, flash, attack, onClick, o
 function Pile({ kind, side, count, topId, flash, onClick, disabled }) {
   const label = { deck: 'Deck', discard: 'Discard' }[kind];
   const back = kind !== 'discard';
+  const hasCard = !back && !!topId;
   return (
     <div
       role="button"
@@ -508,17 +530,19 @@ function Pile({ kind, side, count, topId, flash, onClick, disabled }) {
       onKeyDown={(e) => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onClick(); } }}
       aria-label={label}
       title={label}
+      // tinggi tetap, lebar otomatis dari rasio 5:7 -> pas dengan kartu
       className={clsx(
         TILE_SIZE,
-        'relative block h-[6.4em] w-[4.8em] shrink-0 overflow-hidden rounded-[0.5em] border-2 shadow-[0_3px_8px_rgba(0,0,0,.5)] lg:h-[calc(var(--u,12px)*11.5)] lg:w-[calc(var(--u,12px)*9)]',
+        'relative block shrink-0 overflow-hidden rounded-[0.5em] shadow-[0_3px_8px_rgba(0,0,0,.5)] [aspect-ratio:5/7] h-[6.4em] lg:h-[calc(var(--u,12px)*11.5)]',
         !disabled && 'cursor-pointer',
         flash && `fx-${flash}`,
-        back ? 'bg-gradient-to-br from-[#2a3446] via-[#171d28] to-[#10141c]' : topId ? 'border-transparent hover:brightness-110' : 'border-dashed border-white/40 bg-black/30',
-        back && 'border-[#2f6fdc]/70',
+        back && 'border-2 border-[#2f6fdc]/70 bg-gradient-to-br from-[#2a3446] via-[#171d28] to-[#10141c]',
+        hasCard && 'hover:brightness-110',
+        !back && !topId && 'border-2 border-dashed border-white/40 bg-black/30',
       )}
     >
       {back && <CardBack />}
-      {!back && topId && <CardFit id={topId} />}
+      {hasCard && <CardFit id={topId} />}
       <span className="absolute left-0.5 top-0.5 z-10 rounded bg-black/65 px-1 text-[8px] font-extrabold uppercase leading-tight text-white">{label}</span>
       <span className="absolute bottom-0.5 right-0.5 z-10 rounded-full bg-black/75 px-1.5 text-[10px] font-extrabold tabular-nums text-white">{count}</span>
     </div>
@@ -544,36 +568,6 @@ function useIsMobile() {
     return () => mq.removeEventListener('change', on);
   }, []);
   return m;
-}
-
-// Roll the next energy from the deck composition (energyTypes = [[element, weight], ...]).
-const rollEnergy = (p) => {
-  const t = p.energyTypes;
-  if (!Array.isArray(t) || !Array.isArray(t[0])) return null;
-  let r = Math.random() * t.reduce((s, [, w]) => s + w, 0);
-  for (const [el, w] of t) { if ((r -= w) <= 0) return el; }
-  return t[0][0];
-};
-
-// Keeps each player's "next energy" (energyUpcoming):
-// - none yet -> roll one
-// - new turn -> the previewed energy becomes the current one, then roll a new preview
-function withUpcoming(prev, next) {
-  const players = { ...next.players };
-  ['player', 'enemy'].forEach((side) => {
-    let p = next.players[side];
-    const queued = p.energyUpcoming ?? prev?.players[side].energyUpcoming;
-    const newTurn = !!prev && next.active !== prev.active && next.active === side;
-    if (newTurn && queued && p.energyNext) {
-      p = { ...p, energyNext: queued, energyUpcoming: rollEnergy(p) };
-    } else if (!queued) {
-      p = { ...p, energyUpcoming: rollEnergy(p) };
-    } else if (p.energyUpcoming !== queued) {
-      p = { ...p, energyUpcoming: queued };
-    }
-    players[side] = p;
-  });
-  return { ...next, players };
 }
 
 export default function Duel({ config, onExit, onRematch }) {

@@ -1234,20 +1234,39 @@ SWAP_IMG.forEach(([a, b]) => {
 // =====================================================================
 //  TOKEN (tidak masuk deck)
 // =====================================================================
-const tok = (id, name, element, atk, def, hp, icon, race, kw = []) => ({
+// =====================================================================
+//  TOKEN (tidak masuk deck)
+// =====================================================================
+const tok = (id, name, element, atk, def, hp, icon, race, kw = [], flavor = 'Token') => ({
   id, type: 'monster', token: true, name, element, rarity: 'C', cost: 0, atk, def, hp, icon, race,
-  kw, skill: null, onSummon: null, onDeath: null, onStart: null, onAttack: null, flavor: 'Token',
+  kw, skill: null, onSummon: null, onDeath: null, onStart: null, onAttack: null, flavor,
   foil: null, tag: null, img: null,
 });
 
 export const TOKENS = {
-  tkn_abu: tok('tkn_abu', 'Ember Ash', 'api', 1000, 400, 1000, '🔥', 'Abu'),
-  tkn_sulur: tok('tkn_sulur', 'Living Vine', 'alam', 600, 600, 900, '🌿', 'Tumbuhan', ['taunt']),
-  tkn_tengkorak: tok('tkn_tengkorak', 'Skeleton', 'gelap', 600, 300, 600, '☠️', 'Undead'),
-  tkn_bayangan: tok('tkn_bayangan', 'Thirsty Shade', 'gelap', 700, 200, 600, '👥', 'Bayangan', ['lifesteal']),
-  tkn_lebah: tok('tkn_lebah', 'Worker Bee', 'alam', 500, 200, 400, '🐝', 'Serangga', ['haste']),
+  tkn_abu: tok('tkn_abu', 'Psinos', 'api', 1000, 400, 1000, '🔥', 'Abu', [], 'Sisa api yang menolak padam.'),
+  tkn_sulur: tok('tkn_sulur', 'Living Vine', 'alam', 600, 600, 900, '🌿', 'Tumbuhan', ['taunt'], 'Sulur hidup yang melindungi pemanggilnya.'),
+  tkn_tengkorak: tok('tkn_tengkorak', 'Skeleton', 'gelap', 600, 300, 600, '☠️', 'Undead', [], 'Tulang belulang yang bangkit atas perintah.'),
+  tkn_bayangan: tok('tkn_bayangan', 'Thirsty Shade', 'gelap', 700, 200, 600, '👥', 'Bayangan', ['lifesteal'], 'Bayangan yang haus akan jiwa.'),
+  tkn_lebah: tok('tkn_lebah', 'Worker Bee', 'alam', 500, 200, 400, '🐝', 'Serangga', ['haste'], 'Kecil, cepat, dan sangat banyak.'),
 };
 
+// =====================================================================
+//  GAMBAR TOKEN — file ada di /public/token (token1.jpg ... token5.jpg)
+//  Ubah angka di sini sesuai nomor file gambarnya.
+// =====================================================================
+const TOKEN_IMG = {
+  tkn_abu: 1,        // Acrhien
+  tkn_sulur: 2,      // Moldano
+  tkn_tengkorak: 3,  // Zepnen
+  tkn_bayangan: 4,   // Starlimius
+  tkn_lebah: 5,      // Mazonak
+};
+
+Object.values(TOKENS).forEach((c) => {
+  const n = TOKEN_IMG[c.id];
+  if (n) c.img = `/token/tk${n}.jpg`;
+});
 // =====================================================================
 //  MINIMUM TIAP KARTU — hanya mengisi yang masih kosong (kartu yang sudah
 //  punya pasif/efek buatan tangan TIDAK diubah).

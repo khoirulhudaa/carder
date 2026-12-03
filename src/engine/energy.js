@@ -44,7 +44,7 @@ export function deckEnergyTypes(ids) {
   if (!entries.length) return [['netral', 1]];
   if (entries.length === 1) return [[entries[0][0], 1]];
   const total = entries.reduce((s, [, v]) => s + v, 0);
-  const top = Math.max(0.7, entries[0][1] / total);
+  const top = Math.max(0.6, entries[0][1] / total);
   const rest = total - entries[0][1];
   return entries.map(([el, v], i) => [el, i === 0 ? top : ((1 - top) * v) / rest]);
 }
@@ -59,6 +59,38 @@ export function pickEnergy(profile, rand) {
     if (r < 0) return el;
   }
   return profile[0][0];
+}
+
+// Kantong energi: 10 energi sesuai profil deck, ditarik tanpa pengembalian.
+// Elemen dominan dijamin jadi mayoritas di setiap putaran kantong.
+export const BAG_SIZE = 10;
+
+export function buildEnergyBag(profile, rand) {
+  if (!profile?.length) return ['netral'];
+  const prof = typeof profile[0] === 'string'
+    ? profile.map((el) => [el, 1 / profile.length])
+    : profile;
+
+  // jatah per elemen (metode sisa terbesar, jumlah total pas BAG_SIZE)
+  const rows = prof.map(([el, p], i) => {
+    const raw = p * BAG_SIZE;
+    return { el, i, n: Math.floor(raw + 1e-9), frac: raw - Math.floor(raw + 1e-9) };
+  });
+  let left = BAG_SIZE - rows.reduce((s, r) => s + r.n, 0);
+  [...rows].sort((a, b) => b.frac - a.frac || a.i - b.i).slice(0, Math.max(0, left)).forEach((r) => { r.n += 1; });
+
+  const bag = rows.flatMap((r) => Array(r.n).fill(r.el));
+  for (let i = bag.length - 1; i > 0; i--) { // shuffle
+    const j = rand(i + 1);
+    [bag[i], bag[j]] = [bag[j], bag[i]];
+  }
+  return bag;
+}
+
+// Ambil 1 energi dari kantong pemain; isi ulang kalau kosong.
+export function drawEnergy(p, rand) {
+  if (!p.energyBag?.length) p.energyBag = buildEnergyBag(p.energyTypes, rand);
+  return p.energyBag.pop();
 }
 
 // Buang n energi bertipe `el` (atau 'any' = apa saja) dari sebuah monster.

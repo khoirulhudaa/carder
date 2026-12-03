@@ -2,7 +2,7 @@
 import { CARDS } from '../data/cards.js';
 import { elementMultiplier } from '../data/elements.js';
 import { ACTIVE, BENCH, HAND_LIMIT, MONSTER_SLOTS, SLOTS, START_LP } from './constants.js';
-import { canPay, deckEnergyTypes, discardEnergy, pickEnergy, skillCost } from './energy.js';
+import { canPay, deckEnergyTypes, discardEnergy, drawEnergy, pickEnergy, skillCost } from './energy.js';
 import { createMechanics, extraFields, filterAttackTargets } from './integrasi.js';
 import { abilityActions, attachAmount, rollAttackMods, SWEEP_BENCH_RATIO, useAbility, wakeAtTurnEnd } from './abilities.js';
 
@@ -58,6 +58,7 @@ export function createGame({
     energyTypes: deckEnergyTypes(ids), // tipe energi yang mungkin muncul
     energyNext: null, // energi giliran ini (belum dipasang)
     attached: false,
+    energyBag: [],
     energyUpcoming: null, // energi giliran berikutnya (preview, yang benar-benar akan dipakai)
     energyCount: 0
   });
@@ -396,8 +397,8 @@ function startTurn(s, side) {
   p.attached = false;
   p.energyCount = (p.energyCount || 0) + 1;
   // energi giliran ini = yang tadi dipreview; lalu undi preview untuk giliran berikutnya
-  p.energyNext = p.energyUpcoming ?? (p.energyCount === 1 ? dominantEnergy(p) : pickEnergy(p.energyTypes, rand));
-  p.energyUpcoming = pickEnergy(p.energyTypes, rand);
+  p.energyNext = p.energyUpcoming ?? (p.energyCount === 1 ? dominantEnergy(p) : drawEnergy(p, rand));
+  p.energyUpcoming = drawEnergy(p, rand);
   emit(s, { type: 'energy', side });
   log(s, `— Giliran ${s.turn}: ${s.names[side]} —`, side);
   emit(s, { type: 'turn', side });
