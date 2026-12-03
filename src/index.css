@@ -301,8 +301,8 @@ body {
 
 /* slot kosong */
 .duel-root .duel-zone .border-dashed {
-  border-color: rgba(255,255,255,.55);
-  background: rgba(255,255,255,.12);
+  border-color: #fff;
+  background: rgba(255,255,255,.45);
 }
 .duel-root .duel-zone .chip { color: #fff; }
 

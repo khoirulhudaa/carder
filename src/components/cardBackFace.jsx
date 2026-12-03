@@ -1,9 +1,24 @@
 import clsx from 'clsx';
 import { useId } from 'react';
 
-// Punggung kartu: minimalis & modern. Tanpa teks.
-// Latar navy gradasi, cincin tipis, orb dua warna dengan inti segi enam.
+// Punggung kartu bergaya referensi: bingkai perak, latar biru berputar,
+// bola merah-putih di tengah, dan kilauan bintang. Tanpa teks.
 // Ukuran mengikuti font-size induk (10em × 16em).
+const SPARKLES = [
+  { x: 20, y: 38, s: 5, c: '#ffffff' },
+  { x: 74, y: 30, s: 6.5, c: '#a8ffd8' },
+  { x: 84, y: 62, s: 4, c: '#ffffff' },
+  { x: 14, y: 80, s: 7, c: '#ff8ad8' },
+  { x: 88, y: 98, s: 6, c: '#ffe27a' },
+  { x: 26, y: 120, s: 4.5, c: '#ffffff' },
+  { x: 70, y: 128, s: 7, c: '#ffb0f0' },
+  { x: 48, y: 22, s: 3.5, c: '#ffffff' },
+  { x: 52, y: 140, s: 3.5, c: '#a8ffd8' },
+];
+
+const star = (s) =>
+  `M0 ${-s} Q0 0 ${s} 0 Q0 0 0 ${s} Q0 0 ${-s} 0 Q0 0 0 ${-s} Z`;
+
 export default function CardBackFace({ className }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const u = (n) => `${uid}${n}`;
@@ -11,101 +26,74 @@ export default function CardBackFace({ className }) {
 
   return (
     <div className={clsx('relative shrink-0 select-none', className)} style={{ width: '10em', height: '16em' }}>
-      {/* bingkai emas tipis */}
+      {/* bingkai perak */}
       <div
-        className="absolute inset-0 rounded-[0.6em] p-[0.06em]"
-        style={{ background: 'linear-gradient(160deg,#f6e3a1,#b98a2c 45%,#6f4a10 70%,#f1d584)' }}
+        className="absolute inset-0 rounded-[0.6em] p-[0.55em]"
+        style={{ background: 'linear-gradient(145deg,#f4f6fa,#a9b2c0 40%,#e8ecf2 60%,#8d97a8)' }}
       >
-        <div className="relative h-full w-full overflow-hidden rounded-[0.55em] bg-[#060a1c]">
+        <div className="relative h-full w-full overflow-hidden rounded-[0.25em]">
           <svg viewBox="0 0 100 160" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
             <defs>
-              <linearGradient id={u('bg')} x1="0" y1="0" x2="0.6" y2="1">
-                <stop offset="0%" stopColor="#14214f" />
-                <stop offset="55%" stopColor="#0a1233" />
-                <stop offset="100%" stopColor="#050818" />
-              </linearGradient>
+              <radialGradient id={u('bg')} cx="50%" cy="50%" r="75%">
+                <stop offset="0%" stopColor="#2fa8ff" />
+                <stop offset="45%" stopColor="#1456d6" />
+                <stop offset="100%" stopColor="#0a1f7a" />
+              </radialGradient>
               <radialGradient id={u('glow')} cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#5b8cff" stopOpacity="0.5" />
-                <stop offset="60%" stopColor="#5b8cff" stopOpacity="0.12" />
-                <stop offset="100%" stopColor="#5b8cff" stopOpacity="0" />
+                <stop offset="0%" stopColor="#8fe4ff" stopOpacity="0.8" />
+                <stop offset="100%" stopColor="#8fe4ff" stopOpacity="0" />
               </radialGradient>
-              <linearGradient id={u('top')} x1="0.1" y1="0" x2="0.9" y2="1">
-                <stop offset="0%" stopColor="#8fb0ff" />
-                <stop offset="100%" stopColor="#3a4fd6" />
-              </linearGradient>
-              <linearGradient id={u('bot')} x1="0.1" y1="0" x2="0.9" y2="1">
+              <linearGradient id={u('red')} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#7fd0ff" />
+                <stop offset="100%" stopColor="#3b8cf0" />
+                </linearGradient>
+                <linearGradient id={u('white')} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#1e3fa8" />
+                <stop offset="100%" stopColor="#0a1650" />
+                </linearGradient>
+                <radialGradient id={u('btn')} cx="40%" cy="35%" r="70%">
                 <stop offset="0%" stopColor="#ffffff" />
-                <stop offset="100%" stopColor="#aab6d0" />
-              </linearGradient>
-              <linearGradient id={u('gold')} x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#f6e3a1" />
-                <stop offset="50%" stopColor="#c9962a" />
-                <stop offset="100%" stopColor="#f1d584" />
-              </linearGradient>
-              <radialGradient id={u('core')} cx="50%" cy="38%" r="70%">
-                <stop offset="0%" stopColor="#ecfeff" />
-                <stop offset="50%" stopColor="#4fe3ff" />
-                <stop offset="100%" stopColor="#0b72c4" />
-              </radialGradient>
-              <linearGradient id={u('gloss')} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.55" />
-                <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-              </linearGradient>
-              <clipPath id={u('clip')}><circle cx="50" cy="80" r="17" /></clipPath>
+                <stop offset="100%" stopColor="#9fd8ff" />
+                </radialGradient>
+              <clipPath id={u('clip')}><circle cx="50" cy="82" r="24" /></clipPath>
             </defs>
 
-            {/* latar */}
+            {/* latar biru */}
             <rect width="100" height="160" fill={url('bg')} />
 
-            {/* garis diagonal samar */}
-            <g stroke="#8fa8ff" strokeWidth="0.25" opacity="0.12">
-              {Array.from({ length: 14 }, (_, i) => {
-                const x = -60 + i * 14;
-                return <path key={i} d={`M${x} 170 L${x + 110} -10`} />;
-              })}
+            {/* pusaran: lengkung tipis berputar */}
+            <g fill="none" stroke="#bfe9ff" strokeLinecap="round">
+              <path d="M-10 30 C30 10 90 20 110 60" strokeWidth="5" opacity="0.14" />
+              <path d="M-10 70 C20 40 80 40 110 90" strokeWidth="7" opacity="0.12" />
+              <path d="M-10 120 C30 90 90 100 110 130" strokeWidth="6" opacity="0.14" />
+              <path d="M10 160 C40 120 90 130 110 150" strokeWidth="5" opacity="0.12" />
+              <path d="M-10 100 C20 130 70 150 110 110" strokeWidth="4" opacity="0.1" />
             </g>
 
-            {/* cahaya di tengah */}
-            <circle cx="50" cy="80" r="52" fill={url('glow')} />
+            {/* cahaya di belakang bola */}
+            <circle cx="50" cy="82" r="40" fill={url('glow')} opacity="0.55" />
 
-            {/* cincin konsentris */}
-            <g fill="none" stroke="#9db4ff">
-              <circle cx="50" cy="80" r="26" strokeWidth="0.5" opacity="0.55" />
-              <circle cx="50" cy="80" r="34" strokeWidth="0.35" opacity="0.35" strokeDasharray="1.2 2.8" />
-              <circle cx="50" cy="80" r="44" strokeWidth="0.3" opacity="0.25" />
-              <circle cx="50" cy="80" r="56" strokeWidth="0.25" opacity="0.15" />
-            </g>
+            {/* bayangan bola */}
+            <ellipse cx="50" cy="110" rx="18" ry="2.5" fill="#000" opacity="0.3" />
 
-            {/* titik penanda di cincin */}
-            <g fill={url('gold')}>
-              <circle cx="50" cy="36" r="1.1" />
-              <circle cx="50" cy="124" r="1.1" />
-              <circle cx="6" cy="80" r="1.1" />
-              <circle cx="94" cy="80" r="1.1" />
-            </g>
-
-            {/* orb */}
-            <ellipse cx="50" cy="102" rx="16" ry="2" fill="#000" opacity="0.35" />
-            <circle cx="50" cy="80" r="19" fill={url('gold')} />
-            <circle cx="50" cy="80" r="18" fill="#070d26" />
+            {/* bola: atas biru terang, bawah biru gelap */}
             <g clipPath={`url(#${u('clip')})`}>
-              <rect x="33" y="63" width="34" height="17" fill={url('top')} />
-              <rect x="33" y="80" width="34" height="17" fill={url('bot')} />
-              <rect x="33" y="77.4" width="34" height="5.2" fill="#070d26" />
-              <ellipse cx="43" cy="70" rx="9" ry="4.6" fill={url('gloss')} transform="rotate(-18 43 70)" />
-              <circle cx="50" cy="80" r="17" fill="none" stroke="#000" strokeWidth="2.5" opacity="0.18" />
+            <rect x="26" y="58" width="48" height="24" fill={url('red')} />
+            <rect x="26" y="82" width="48" height="24" fill={url('white')} />
+            <ellipse cx="42" cy="68" rx="9" ry="4.5" fill="#ffffff" opacity="0.45" transform="rotate(-20 42 68)" />
+            <rect x="26" y="81" width="48" height="2" fill="#ffffff" opacity="0.85" />
             </g>
+            <circle cx="50" cy="82" r="24" fill="none" stroke="#e8f4ff" strokeWidth="1.6" />
+            <circle cx="50" cy="82" r="5" fill="#0a1650" />
+            <circle cx="50" cy="82" r="3" fill={url('btn')} />
 
-            {/* inti segi enam */}
-            <polygon points="50,73 56,76.5 56,83.5 50,87 44,83.5 44,76.5" fill={url('gold')} />
-            <polygon points="50,74.6 54.7,77.3 54.7,82.7 50,85.4 45.3,82.7 45.3,77.3" fill="#070d26" />
-            <polygon points="50,75.9 53.6,78 53.6,82 50,84.1 46.4,82 46.4,78" fill={url('core')} />
-
-            {/* sudut ornamen tipis */}
-            <g fill="none" stroke={url('gold')} strokeWidth="0.7" opacity="0.8">
-              <path d="M6 14 V6 H14" /><path d="M94 14 V6 H86" />
-              <path d="M6 146 V154 H14" /><path d="M94 146 V154 H86" />
-            </g>
+            {/* kilauan bintang */}
+            {SPARKLES.map((p, i) => (
+              <g key={i} transform={`translate(${p.x} ${p.y})`}>
+                <circle r={p.s * 1.1} fill={p.c} opacity="0.22" />
+                <path d={star(p.s)} fill={p.c} />
+              </g>
+            ))}
           </svg>
         </div>
       </div>

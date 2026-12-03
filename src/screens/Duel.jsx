@@ -8,6 +8,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import Card from '../components/Card.jsx';
 import CutIns from '../components/CutIn.jsx';
 import DuelLog from '../components/duelLog.jsx';
+import CardBackFace from '../components/cardBackFace.jsx';
 import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
 import FlipOverlay from '../components/flipOverlay.jsx';
 import HandFan from '../components/handFan.jsx';
@@ -210,7 +211,7 @@ function Slot({ g, side, slot, sel, mode, floats, flash, attacking, onClick, onH
         <span
           className={clsx(
             'pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 rounded px-1.5 text-[9px] font-extrabold uppercase',
-            slot === ACTIVE ? 'bg-yellow-300 text-slate-900' : 'bg-black/50 text-white/80',
+            slot === ACTIVE ? 'bg-yellow-300 text-slate-900' : 'bg-slate-800 text-white',
           )}
         >
           {slot === ACTIVE ? 'Active' : 'Bench'}
@@ -228,7 +229,7 @@ function Slot({ g, side, slot, sel, mode, floats, flash, attacking, onClick, onH
           onHover={(v) => onHover(v ? { ...v, slot } : null)}
         />
       ) : (
-        <div className="absolute inset-0 rounded-[0.7em] border border-dashed border-white/25 bg-black/20" />
+        <div className="absolute inset-0 rounded-[0.7em] border-2 border-dashed border-white bg-white/45 shadow-[inset_0_0_12px_rgba(255,255,255,.6),0_2px_6px_rgba(0,0,0,.25)]" />
       )}
       <Floats items={floats.filter((f) => f.key === key)} />
     </div>
@@ -408,7 +409,7 @@ function EnemyHand({ count, width }) {
 
 // Full card (same design as in hand) scaled to fit its container.
 // children = info layer that follows the card's size.
-function CardFit({ id, hideStats, className, children }) {
+function CardFit({ id, back, hideStats, className, children }) {
   const boxRef = useRef(null);
   const innerRef = useRef(null);
   const [fit, setFit] = useState({ scale: 0, w: 0, h: 0 });
@@ -426,12 +427,12 @@ function CardFit({ id, hideStats, className, children }) {
     ro.observe(box);
     ro.observe(inner);
     return () => ro.disconnect();
-  }, [id]);
+  }, [id, back]);
   return (
     <div ref={boxRef} className="pointer-events-none absolute inset-0 flex items-center justify-center">
       <div className={clsx('relative shrink-0 rounded-[0.5em]', className)} style={{ width: fit.w, height: fit.h }}>
         <div ref={innerRef} className="absolute left-0 top-0 w-max origin-top-left [&>*]:![transform:none] [&>*]:![translate:none]" style={{ transform: `scale(${fit.scale})` }}>
-          <Card id={id} dim={false} size="hand" hideStats={hideStats} />
+          {back ? <CardBackFace /> : <Card id={id} dim={false} size="hand" hideStats={hideStats} />}
         </div>
         {children}
       </div>
@@ -472,9 +473,9 @@ function BoardCard({ inst, side, selected, targetable, flash, attack, onClick, o
       onMouseLeave={() => onHover(null)}
     >
       <CardFit
-        id={inst.id}
-        hideStats
-        className={clsx(
+          id={inst.id}
+          hideStats
+          className={clsx(
           'shadow-[0_4px_10px_rgba(0,0,0,.5)]',
           selected && 'outline outline-[3px] outline-yellow-300',
           targetable && 'animate-pulse outline outline-[3px] outline-red-500',
@@ -516,6 +517,7 @@ function Pile({ kind, side, count, topId, flash, onClick, disabled }) {
   const label = { deck: 'Deck', discard: 'Discard' }[kind];
   const back = kind !== 'discard';
   const hasCard = !back && !!topId;
+  const empty = count === 0;
   return (
     <div
       role="button"
@@ -526,21 +528,22 @@ function Pile({ kind, side, count, topId, flash, onClick, disabled }) {
       onKeyDown={(e) => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onClick(); } }}
       aria-label={label}
       title={label}
-      // tinggi tetap, lebar otomatis dari rasio 5:7 -> pas dengan kartu
       className={clsx(
         TILE_SIZE,
-        'relative block shrink-0 overflow-hidden rounded-[0.5em] shadow-[0_3px_8px_rgba(0,0,0,.5)] [aspect-ratio:5/7] h-[6.4em] lg:h-[calc(var(--u,12px)*11.5)]',
+        'relative block shrink-0 overflow-hidden rounded-[0.5em] shadow-[0_3px_8px_rgba(0,0,0,.5)]',
+        'h-[8em] lg:h-[calc(var(--u,12px)*11.5)]',
         !disabled && 'cursor-pointer',
         flash && `fx-${flash}`,
-        back && 'border-2 border-[#2f6fdc]/70 bg-gradient-to-br from-[#2a3446] via-[#171d28] to-[#10141c]',
         hasCard && 'hover:brightness-110',
-        !back && !topId && 'border-2 border-dashed border-white/40 bg-black/30',
+        back && empty && 'border-2 border-slate-300 bg-white',
+        !back && !topId && 'border-2 border-dashed border-white bg-white/45 shadow-[inset_0_0_12px_rgba(255,255,255,.6),0_2px_6px_rgba(0,0,0,.25)]',
       )}
-    >
-      {back && <CardBack />}
+      style={{ aspectRatio: '10 / 16' }}
+      >
+      {back && !empty && <CardFit back />}
       {hasCard && <CardFit id={topId} />}
-      <span className="absolute left-0.5 top-0.5 z-10 rounded bg-black/65 px-1 text-[8px] font-extrabold uppercase leading-tight text-white">{label}</span>
-      <span className="absolute bottom-0.5 right-0.5 z-10 rounded-full bg-black/75 px-1.5 text-[10px] font-extrabold tabular-nums text-white">{count}</span>
+      <span className="absolute left-0.5 top-0.5 z-10 rounded bg-black/65 px-1 text-[7px] font-extrabold uppercase leading-tight text-white">{label}</span>
+      <span className="absolute bottom-0.5 right-0.5 z-10 rounded-full bg-black/75 px-1.5 text-[9px] font-extrabold tabular-nums text-white">{count}</span>
     </div>
   );
 }
