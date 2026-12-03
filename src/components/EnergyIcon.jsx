@@ -1,24 +1,34 @@
 // src/components/EnergyIcon.jsx
 import clsx from 'clsx';
 
-export const EL_ICON = { api: '🔥', air: '💧', tanah: '🪨', angin: '🌪️', petir: '⚡', alam: '🌿', cahaya: '✨', gelap: '🌑', netral: '☯️' };
+export const EL_ICON = { api: '🔥', air: '💧', tanah: '🪨', angin: '🌪️', petir: '⚡', alam: '🌿', cahaya: '✨', gelap: '🌑', netral: '⚜️' };
 const NAME = { api: 'Api', air: 'Air', tanah: 'Tanah', angin: 'Angin', petir: 'Petir', alam: 'Alam', cahaya: 'Cahaya', gelap: 'Gelap', netral: 'Netral', any: 'Bebas' };
 const COLORS = {
-  api: ['#ff9a4d', '#c2300a'], air: ['#6dd0ff', '#0a6fb8'], tanah: ['#d4ae78', '#7a5524'],
-  angin: ['#a6efd9', '#2a9d8f'], petir: ['#ffe95c', '#c99a00'], alam: ['#7fe897', '#1f8f3f'],
-  cahaya: ['#fff6bf', '#e0b400'], gelap: ['#a98be0', '#3b2466'], netral: ['#cbd5e1', '#64748b'],
-  any: ['#ffffff', '#cbd5e1'],
+  api: ['#ff8a4c', '#e0460f', '#7a1604'],
+  air: ['#5cc0ff', '#1f7fe0', '#0a3a8a'],
+  tanah: ['#d9a35c', '#a06a2a', '#4f2c0a'],
+  angin: ['#5fe0c4', '#1fa88c', '#0b5148'],
+  petir: ['#ffe45c', '#e0b000', '#7a5600'],
+  alam: ['#7be88a', '#2fa84a', '#0f4d20'],
+  cahaya: ['#fff08a', '#f0b800', '#8a5a00'],
+  gelap: ['#a98be8', '#6a47b8', '#1e0c3d'],
+  netral: ['#b4c0d0', '#6b7a90', '#2b3444'],
+  any: ['#cbd5e1', '#7b8aa0', '#2b3444'],
 };
+
 const SZ = {
-  em: 'h-[1.5em] w-[1.5em] text-[0.85em]', // ikut font-size induk (dipakai di kartu)
-  sm: 'h-4 w-4 text-[9px]',
+  em: 'h-[0.82em] w-[0.82em] text-[1.5em]',
+  pill: 'h-[0.55em] w-[0.55em]',
+  sm: 'h-5 w-5 text-[2em]',
   md: 'h-6 w-6 text-sm',
   lg: 'h-11 w-11 text-2xl',
 };
+// ukuran simbol di dalam cakram
+const GLYPH = { em: '0.5em', pill: '0.5em', sm: '0.5em', md: '0.5em', lg: '0.5em' };
 
 // 'any' = lingkaran putih berbintang, seperti di kartu Pokémon TCG
 export default function EnergyIcon({ type = 'any', size = 'em', glow, className }) {
-  const [a, b] = COLORS[type] || COLORS.netral;
+  const [hi, mid, lo] = COLORS[type] || COLORS.netral;
   const star = type === 'any';
   return (
     <span
@@ -26,14 +36,42 @@ export default function EnergyIcon({ type = 'any', size = 'em', glow, className 
       aria-label={`Energi ${NAME[type] || type}`}
       title={`Energi ${NAME[type] || type}`}
       className={clsx(
-        // PENTING: tidak boleh ada w-full/h-full di sini, itu menimpa ukuran SZ dan membuat ikon melar
-        'inline-flex aspect-square shrink-0 select-none items-center justify-center rounded-full border border-white/80 font-black leading-none shadow-[0_1px_3px_rgba(0,0,0,.55)]',
-        SZ[size], glow && 'animate-pulse shadow-[0_0_14px_rgba(255,255,255,.8)]', className,
+        'relative inline-flex aspect-square shrink-0 select-none items-center justify-center rounded-full leading-none',
+        SZ[size], glow && 'animate-pulse', className,
       )}
-      style={{ background: `radial-gradient(circle at 35% 30%, ${a}, ${b})`, color: star ? '#475569' : '#fff' }}
+      style={{
+        // cincin gelap hanya untuk ukuran biasa; di badge (pill) tanpa padding
+        padding: size === 'pill' ? 0 : 0,
+        boxSizing: 'border-box',
+        border: '1px solid black',
+        background: 'linear-gradient(160deg, #1b2233, #05070d)',
+        boxShadow: `0 0 0 ${size === 'pill' ? '0.03em' : '1px'} rgba(255,255,255,.55), 0 0.08em 0.18em rgba(0,0,0,.65)${glow ? ', 0 0 14px rgba(255,255,255,.8)' : ''}`,
+      }}
     >
-      <span className="scale-[80%]">
-        {star ? '★' : EL_ICON[type] || '✦'}
+      {/* cakram berwarna */}
+      <span
+        className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full"
+        style={{
+          background: `radial-gradient(circle at 35% 28%, ${hi} 0%, ${mid} 48%, ${lo} 100%)`,
+          boxShadow: 'inset 0 0.1em 0.12em rgba(255,255,255,.5), inset 0 -0.14em 0.16em rgba(0,0,0,.5)',
+        }}
+      >
+        {/* kilap kaca di bagian atas */}
+        <span
+          aria-hidden
+          className="absolute rounded-full"
+          style={{ top: '5%', left: '16%', width: '68%', height: '42%', background: 'linear-gradient(180deg, rgba(255,255,255,.65), rgba(255,255,255,0))' }}
+        />
+        {/* simbol putih, seperti referensi */}
+        <span
+          className="energy-glyph relative font-black"
+          style={{
+            fontSize: GLYPH[size] || '0.8em',
+            filter: 'brightness(0) invert(1) drop-shadow(0 0.06em 0.05em rgba(0,0,0,.7))',
+          }}
+        >
+          {star ? '★' : EL_ICON[type] || '✦'}
+        </span>
       </span>
     </span>
   );
@@ -43,7 +81,7 @@ export default function EnergyIcon({ type = 'any', size = 'em', glow, className 
 export function EnergyCost({ cost = [], size = 'em', className }) {
   if (!cost.length) return null;
   return (
-    <span className={clsx('inline-flex shrink-0 items-center gap-[0.15em]', className)}>
+    <span className={clsx('inline-flex ml-1 shrink-0 items-center gap-[0.15em]', className)}>
       {cost.map((t, i) => <EnergyIcon key={i} type={t} size={size} />)}
     </span>
   );

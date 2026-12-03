@@ -5,26 +5,36 @@
 .elem-face {
   background-color: var(--e2);
   background-image:
-    /* bercak awan putih lembut */
-    radial-gradient(ellipse 60% 22% at 25% 58%, rgba(255,255,255,.28), transparent 70%),
-    radial-gradient(ellipse 55% 20% at 78% 70%, rgba(255,255,255,.22), transparent 70%),
-    radial-gradient(ellipse 50% 18% at 40% 88%, rgba(255,255,255,.20), transparent 70%),
-    /* tekstur bercak halus (noise) */
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.03' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.1 -.42'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
-    /* warna dasar: terang di atas, lebih pekat di bawah */
+    /* butiran terang (sangat halus) */
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='a' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 -.28'/></filter><rect width='100%' height='100%' filter='url(%23a)'/></svg>"),
+    /* butiran gelap (sangat halus) */
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='b' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 -.3'/></filter><rect width='100%' height='100%' filter='url(%23b)'/></svg>"),
+    /* garis anyam diagonal, hampir tidak terlihat */
+    repeating-linear-gradient(45deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, rgba(0,0,0,.03) 0 1px, transparent 1px 3px),
+    /* warna dasar */
     linear-gradient(170deg, var(--e1), var(--e2));
-  background-size: auto, auto, auto, 200px 200px, auto;
+  background-size: 160px 160px, 160px 160px, auto, auto, auto;
+  background-repeat: repeat, repeat, repeat, repeat, no-repeat;
+}
+
+.elem-face .energy-glyph,
+.elem-face.full-art .energy-glyph,
+.trainer-face .energy-glyph {
+  text-shadow: none !important;
+  -webkit-text-stroke: 0 !important;
 }
 
 /* ===== teks kartu elemen: warna hitam, font diatur di card-font.css ===== */
+/* teks kartu elemen: putih */
 .elem-face,
 .elem-face .text-white,
 .elem-face p,
 .elem-face b,
 .elem-face span,
 .elem-face [class*="text-[#"] {
-  color: #000 !important;
-  text-shadow: none !important;
+  color: #fff !important;
+  text-shadow: 0 0.05em 0.1em rgba(0, 0, 0, 0.5) !important;
 }
 
 /* teks isi: Futura medium */
@@ -50,14 +60,14 @@
 
 /* garis pemisah statistik */
 .elem-face .border-white\/10 {
-  border-color: rgba(0, 0, 0, 0.3) !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
 }
 
 /* lencana biaya */
 .elem-face [title="Biaya"] {
-  color: #000 !important;
-  border-color: #000 !important;
-  background: rgba(255, 255, 255, 0.5) !important;
+  color: #fff !important;
+  border-color: #fff !important;
+  background: rgba(0, 0, 0, 0.35) !important;
 }
 
 /* =====================================================================
@@ -124,4 +134,189 @@
   inset: 0;
   border-radius: inherit;
   overflow: hidden;
+}
+
+/* =====================================================================
+   BADGE ABILITY — gaya seperti "Ability" pada kartu Pokémon
+   ===================================================================== */
+.ability-badge {
+  display: inline-block;
+  vertical-align: middle;
+  padding: 0.12em 0.55em 0.14em;
+  margin-right: 0.35em;
+  border: 0.09em solid transparent;
+  border-radius: 0.3em;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  white-space: nowrap;
+  color: #fff;
+  background:
+    /* isi merah dengan kilau di bagian atas */
+    linear-gradient(180deg, #ff6a6a 0%, #e3202a 45%, #a80f1a 100%) padding-box,
+    /* bingkai perak metalik */
+    linear-gradient(135deg, #ffffff 0%, #b9bec7 35%, #f4f6f9 55%, #8d939e 80%, #e8ebf0 100%) border-box;
+  box-shadow:
+    inset 0 0.08em 0 rgba(255, 255, 255, 0.45),
+    0 0.06em 0.14em rgba(0, 0, 0, 0.45);
+  text-shadow: 0 0.06em 0.1em rgba(0, 0, 0, 0.6);
+}
+
+/* menang atas aturan teks hitam milik .elem-face */
+.elem-face b.ability-badge,
+.elem-face.full-art b.ability-badge,
+.trainer-face b.ability-badge {
+  color: #fff !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: 0 0.06em 0.1em rgba(0, 0, 0, 0.6) !important;
+  font-style: italic;
+  font-weight: 800 !important;
+}
+
+/* =====================================================================
+   BADGE RARITY — gaya label "BASIC" kartu Pokémon, di sebelah nama
+   ===================================================================== */
+.rarity-badge {
+  display: inline-block;
+  padding: 0.14em 0.5em 0.16em;
+  border-radius: 0.28em;
+  font-size: 0.34em;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #1b1f2a;
+  background: linear-gradient(180deg, #ffffff 0%, #e3e6ec 55%, #b9bec7 100%);
+  border: 0.08em solid #8d939e;
+  box-shadow:
+    inset 0 0.06em 0 rgba(255, 255, 255, 0.8),
+    0 0.05em 0.12em rgba(0, 0, 0, 0.45);
+}
+
+/* menang atas aturan teks putih/hitam milik .elem-face dan full-art */
+.elem-face .rarity-badge,
+.elem-face.full-art .rarity-badge,
+.trainer-face .rarity-badge {
+  color: #1b1f2a !important;
+  font-weight: 800 !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+}
+
+/* =====================================================================
+   BADGE DAMAGE SKILL & BADGE WEAKNESS (gaya sama dengan .rarity-badge)
+   ===================================================================== */
+.dmg-badge,
+.weak-badge {
+  color: #1b1f2a;
+  background: linear-gradient(180deg, #ffffff 0%, #e3e6ec 55%, #b9bec7 100%);
+  border: 0.08em solid #8d939e;
+  box-shadow:
+    inset 0 0.06em 0 rgba(255, 255, 255, 0.8),
+    0 0.05em 0.12em rgba(0, 0, 0, 0.45);
+}
+
+.dmg-badge {
+  display: inline-block;
+  padding: 0.1em 0.55em 0.12em;
+  border-radius: 0.28em;
+  font-size: 1.3em;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.weak-badge {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em;
+  padding: 0 0.3em;
+  border-radius: 0.3em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.weak-label {
+  font-size: 0.3em;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.weak-icon {
+  font-size: 0.55em;
+  line-height: 1;
+}
+
+/* menang atas aturan teks putih milik .elem-face dan full-art */
+.elem-face .dmg-badge,
+.elem-face .weak-badge,
+.elem-face .weak-badge span,
+.elem-face.full-art .dmg-badge,
+.elem-face.full-art .weak-badge,
+.elem-face.full-art .weak-badge span,
+.trainer-face .dmg-badge,
+.trainer-face .weak-badge,
+.trainer-face .weak-badge span {
+  color: #1b1f2a !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+}
+.elem-face .dmg-badge {
+  font-weight: 900 !important;
+}
+
+.elem-face .retreat-bar span,
+.elem-face.full-art .retreat-bar span,
+.trainer-face .retreat-bar span {
+  color: #1b1f2a !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+}
+
+/* =====================================================================
+   PIL RETREAT / WEAK (bar bawah kartu), flat dan sederhana
+   ===================================================================== */
+.info-pill {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  padding: 0 0.3em;
+  border-radius: 0.3em;
+  line-height: 1;
+  white-space: nowrap;
+  background: rgba(8, 12, 26, 0.55);
+  border: 0.05em solid rgba(255, 255, 255, 0.45);
+}
+.info-pill .pill-label {
+  font-size: 0.28em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+}
+.info-pill .pill-val {
+  font-size: 0.4em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* menang atas aturan teks putih/hitam .elem-face, full-art, dan trainer */
+.elem-face .info-pill,
+.elem-face .info-pill span,
+.elem-face.full-art .info-pill,
+.elem-face.full-art .info-pill span,
+.trainer-face .info-pill,
+.trainer-face .info-pill span {
+  color: #fff !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
 }

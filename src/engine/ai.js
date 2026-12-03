@@ -2,6 +2,7 @@
 import { CARDS } from '../data/cards.js';
 import { reduce, legalActions, needsOpening, statsOf, opp, canAttachEnergy } from './engine.js';
 import { skillCost, canPay } from './energy.js';
+import { aiMoveEnergy } from './abilities.js';
 
 const NOISE = { mudah: 24, normal: 8, sulit: 1 };
 
@@ -19,6 +20,7 @@ function boardValue(s, side) {
     if (st.kw.includes('pierce')) v += 12;
     if (m.burn > 0) v -= 16;
     if (m.stun > 0 || m.frozen) v -= 20;
+    if (m.asleep) v -= 20;
     v += (m.energy?.length || 0) * 6; // energi yang menempel bernilai
   });
   if (p.field) v += 22;
@@ -69,7 +71,10 @@ export function chooseAction(s, side, difficulty = 'normal') {
     if (slot != null) return { type: 'ATTACH', side, slot };
   }
 
-  const END = { type: 'END_TURN', side };
+  const move = s.active === side && aiMoveEnergy(s, side, (m) => canPay(m.energy, skillCost(CARDS[m.id])));
+  if (move) return move;
+
+const END = { type: 'END_TURN', side };
   const acts = legalActions(s, side);
   const base = evaluate(s, side);
   const noise = NOISE[difficulty] ?? NOISE.normal;
@@ -98,3 +103,5 @@ export function chooseAction(s, side, difficulty = 'normal') {
   if (!opening && difficulty === 'mudah' && Math.random() < 0.12) return END;
   return best;
 }
+
+// flip-feature

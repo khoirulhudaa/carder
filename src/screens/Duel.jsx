@@ -7,6 +7,9 @@ import {
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Card from '../components/Card.jsx';
 import CutIns from '../components/CutIn.jsx';
+import FlipOverlay from '../components/flipOverlay.jsx';
+import { ABILITIES, abilityOf, canUseAbility } from '../engine/abilities.js';
+import { retreatCost } from '../engine/energy.js';
 import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
 import HandFan from '../components/handFan.jsx';
 import { skillCost, canPay } from '../engine/energy.js';
@@ -61,7 +64,7 @@ function PlayerBar({ g, side, floats, flash, active }) {
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2 rounded-full border border-white/30 bg-black/50 px-2.5 py-1 text-[10px] text-white sm:text-xs lg:justify-between">
-        <span className="flex items-center gap-[2px]" title="Mana (used to play cards)">
+        {/* <span className="flex items-center gap-[2px]" title="Mana (used to play cards)">
           {Array.from({ length: MAX_MANA }).map((_, i) => (
             <span
               key={i}
@@ -72,7 +75,7 @@ function PlayerBar({ g, side, floats, flash, active }) {
             />
           ))}
           <b className="ml-1 tabular-nums">{p.mana}/{p.maxMana}</b>
-        </span>
+        </span> */}
         <span className="flex items-center gap-1" title="Deck"><Layers size={11} /> {p.deck.length}</span>
         <span className="flex items-center gap-1" title="Hand"><Hand size={11} /> {p.hand.length}</span>
       </div>
@@ -245,6 +248,7 @@ function InstanceInfo({ g, side, slot }) {
   flags.push(slot === ACTIVE ? 'Active' : 'Bench');
   if (m.pos === 'def') flags.push('Defending');
   if (m.shield) flags.push('Shield');
+  if (m.asleep) flags.push('Asleep');
   if (m.frozen) flags.push('Frozen');
   else if (m.stun > 0) flags.push('Will freeze');
   if (m.burn > 0) flags.push(`Burning ${m.burnDmg}×${m.burn}`);
@@ -431,7 +435,7 @@ function CardFit({ id, hideStats, className, children }) {
     <div ref={boxRef} className="pointer-events-none absolute inset-0 flex items-center justify-center">
       <div className={clsx('relative shrink-0 rounded-[0.5em]', className)} style={{ width: fit.w, height: fit.h }}>
         <div ref={innerRef} className="absolute left-0 top-0 w-max origin-top-left [&>*]:![transform:none] [&>*]:![translate:none]" style={{ transform: `scale(${fit.scale})` }}>
-          <Card id={id} size="hand" hideStats={hideStats} />
+          <Card id={id} dim={false} size="hand" hideStats={hideStats} />
         </div>
         {children}
       </div>
@@ -447,6 +451,7 @@ function BoardCard({ inst, side, selected, targetable, flash, attack, onClick, o
     inst.burn > 0 && 'Burning',
     (inst.frozen || inst.stun > 0) && 'Frozen',
     inst.sick && 'New',
+    inst.asleep && 'Asleep',
   ].filter(Boolean);
   return (
     <motion.div
@@ -611,6 +616,7 @@ export default function Duel({ config, onExit, onRematch }) {
   const [graveOf, setGraveOf] = useState(null);
   const [drag, setDrag] = useState(null); // hand card / energy currently being dragged
   const [over, setOver] = useState(null); // slot highlighted while dragging
+  const [flip, setFlip] = useState(null); // animasi flip kartu / koin
   // right sidebar (desktop): the choice is saved so it stays the same in the next duel
   const [showSide, setShowSide] = useState(() => {
     try { return localStorage.getItem('duel:sidePanel') === '1'; } catch { return false; }
@@ -641,12 +647,23 @@ export default function Duel({ config, onExit, onRematch }) {
     (list, prevState) => {
       const runFx = makeFxRunner(() => gRef.current, prevState);
       const monId = (side, slot) => gRef.current.players[side].monsters[slot]?.id ?? prevState?.players[side].monsters[slot]?.id;
+      let wait = 0;
       list.forEach((e, i) => {
+        const delay = i * 150 + wait;
+        if (e.type === 'flip' || e.type === 'coins') wait += 1300;
         setTimeout(() => {
           try { runFx(e, i, list); } catch (err) { /* animations must never break the duel */ }
           const key = e.slot != null ? `${e.side}:${e.slot}` : `${e.side}:lp`;
           switch (e.type) {
-            case 'dmg':
+            case 'flip':
+            case 'coins': {
+              const id = ++idRef.current;
+              setFlip({ ...e, id });
+              setTimeout(() => setFlip((f) => (f?.id === id ? null : f)), 1250);
+              break;
+            }
+            case 'sleep': addFloat(key, 'Asleep', '#c4b5fd'); break;
+case 'dmg':
               addFloat(key, e.value > 0 ? `-${e.value}${e.mult > 1 ? ' ▲' : e.mult < 1 ? ' ▼' : ''}` : 'Block', e.mult > 1 ? '#fb923c' : '#f87171');
               setFlashFor(key, 'dmg'); if (e.value > 0) sfx.hit(); else sfxx.defend(); break;
             case 'heal': addFloat(key, `+${e.value}`, '#4ade80'); setFlashFor(key, 'heal'); sfx.heal(); break;
@@ -672,7 +689,7 @@ export default function Duel({ config, onExit, onRematch }) {
             case 'turn': setBanner({ id: Math.random(), text: e.side === 'player' ? 'Your Turn' : "Opponent's Turn" }); sfx.turn(); break;
             default: break;
           }
-        }, i * 150);
+        }, delay);
       });
     },
     [addFloat, setFlashFor, pushCut],
@@ -832,6 +849,15 @@ export default function Duel({ config, onExit, onRematch }) {
 
   const onTile = (side, slot) => {
     if (mode && mode.valid.some((v) => v.side === side && v.slot === slot)) {
+      if (mode.kind === 'moveFrom') {
+        const valid = ALL_SLOTS.filter((s) => s !== slot && g.players.player.monsters[s]).map((s) => ({ side: 'player', slot: s }));
+        setMode({ kind: 'moveTo', slot: mode.slot, from: slot, valid });
+        return;
+      }
+      if (mode.kind === 'moveTo') {
+        act({ type: 'ABILITY', side: 'player', slot: mode.slot, from: mode.from, to: slot });
+        return;
+      }
       if (mode.kind === 'evolve') act({ type: 'EVOLVE', side: 'player', uid: mode.uid, slot });
       else if (mode.kind === 'play') act({ type: 'PLAY', side: 'player', uid: mode.uid, target: slot });
       else if (mode.kind === 'skill') act({ type: 'SKILL', side: 'player', slot: mode.slot, target: slot });
@@ -861,6 +887,7 @@ export default function Duel({ config, onExit, onRematch }) {
     if (g.turn <= 1) return 'No attacking on the first turn';
     const m = me.monsters[slot];
     if (m.pos === 'def') return 'Defending monsters cannot attack';
+    if (m.asleep) return 'This monster is asleep';
     const why = whyCannotAct(g, 'player', slot);
     if (why) return why;
     if (!canPay(m.energy, skillCost(CARDS[m.id]))) return 'Not enough energy';
@@ -869,6 +896,9 @@ export default function Duel({ config, onExit, onRematch }) {
 
   /* ---------- action buttons ---------- */
   function renderActions() {
+    const actMon = me.monsters[ACTIVE];
+    const rc = actMon ? retreatCost(CARDS[actMon.id]) : [];
+    const canPayRetreat = !!actMon && canPay(actMon.energy, rc);
     if (!selInfo && !mode) return null;
     if (!myTurn && !promoting) return <p className="text-xs text-white/80">Waiting for your turn…</p>;
     if (mode) {
@@ -964,29 +994,54 @@ export default function Duel({ config, onExit, onRematch }) {
             </Btn>
             {slot === ACTIVE ? (
               <Btn
-                disabled={!BENCH.some((s) => canSwap(g, 'player', ACTIVE, s).ok)}
+                disabled={!canPayRetreat || !BENCH.some((s) => canSwap(g, 'player', ACTIVE, s).ok)}
                 className={icon}
-                title="Retreat: swap with bench (1 energy)"
+                title={`Retreat: swap with bench (${rc.length || 'free'} ★)`}
                 onClick={() => startTarget('retreat', null, { slot })}
-              >
-                <ArrowDown size={18} />
-              </Btn>
+              ><ArrowDown size={18} /></Btn>
             ) : (
               <Btn
-                disabled={!canSwap(g, 'player', slot, ACTIVE).ok}
+                disabled={!canPayRetreat || !canSwap(g, 'player', slot, ACTIVE).ok}
                 className={icon}
-                title="Make Active (1 energy)"
+                title={`Make Active (Active pays ${rc.length || 0} ★)`}
                 onClick={() => act({ type: 'SWAP', side: 'player', a: slot, b: ACTIVE })}
-              >
-                <ArrowUp size={18} />
-              </Btn>
+              ><ArrowUp size={18} /></Btn>
             )}
           </div>
-          {d.skill && (
+          {abilityOf(inst) && (() => {
+            const key = abilityOf(inst);
+            const manual = key === 'moveEnergy' || key === 'sleep';
+            const chk = manual ? canUseAbility(g, 'player', slot) : null;
+            return (
+              <div className="space-y-1 text-[11px] text-white/80">
+                {manual ? (
+                  <Btn
+                    primary={chk.ok}
+                    disabled={!chk.ok}
+                    title={ABILITIES[key].desc}
+                    onClick={() => {
+                      if (key === 'sleep') { act({ type: 'ABILITY', side: 'player', slot }); return; }
+                      sfx.click();
+                      const valid = ALL_SLOTS.filter((s) => me.monsters[s]?.energy?.length).map((s) => ({ side: 'player', slot: s }));
+                      setMode({ kind: 'moveFrom', slot, valid });
+                    }}
+                  >
+                    {ABILITIES[key].name}
+                  </Btn>
+                ) : <p><b className="text-white">{ABILITIES[key].name}</b> (pasif)</p>}
+                {chk && !chk.ok && <p>{chk.reason}</p>}
+              </div>
+            );
+          })()}
+{d.skill && (
             <div className="flex items-center gap-1 text-[11px] text-white/80">
               Skill cost: <EnergyCost cost={skillCost(d)} size="sm" />
             </div>
           )}
+          <div className="flex items-center gap-1 text-[11px] text-white/80">
+            Retreat cost: {rc.length ? <EnergyCost cost={rc} size="sm" /> : 'Free'}
+          </div>
+          {!canPayRetreat && actMon && <p className="text-[11px] text-white/80">Retreat: not enough energy</p>}
           {!atkOk && <p className="text-[11px] text-white/80">Attack: {attackReason(slot)}</p>}
           {d.skill && !sc.ok && <p className="text-[11px] text-white/80">Skill: {sc.reason}</p>}
           {d.ult && !ult.ok && <p className="text-[11px] text-white/80">Ultimate: {ult.reason}</p>}
@@ -1121,7 +1176,7 @@ export default function Duel({ config, onExit, onRematch }) {
                 </div>
               </FitWidth>
 
-              <div className="flex flex-wrap gap-1.5 text-[11px]">
+              {/* <div className="flex flex-wrap gap-1.5 text-[11px]">
                 {[
                   `Cost ${CARDS[shownId].cost}`,
                   ELEMENTS[CARDS[shownId].element]?.name,
@@ -1129,7 +1184,7 @@ export default function Duel({ config, onExit, onRematch }) {
                 ].filter(Boolean).map((t) => (
                   <span key={t} className="rounded-full border border-white/30 bg-black/30 px-2 py-0.5 font-bold text-white">{t}</span>
                 ))}
-              </div>
+              </div> */}
 
               {shown?.side != null && shown.slot != null && <InstanceInfo g={g} side={shown.side} slot={shown.slot} />}
 
@@ -1155,7 +1210,7 @@ export default function Duel({ config, onExit, onRematch }) {
           )}
 
           <div className="mt-auto flex shrink-0 items-center justify-between gap-2 rounded-md border border-white/25 bg-black/35 px-2.5 py-2 text-[11px] tabular-nums text-white/90">
-            <span>LP <b className="text-white">{me.lp}</b></span>
+            {/* <span>LP <b className="text-white">{me.lp}</b></span> */}
             <span>Mana <b className="text-white">{me.mana}/{me.maxMana}</b></span>
           </div>
         </div>
@@ -1423,7 +1478,9 @@ export default function Duel({ config, onExit, onRematch }) {
       {/* characters sliding in from the screen edge */}
       <CutIns items={cutIns} />
 
-      {/* banner */}
+      <FlipOverlay item={flip} />
+
+{/* banner */}
       <AnimatePresence>
         {banner && (
           <motion.div
@@ -1521,3 +1578,4 @@ export default function Duel({ config, onExit, onRematch }) {
     </div>
   );
 }
+// flip-feature

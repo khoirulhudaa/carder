@@ -1,8 +1,9 @@
 import clsx from 'clsx';
 import { CARDS } from '../data/cards.js';
-import { ELEMENTS } from '../data/elements.js';
+import { ABILITIES } from '../engine/abilities.js';
+import { ELEMENTS, elementMultiplier } from '../data/elements.js';
 import { RARITY, TYPE_NAMES } from '../engine/constants.js';
-import { skillCost } from '../engine/energy.js';
+import { skillCost, retreatCost } from '../engine/energy.js';
 import './card-silver.css';
 import './card-gold.css';
 import './card-element.css';
@@ -10,7 +11,7 @@ import { describeCard } from '../data/describe.js';
 import { skillDamage, skillDesc } from '../data/skillText.js';
 import './card-foil.css';
 import './card-trainer.css';
-import { EnergyCost, EL_ICON } from './EnergyIcon.jsx';
+import EnergyIcon, { EnergyCost, EL_ICON } from './EnergyIcon.jsx';
 
 // Seluruh ukuran kartu memakai satuan "em" -> cukup ganti font-size untuk skala.
 export const SIZE = {
@@ -42,13 +43,14 @@ const TAG_GRADIENT = {
 const TYPE_ICON = { monster: '🐾', spell: '📜', relic: '💍', trap: '🪤', field: '🏞️', trainer: '🎓' };
 // warna muka kartu per elemen: a/b = gradien latar, t = teks utama, s = teks sekunder, l = label tebal
 const ELEMENT_BG = {
-  api:    { a: '#ff8a4c', b: '#e2461f', t: '#ffffff', s: '#fff1e8', l: '#ffffff', shade: 'rgba(90,20,0,.55)' },
-  air:    { a: '#4aa8ee', b: '#1f6fcf', t: '#ffffff', s: '#eaf5ff', l: '#ffffff', shade: 'rgba(0,30,90,.5)' },
-  alam:   { a: '#b6e84a', b: '#6fbf2a', t: '#10260a', s: '#1d3a10', l: '#0a1c05', shade: 'rgba(255,255,255,.55)' },
-  tanah:  { a: '#e9a63a', b: '#b8731a', t: '#2a1500', s: '#3a2000', l: '#1c0e00', shade: 'rgba(255,240,200,.5)' },
-  petir:  { a: '#ffe94a', b: '#f2c200', t: '#2a2000', s: '#3a2e00', l: '#1c1500', shade: 'rgba(255,255,220,.55)' },
-  gelap:  { a: '#3b8a8f', b: '#123a44', t: '#ffffff', s: '#dff3f4', l: '#ffffff', shade: 'rgba(0,20,25,.6)' },
-  cahaya: { a: '#d6f1ff', b: '#8fd0f5', t: '#0b2540', s: '#10375c', l: '#06182c', shade: 'rgba(255,255,255,.6)' },
+  api:    { a: '#d9501c', b: '#8f1a08', t: '#ffffff', s: '#ffe9dc', l: '#ffffff', shade: 'rgba(60,10,0,.6)' },
+  air:    { a: '#1f6fcf', b: '#0b3a85', t: '#ffffff', s: '#e1f0ff', l: '#ffffff', shade: 'rgba(0,20,70,.55)' },
+  alam:   { a: '#4f9e22', b: '#245c10', t: '#ffffff', s: '#e6f7d6', l: '#ffffff', shade: 'rgba(0,30,0,.5)' },
+  tanah:  { a: '#a8691a', b: '#5e3508', t: '#ffffff', s: '#fbe9cf', l: '#ffffff', shade: 'rgba(40,20,0,.55)' },
+  petir:  { a: '#d9a800', b: '#8a6400', t: '#ffffff', s: '#fff4c2', l: '#ffffff', shade: 'rgba(50,35,0,.55)' },
+  gelap:  { a: '#245d63', b: '#0a2229', t: '#ffffff', s: '#dff3f4', l: '#ffffff', shade: 'rgba(0,10,15,.65)' },
+  cahaya: { a: '#6fb8e6', b: '#3a7fb5', t: '#ffffff', s: '#eaf6ff', l: '#ffffff', shade: 'rgba(0,30,60,.5)' },
+  angin:  { a: '#2fb5a0', b: '#0f6458', t: '#ffffff', s: '#dcf7f2', l: '#ffffff', shade: 'rgba(0,35,30,.55)' },
 };
 
 export function CardBack({ size = 'md', className }) {
@@ -85,6 +87,23 @@ const Bar = ({ label, value }) => (
   </div>
 );
 
+const RetreatBar = ({ cost }) => (
+  <div className="info-pill">
+    <span className="pill-label">Retreat</span>
+    {cost.length
+      ? <EnergyCost cost={cost} size="pill" className="!ml-0" />
+      : <span className="pill-val">Free</span>}
+  </div>
+);
+
+const WeakBar = ({ el, mult }) => (
+  <div className="info-pill" title={`Lemah terhadap ${el}`}>
+    <span className="pill-label">Weak</span>
+    <EnergyIcon type={el} size="pill" />
+    <span className="pill-val">×{mult}</span>
+  </div>
+);
+
 export default function Card({ id, size = 'md', selected, dim, glow, onClick, count, className, onMouseMove, hideStats, ...rest }) {
   const c = CARDS[id];
   if (!c) return null;
@@ -105,12 +124,56 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   const stars = STARS[c.rarity] || 1;
   const elName = el.name || c.element;
   const accent = el.color;
+  const rCost = mon ? retreatCost(c) : [];
+  // weakness: elemen pertama yang memberi damage lebih ke elemen kartu ini (hanya monster)
+  const weak = mon
+    ? Object.keys(ELEMENTS).find((k) => k !== c.element && elementMultiplier(k, c.element) > 1)
+    : null;
+  const weakMult = weak ? elementMultiplier(weak, c.element) : 0;
 
   // skill monster ditampilkan sebagai blok tersendiri: [ikon energi] Nama Skill ........ damage + deskripsi
   const hasSkill = !!c.skill;
   const skDmg = hasSkill ? skillDamage(c.skill) : null;
   const skIdx = hasSkill ? lines.findIndex((l) => l.skill) : -1; // baris skill bawaan describeCard disembunyikan (diganti blok ini)
   const shownLines = skIdx >= 0 ? lines.filter((_, i) => i !== skIdx) : lines;
+  const isSummon = (l) => /dipanggil/i.test(l.k || '');
+  const isPassive = (l) => /pasif/i.test(l.k || '');
+  const isDeath = (l) => /mati/i.test(l.k || '');
+  const summonLines = shownLines.filter(isSummon);
+  const otherLines = shownLines.filter((l) => !isSummon(l) && !isPassive(l));
+
+  // efek dipanggil -> badge; selain itu (pasif dll) -> teks biasa
+  const renderLine = (l, i) =>
+    isDeath(l) ? (
+      <div key={i} className="flex shrink-0 flex-col gap-y-1 text-[#aab1c2]">
+        <b className="ability-badge w-max" style={{ background: 'linear-gradient(180deg,#9ca3af,#4b5563)', borderColor: '#d1d5db' }}>Deathrattle</b>
+        <p className="ml-[0.2em] line-clamp-3">{l.text}</p>
+      </div>
+    ) : isSummon(l) ? (
+      <p key={i} className="flex flex-col mb-2 gap-y-1 text-[#aab1c2]">
+        <b className="ability-badge w-max">Ability</b>
+        <span className="ml-[0.2em] w-full truncate text-wrap">
+          {l.text}
+        </span>
+      </p>
+    ) : (
+      <p key={i} className="line-clamp-5 text-[#aab1c2]">
+        <b className="font-bold">{l.k}</b>{' '}{l.text}
+      </p>
+    );
+
+  // satu blok "Ability": efek saat dipanggil + ability tambahan digabung
+  const abilityBlock = (summonLines.length > 0 || c.ability) && (
+    <div className="flex shrink-0 flex-col gap-y-1 pl-1 text-[#aab1c2]">
+      <b className="ability-badge w-max">Ability</b>
+      {summonLines.map((l, i) => <p key={i} className="ml-[0.2em]">{l.text}</p>)}
+      {c.ability && (
+        <p className="ml-[0.2em] line-clamp-3">
+          <b className="font-bold text-white">{ABILITIES[c.ability].name}:</b> {ABILITIES[c.ability].desc}
+        </p>
+      )}
+    </div>
+  );
 
   const handleMove = (e) => {
     if (foil || c.rarity === 'L' || plain) {
@@ -155,7 +218,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
         'card3d relative w-full shrink-0 select-none transition-transform duration-150',
         SIZE[size],
         onClick && 'cursor-pointer',
-        dim && 'brightness-[.55] saturate-50',
+        dim && 'brightness-[.25] saturate-20',
         gold && 'gold-card',
         plain && 'silver-card',
         className,
@@ -190,10 +253,11 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
               {/* ================= LAYOUT GOLD (tidak diubah) ================= */}
               <div className="flex items-start gap-[0.4em] px-[0.5em] pt-[0.45em]">
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-[0.3em]">
-                    <span className="line-clamp-2 text-[0.6em] font-semibold leading-[1.1] tracking-[-0.01em] text-white">{c.name}</span>
+                  <div className="flex items-center gap-[0.25em]">
+                    <span className="rarity-badge shrink-0">{r.name}</span>
+                    <span className="truncate text-[0.6em] font-bold tracking-[-0.01em] text-white">{c.name}</span>
                     {c.tag && (
-                      <span className="shrink-0 rounded-[0.25em] border border-white/25 px-[0.35em] py-[0.08em] text-[0.4em] font-bold leading-none">
+                      <span className="shrink-0 rounded-[0.25em] border border-white/25 px-[0.3em] py-[0.08em] text-[0.34em] font-bold leading-none">
                         <span className="tag-chip" style={tagStyle}>{c.tag}</span>
                       </span>
                     )}
@@ -203,13 +267,13 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                     {c.race ? ` · ${c.race}` : ''}
                   </div>
                 </div>
-                <span
+                {/* <span
                   className="flex h-[1.5em] w-[1.5em] shrink-0 items-center justify-center rounded-full border text-[0.78em] font-semibold leading-none"
                   style={{ borderColor: `${accent}`, color: accent, background: `${accent}14` }}
                   title="Biaya"
                 >
                   {c.cost}
-                </span>
+                </span> */}
               </div>
 
               <div className={clsx('relative mx-[0.45em] mt-[0.35em] shrink-0 overflow-hidden rounded-[0.35em] ring-1 ring-inset ring-white/10 gold-art', hasSkill ? 'h-[6em]' : 'h-[6em]')}>
@@ -233,29 +297,32 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
               </div>
 
               <div className={clsx('mx-[0.55em] flex min-h-0 flex-1 flex-col overflow-hidden px-1.5', hasSkill ? 'mt-[0.5em] gap-[0.2em] text-[0.44em] leading-[1.2]' : 'mt-[0.8em] gap-[0.25em] text-[0.47em] leading-[1.25]')}>
+                {abilityBlock}
+
                 {hasSkill && (
                   <div className="shrink-0">
                     <div className="flex items-center gap-[0.5em]">
-                      <span className="flex shrink-0 items-center gap-[0.15em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
-                      <b className="skill-name min-w-0 flex-1 truncate font-semibold leading-[1.1] text-white">{c.skill.name}</b>
-                      {skDmg != null && <span className="shrink-0 text-[1.45em] font-black leading-none tabular-nums text-white">{skDmg}</span>}
+                      <span className="flex shrink-0 items-center gap-[0.1em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
+                      <b className="skill-name min-w-0 truncate text-[1.1em] font-black leading-[1.1]">{c.skill.name}</b>
+                      {skDmg != null && <span className="dmg-badge ml-auto shrink-0" style={{ zoom: 0.85, marginRight: '0.3em' }}>{skDmg}</span>}
                     </div>
                     <p className="mt-[0.15em] line-clamp-3 text-[#aab1c2]">{skillDesc(c)}</p>
                   </div>
                 )}
-                {shownLines.map((l, i) => (hasSkill ? (
-                  <p key={i} className="text-[#aab1c2]">
-                    <b className="font-semibold" style={{ color: accent }}>{l.k}:</b> {l.text}
-                  </p>
-                ) : (
-                  <div key={i}>
-                    <div className="flex items-center gap-[0.4em]">
-                      {l.skill ? <span className="flex shrink-0 items-center gap-[0.15em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span> : null}
-                      <b className={clsx('font-semibold', l.skill && 'skill-name')} style={{ color: l.skill ? '#fff' : accent }}>{l.k}</b>
+
+                {otherLines.map((l, i) =>
+                  hasSkill || !l.skill ? (
+                    renderLine(l, i)
+                  ) : (
+                    <div key={i}>
+                      <div className="flex items-center gap-[0.4em]">
+                        <span className="flex shrink-0 items-center gap-[0.1em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
+                        <b className="skill-name font-semibold" style={{ color: '#fff' }}>{l.k}</b>
+                      </div>
+                      <p className="text-[#aab1c2]">{l.text}</p>
                     </div>
-                    <p className="text-[#aab1c2]">{l.text}</p>
-                  </div>
-                )))}
+                  )
+                )}
                 {c.flavor && !hasSkill && lines.length <= 1 && !c.token && <p className="mt-auto line-clamp-2 text-[0.92em] italic text-[#6b7387]">{c.flavor}</p>}
               </div>
 
@@ -263,8 +330,11 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                 <div className="mx-[0.55em] mb-[0.4em] mt-[0.2em] flex items-end justify-between border-t border-white/10 pt-[0.3em]">
                   {mon ? (
                     <>
-                      <Stat label="ATK" value={c.atk} />
-                      <Stat label="DEF" value={c.def} />
+                      {/* <Stat label="ATK" value={c.atk} /> */}
+                      <div className="leading-none">
+                        <div className="text-[0.34em] text-[#7c8498]">RETREAT</div>
+                        <div className="mt-[0.15em] flex"><EnergyCost cost={rCost} size="pill" className="!ml-0" /></div>
+                      </div>
                       <Stat label="HP" value={c.hp} />
                     </>
                   ) : (
@@ -291,23 +361,14 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                 </div>
               )}
               {/* 1. header: [biaya] jenis/race + NAMA ........ HP [elemen] */}
-              <div className="flex h-[2.5em] shrink-0 items-center gap-[0.35em] px-[0.25em] pt-[0.25em]">
-                <span
-                  className="flex h-[1.5em] w-[1.5em] shrink-0 items-center justify-center rounded-full border text-[0.8em] font-bold leading-none"
-                  style={{ borderColor: accent, color: accent, background: `${accent}22` }}
-                  title="Biaya"
-                >
-                  {c.cost}
-                </span>
-
+              <div className="flex h-[1.5em] shrink-0 items-center gap-[0.35em] px-[0.25em] pt-[0em]">
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[0.34em] leading-none text-[#7c8498]">
-                    {c.token ? 'Token' : `${typeIcon} ${typeName}`}
-                    {c.race ? ` · ${c.race}` : ''}
-                  </div>
-                  <div className="mt-[0.25em] flex items-center gap-[0.25em]">
-                    <span className="truncate text-[0.66em] font-bold leading-[1.05] tracking-[-0.01em] text-white">{c.name}</span>
-                    {c.tag && (
+                  <div className="flex items-center gap-[0.25em]">
+                    <span className="rarity-badge shrink-0 relative top-[0.5px] skew-x-[-7deg]">
+                      {trainer ? 'Trainer' : r.name}
+                    </span>
+                    <span className="truncate text-[0.5em] font-bold tracking-[-0.01em] text-white">{c.name}</span>
+                    {c.tag && !trainer && (
                       <span className="shrink-0 rounded-[0.25em] border border-white/25 px-[0.3em] py-[0.08em] text-[0.34em] font-bold leading-none">
                         <span className="tag-chip" style={tagStyle}>{c.tag}</span>
                       </span>
@@ -319,7 +380,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                   {mon && (
                     <span className="flex items-baseline gap-[0.15em] leading-none text-white">
                       <span className="text-[0.34em] font-bold">HP</span>
-                      <span className="text-[0.8em] font-bold tabular-nums">{c.hp}</span>
+                      <span className="text-[0.6em] font-bold tabular-nums">{c.hp}</span>
                     </span>
                   )}
                   <span
@@ -355,56 +416,57 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                 )}
               </div>
 
-              {/* 3. skill / efek: area luas, teks lebih besar */}
-              <div className="mx-[0.7em] mt-[1em] flex min-h-0 flex-1 flex-col gap-[0.8em] overflow-hidden text-[0.4em] leading-[1.25]">
-                {hasSkill && (
-                  <div className="shrink-0">
-                    <div className="flex items-center gap-[0.6em]">
-                      <span className="flex shrink-0 items-center gap-[0.1em] text-[1.6em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
-                      <b className="skill-name min-w-0 flex-1 truncate text-[1.2em] font-black leading-[1.1] text-white">{c.skill.name}</b>
-                      {skDmg != null && <span className="shrink-0 text-[1.7em] font-black leading-none tabular-nums text-white">{skDmg}</span>}
-                    </div>
-                    <p className="mt-[0.25em] pl-1 pt-1 line-clamp-4 text-[#aab1c2]">{skillDesc(c)}</p>
-                  </div>
-                )}
+            <div className="mx-[0.7em] mt-[1em] flex min-h-0 flex-1 flex-col gap-[0.8em] overflow-hidden text-[0.4em] leading-[1.25]">
+            {/* efek "dipanggil" selalu paling atas */}
+            {abilityBlock}
 
-                <div className={'pl-1 flex flex-col gap-y-1'}>
-                  {shownLines.map((l, i) => (
-                    l.skill && !hasSkill ? (
-                      <div key={i} className="shrink-0">
-                        <div className="flex items-center gap-[0.6em]">
-                          <span className="flex shrink-0 items-center gap-[0.15em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
-                          <b className="skill-name min-w-0 flex-1 truncate text-[1.2em] font-black leading-[1.1] text-white">{l.k}</b>
-                        </div>
-                        <p className="mt-[0.25em] line-clamp-4 text-[#aab1c2]">{l.text}</p>
-                      </div>
-                    ) : (
-                      <p key={i} className="line-clamp-5 text-[#aab1c2]">
-                        <b className="font-bold" style={{ color: accent }}>{l.k}:</b> {l.text}
-                      </p>
-                    )
-                  ))}
+            {hasSkill && (
+              <div className="shrink-0">
+                <div className="flex items-center gap-[0.6em]">
+                  <span className="flex shrink-0 items-center gap-[0.1em] text-[1.6em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
+                  <b className="skill-name min-w-0 truncate text-[1.1em] font-black leading-[1.1]">{c.skill.name}</b>
+                  {skDmg != null && <span className="dmg-badge ml-auto shrink-0" style={{ zoom: 0.85, marginRight: '0.3em' }}>{skDmg}</span>}
                 </div>
+                <p className="mt-[0.25em] line-clamp-4 pl-1 pt-1 text-[#aab1c2]">{skillDesc(c)}</p>
               </div>
+            )}
 
-              {/* 4. ATK / DEF: bar kecil di paling bawah */}
-              {!hideStats ? (
-                <div className="mx-[0.6em] mb-[0.5em] mt-[0.2em] grid h-[1em] shrink-0 grid-cols-2 gap-[0.4em]">
-                  {mon ? (
-                    <>
-                      <Bar label="ATK" value={c.atk} />
-                      <Bar label="DEF" value={c.def} />
-                    </>
-                  ) : (
-                    <>
-                      <Bar label={typeName} value={typeIcon} />
-                      <Bar label="Rarity" value={r.name} />
-                    </>
-                  )}
-                </div>
-              ) : (
-                <div className="h-[0.5em] shrink-0" />
+            <div className="flex flex-col gap-y-1 pl-1">
+              {otherLines.map((l, i) =>
+                l.skill && !hasSkill ? (
+                  <div key={i} className="shrink-0">
+                    <div className="flex items-center gap-[0.6em]">
+                      <span className="flex shrink-0 items-center gap-[0.1em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
+                      <b className="skill-name min-w-0 truncate text-[1.1em] font-black leading-[1.1]">{l.k}</b>
+                    </div>
+                    <p className="mt-[0.25em] line-clamp-4 text-[#aab1c2]">{l.text}</p>
+                  </div>
+                ) : (
+                  renderLine(l, i)
+                )
               )}
+            </div>
+          </div>
+
+          {/* 4. ATK / DEF: bar kecil di paling bawah */}
+          {!hideStats ? (
+            <div className={clsx('mx-[0.6em] mb-[0.5em] mt-[0.2em] grid h-[1em] shrink-0 gap-[0.4em]', mon && weak ? 'grid-cols-2' : 'grid-cols-2')}>
+              {mon ? (
+                <>
+                  {/* <Bar label="ATK" value={c.atk} /> */}
+                  <RetreatBar cost={rCost} />
+                  {weak && <WeakBar el={weak} mult={weakMult} />}
+                </>
+              ) : (
+                <>
+                  <Bar label={typeName} value={typeIcon} />
+                  <Bar label="Rarity" value={r.name} />
+                </>
+              )}
+            </div>
+            ) : (
+              <div className="h-[0.5em] shrink-0" />
+            )}
             </>
           )}
 
@@ -425,3 +487,4 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
     </div>
   );
 }
+// flip-feature

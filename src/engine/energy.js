@@ -70,3 +70,11 @@ export function discardEnergy(m, el, n) {
     m.energy.splice(idx, 1);
   }
 }
+
+// Biaya retreat = n × 'any' (★). Bisa ditimpa per kartu lewat field `retreat` di cards.js.
+const RETREAT_BY_RARITY = { C: 1, R: 1, E: 2, L: 3 };
+export function retreatCost(d) {
+  if (!d || d.type !== 'monster') return [];
+  const n = Number.isInteger(d.retreat) ? d.retreat : (RETREAT_BY_RARITY[d.rarity] ?? 1);
+  return Array(n).fill(ANY);
+}

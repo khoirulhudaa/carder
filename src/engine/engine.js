@@ -1,9 +1,10 @@
 // Engine duel Elementra — murni (tanpa React), state berupa objek biasa.
 import { CARDS } from '../data/cards.js';
 import { elementMultiplier } from '../data/elements.js';
-import { START_LP, MAX_MANA, HAND_LIMIT, SLOTS, MONSTER_SLOTS, ACTIVE, BENCH } from './constants.js';
+import { ACTIVE, BENCH, HAND_LIMIT, MONSTER_SLOTS, SLOTS, START_LP } from './constants.js';
+import { canPay, deckEnergyTypes, discardEnergy, pickEnergy, skillCost } from './energy.js';
 import { createMechanics, extraFields, filterAttackTargets } from './integrasi.js';
-import { skillCost, canPay, deckEnergyTypes, pickEnergy, discardEnergy } from './energy.js';
+import { abilityActions, attachAmount, rollAttackMods, SWEEP_BENCH_RATIO, useAbility, wakeAtTurnEnd } from './abilities.js';
 
 const OPENING_HAND = 6; // kartu awal tiap pemain
 
@@ -384,8 +385,8 @@ function startTurn(s, side) {
   s.turn += 1;
   s.active = side;
   const p = s.players[side];
-  p.maxMana = Math.min(MAX_MANA, p.maxMana + 1);
-  p.mana = p.maxMana;
+  // p.maxMana = Math.min(MAX_MANA, p.maxMana + 1);
+  // p.mana = p.maxMana;
   // energi baru muncul di Zona Energi; yang tidak dipasang giliran lalu hilang
   // state lama (mis. sisa hot-reload) mungkin belum punya energyTypes: hitung dari semua kartu yang dikenal
   if (!p.energyTypes) {
@@ -450,6 +451,7 @@ function settlePromote(s, sim) {
 function endTurn(s, side) {
   s.players[side].monsters.forEach((m) => { if (m) m.tAtk = 0; });
   mech.onTurnEnd(s, side);
+  wakeAtTurnEnd(s, side);
   startTurn(s, opp(side));
 }
 
@@ -476,7 +478,7 @@ export function canPlayCard(s, side, uid) {
     if (d.type !== 'monster') return { ok: false, reason: 'Pasang monster ke spot Aktif dulu' };
     return { ok: true, need: null, opening: true };
   }
-  if (d.cost > p.mana) return { ok: false, reason: 'Energi tidak cukup' };
+  // if (d.cost > p.mana) return { ok: false, reason: 'Energi tidak cukup' };
   if (d.type === 'monster' && freeSlot(p.monsters) < 0) return { ok: false, reason: 'Zona monster penuh' };
   if (d.type === 'trap' && freeSlot(p.traps) < 0) return { ok: false, reason: 'Zona jebakan penuh' };
   const need = d.type === 'relic' ? 'allyMonster' : d.type === 'spell' ? spellTarget(d) : null;
@@ -513,6 +515,7 @@ export function canAttack(s, side, slot) {
   if (!actorReady(s, side, slot)) return false;
   const m = s.players[side].monsters[slot];
   if (m.pos !== 'atk') return false;
+  if (m.asleep) return false;
   return !ATTACK_NEEDS_ENERGY || canPay(m.energy, skillCost(CARDS[m.id]));
 }
 
@@ -554,7 +557,7 @@ function doAttach(s, side, slot) {
   const m = p.monsters[slot];
   const el = p.energyNext;
   if (!m.energy) m.energy = [];
-  m.energy.push(el);
+  for (let i = attachAmount(s, side); i > 0; i--) m.energy.push(el);
   p.energyNext = null;
   p.attached = true;
   emit(s, { type: 'attach', side, slot, el });
@@ -569,7 +572,7 @@ function doPlay(s, side, a) {
   const idx = p.hand.findIndex((c) => c.uid === a.uid);
   const [card] = p.hand.splice(idx, 1);
   const d = CARDS[card.id];
-  if (!chk.opening) p.mana -= d.cost;
+  // if (!chk.opening) p.mana -= d.cost;
   emit(s, { type: 'cast', side, id: d.id, hidden: d.type === 'trap' });
 
   const targetOk = (tside, slot) => slot != null && !!s.players[tside].monsters[slot];
@@ -592,7 +595,7 @@ function doPlay(s, side, a) {
     const tside = need === 'allyMonster' ? side : eSide;
     let T = null;
     if (need) {
-      if (!targetOk(tside, a.target)) { p.hand.splice(idx, 0, card); p.mana += d.cost; return; }
+      // if (!targetOk(tside, a.target)) { p.hand.splice(idx, 0, card); p.mana += d.cost; return; }
       T = { side: tside, slot: a.target };
     }
     log(s, `${s.names[side]} memainkan ${d.name}.`, side);
@@ -604,7 +607,7 @@ function doPlay(s, side, a) {
     }
     p.grave.push(card);
   } else if (d.type === 'relic') {
-    if (!targetOk(side, a.target)) { p.hand.splice(idx, 0, card); p.mana += d.cost; return; }
+    // if (!targetOk(side, a.target)) { p.hand.splice(idx, 0, card); p.mana += d.cost; return; }
     const m = p.monsters[a.target];
     m.equips.push(d.id);
     if (d.hp) { m.maxHp += d.hp; m.hp += d.hp; }
@@ -648,16 +651,22 @@ function doAttack(s, side, slot, target) {
   }
 
   const A = statsOf(s, side, slot);
+  const mods = rollAttackMods(s, side, slot, { sim: s.simNoTraps });
+  mods.events.forEach((ev) => {
+    emit(s, ev);
+    log(s, ev.type === 'flip' ? `Flip kartu: ${ev.color}.` : `Lempar koin: ${ev.value} aktif.`, side);
+  });
   if (target === 'direct') {
-    damagePlayer(s, eSide, A.atk);
-    if (A.kw.includes('lifesteal')) healPlayer(s, side, A.atk);
+    const total = round10(A.atk * mods.mult);
+    damagePlayer(s, eSide, total);
+    if (A.kw.includes('lifesteal')) healPlayer(s, side, total);
     return;
   }
   const t = foe.monsters[target];
   if (!t) return;
   const T = statsOf(s, eSide, target);
   const pierce = A.kw.includes('pierce');
-  const raw = round10(A.atk * elementMultiplier(A.element, T.element));
+  const raw = round10(A.atk * elementMultiplier(A.element, T.element) * mods.mult);
   const toTarget = t.pos === 'def' && !pierce ? Math.max(0, raw - T.def) : raw;
   const counter = t.pos === 'atk' ? round10(T.atk * elementMultiplier(T.element, A.element)) : 0;
 
@@ -665,7 +674,26 @@ function doAttack(s, side, slot, target) {
     emit(s, { type: 'dmg', side: eSide, slot: target, value: 0, mult: 1 });
     log(s, `${CARDS[t.id].name} menahan serangan sepenuhnya.`, eSide);
   }
-  const r = mech.strike(s, side, slot, eSide, target, toTarget, A.element, elementMultiplier(A.element, T.element));
+  // damage 0 karena flip/koin: lewati strike supaya tidak memicu efek apa pun
+  const r = mods.mult === 0
+    ? { dealt: 0, killed: false, overflow: 0 }
+    : mech.strike(s, side, slot, eSide, target, toTarget, A.element, elementMultiplier(A.element, T.element));
+  if (mods.sweep && mods.mult > 0) {
+    foe.monsters.forEach((b, i) => {
+      if (!b || i === target || i === ACTIVE) return;
+      const bs = statsOf(s, eSide, i);
+      let amt = round10(A.atk * mods.mult * SWEEP_BENCH_RATIO);
+      if (b.pos === 'def' && !pierce) amt = Math.max(0, amt - bs.def);
+      damageMonster(s, eSide, i, amt, { element: A.element });
+      mech.react(s, eSide, i, A.element);
+    });
+    // kalau yang dipilih bukan Aktif, Aktif tetap ikut kena
+    const act = foe.monsters[ACTIVE];
+    if (target !== ACTIVE && act) {
+      damageMonster(s, eSide, ACTIVE, round10(A.atk * mods.mult), { element: A.element });
+      mech.react(s, eSide, ACTIVE, A.element);
+    }
+  }
   if (A.kw.includes('lifesteal')) healPlayer(s, side, r.dealt);
   // kelebihan damage saat menghancurkan monster mengenai LP lawan (Tembus: penuh, lainnya: 50%)
   if (r.killed && r.overflow > 0 && t.pos === 'atk') damagePlayer(s, eSide, round10(r.overflow * (pierce ? 1 : 0.5)));
@@ -718,7 +746,10 @@ export function reduce(state, a, opts = {}) {
     case 'ATTACH':
       doAttach(s, side, a.slot);
       break;
-    case 'TOGGLE': {
+    case 'ABILITY':
+      useAbility(s, a, { emit, log });
+      break;
+case 'TOGGLE': {
       if (s.active !== side) break;
       const m = s.players[side].monsters[a.slot];
       if (!m || m.acted) break;
@@ -737,7 +768,22 @@ export function reduce(state, a, opts = {}) {
       }
       break;
     }
-    case 'SWAP':
+    case 'SWAP': {
+      const p = s.players[side];
+      if (s.active !== side) break;
+      // yang bayar = monster yang meninggalkan Active (retreat, atau "Make Active" dari bench)
+      const leaving = (a.a === ACTIVE || a.b === ACTIVE) ? p.monsters[ACTIVE] : null;
+      if (leaving) {
+        const cost = retreatCost(CARDS[leaving.id]);
+        if (!canPay(leaving.energy, cost)) break;           // energi kurang -> aksi ditolak
+        mech.doExtra(s, a);
+        if (p.monsters[ACTIVE]?.uid !== leaving.uid && cost.length) {   // swap benar-benar terjadi
+          discardEnergy(leaving, 'any', cost.length);
+          log(s, `${CARDS[leaving.id].name} membuang ${cost.length} energi untuk mundur.`, side);
+        }
+      } else mech.doExtra(s, a);
+      break;
+    }
     case 'EVOLVE':
     case 'ULTIMATE':
       mech.doExtra(s, a);
@@ -794,9 +840,11 @@ export function legalActions(s, side) {
     }
   });
   acts.push(...mech.extraActions(s, side));
+  acts.push(...abilityActions(s, side));
   acts.push({ type: 'END_TURN', side });
   return acts;
 }
 
 const mech = createMechanics({ emit, destroyMonster, actorReady });
 export const canUltimateNow = mech.checkUltimate;
+// flip-feature

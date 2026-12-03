@@ -92,12 +92,12 @@ export default function HandFan({
                   className={clsx(
                     'absolute left-0 top-0 w-max origin-top-left rounded-lg [&_*]:!shadow-none [&>*]:![transform:none] [&>*]:![translate:none]',
                     on && 'outline outline-[3px] outline-yellow-300',
-                    hovered && !on && 'brightness-110',
+                    hovered && !on && 'brightness-100',
                     ok && '[&_img]:pointer-events-none',
                   )}
                   style={{ transform: `scale(${scale})` }}
                 >
-                  <Card id={c.id} size="hand" selected={on} dim={!ok} onClick={() => onSelect(c, on)} />
+                <Card id={c.id} size="hand" selected={on} dim={false} onClick={() => onSelect(c, on)} />
                 </div>
               </div>
             </div>

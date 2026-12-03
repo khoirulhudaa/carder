@@ -1,0 +1,110 @@
+/* =====================================================================
+   TEMA TERANG DUEL: lembut, tidak silau. Hanya papan duel + sidebar.
+   Semua selektor di-scope ke .duel-root, jadi halaman lain tidak terpengaruh.
+   ===================================================================== */
+.duel-root {
+  --ink: #1e293b;
+  --ink-2: #475569;
+  --ink-3: #64748b;
+  --edge: rgba(100, 120, 170, 0.3);
+  background: #e4eaf5;
+}
+
+/* latar papan: tint rose di atas, sky di bawah, cincin konsentris + grid titik */
+.duel-root::before {
+  background:
+    radial-gradient(900px 480px at 50% 0%, rgba(255, 205, 214, 0.5), transparent 70%),
+    radial-gradient(900px 480px at 50% 100%, rgba(170, 205, 255, 0.55), transparent 70%),
+    repeating-radial-gradient(circle at 50% 50%, rgba(90, 110, 170, 0.09) 0 1px, transparent 1px 52px),
+    radial-gradient(rgba(70, 90, 150, 0.14) 1px, transparent 1.5px) 0 0 / 22px 22px,
+    linear-gradient(180deg, #eef1f8, #dfe7f3);
+  opacity: 1;
+}
+
+/* zona lawan & zona kamu */
+.duel-root .duel-zone.is-foe {
+  background: linear-gradient(180deg, rgba(255, 224, 229, 0.78), rgba(255, 240, 243, 0.4));
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid rgba(190, 90, 110, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 -10px 24px rgba(200, 110, 130, 0.08);
+}
+.duel-root .duel-zone.is-me {
+  background: linear-gradient(0deg, rgba(205, 225, 255, 0.8), rgba(235, 243, 255, 0.4));
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border-top: 1px solid rgba(70, 120, 200, 0.28);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.8), inset 0 10px 24px rgba(90, 130, 210, 0.08);
+}
+
+/* label pemain & giliran: tag solid lembut dengan teks gelap */
+.duel-root .tcg-hex-tag {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  text-shadow: none;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset;
+}
+.duel-root .tcg-hex-tag.is-me {
+  background: linear-gradient(90deg, #bcd6ff, #d9e8ff);
+  color: #17407a;
+}
+.duel-root .tcg-hex-tag.is-foe {
+  background: linear-gradient(90deg, #ffc9d0, #ffe1e5);
+  color: #7a1a24;
+}
+
+/* pil jumlah deck / tangan */
+.duel-root .duel-pill {
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid var(--edge);
+  color: var(--ink-2);
+  box-shadow: 0 1px 2px rgba(60, 80, 130, 0.12);
+}
+
+/* slot kosong */
+.duel-root .slot-empty {
+  border: 1px dashed rgba(70, 90, 150, 0.4);
+  background: rgba(255, 255, 255, 0.4);
+  box-shadow: inset 0 0 14px rgba(120, 140, 200, 0.12);
+}
+
+/* =====================================================================
+   SIDEBAR (kiri & kanan)
+   ===================================================================== */
+.duel-root .duel-side {
+  color: var(--ink);
+  border-color: var(--edge);
+  background:
+    radial-gradient(rgba(70, 90, 150, 0.1) 1px, transparent 1.5px) 0 0 / 18px 18px,
+    linear-gradient(180deg, #f4f6fc, #e7ecf7);
+  box-shadow: 0 0 24px rgba(60, 80, 130, 0.14);
+}
+
+/* teks bawaan yang putih -> gelap (kecuali di dalam kartu) */
+.duel-side .text-white:not(.card3d *),
+.duel-side .text-white\/90:not(.card3d *) { color: var(--ink); }
+.duel-side .text-white\/85:not(.card3d *),
+.duel-side .text-white\/80:not(.card3d *) { color: var(--ink-2); }
+.duel-side .text-white\/75:not(.card3d *),
+.duel-side .text-white\/70:not(.card3d *),
+.duel-side .text-white\/60:not(.card3d *) { color: var(--ink-3); }
+
+/* warna aksen yang terang -> versi pekat agar terbaca di latar terang */
+.duel-side .text-yellow-200:not(.card3d *),
+.duel-side .text-yellow-300:not(.card3d *) { color: #b45309; }
+.duel-side .text-violet-300:not(.card3d *) { color: #6d28d9; }
+.duel-side .text-green-300:not(.card3d *) { color: #15803d; }
+.duel-side .text-red-300:not(.card3d *) { color: #b91c1c; }
+
+/* kotak gelap transparan -> kartu putih lembut */
+.duel-side .bg-black\/55:not(.card3d *),
+.duel-side .bg-black\/50:not(.card3d *),
+.duel-side .bg-black\/35:not(.card3d *),
+.duel-side .bg-black\/30:not(.card3d *) {
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 1px 2px rgba(60, 80, 130, 0.1);
+}
+.duel-side .border-white\/20:not(.card3d *),
+.duel-side .border-white\/25:not(.card3d *),
+.duel-side .border-white\/30:not(.card3d *) { border-color: var(--edge); }
+.duel-side .border-dashed:not(.card3d *) { border-color: rgba(70, 90, 150, 0.4); }

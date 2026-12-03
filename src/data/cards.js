@@ -1,4 +1,5 @@
 import { fx } from './effects.js';
+import { CARD_ABILITY } from './cardAbility.js';
 
 const { dmg, heal, buff, tbuff, mana, draw, destroy, stun, burn, shield, token, revive, negate, bounce, discard } = fx;
 
@@ -807,7 +808,7 @@ LIST.forEach((c) => {
 const GELAP_IMG = {
   // ---------- monster legendaris ----------
   glp_raja: 1,        // Darkreign
-  glp_nyx: 2,         // Nyxelia
+  sp_kutukan: 2,         // Nyxelia
   glp_fenrir: 3,      // Fenrifang
   glp_lilith: 4,      // Lilithene
   glp_hades: 5,       // Hadeatrix
@@ -833,10 +834,26 @@ const GELAP_IMG = {
   glp_hantu: 19,      // Gastlurk
   glp_tikus: 20,      // Rattashade
 
-  // belum ada gambar: sp_jiwa, sp_kutukan, sp_korban, sp_gerhana, sp_bisikan,
-  //                   rl_taring, rl_jubahbayang, rl_sabit,
-  //                   tr_lubang, tr_bayangan, tr_kutuk,
-  //                   fd_gelap, fd_bulan
+  // ---------- sihir ----------
+  sp_jiwa: 21,        // Soul Siphon
+  tr_kutuk: 22,     // Doom Hex
+  sp_korban: 23,      // Shadow Offering
+  sp_gerhana: 24,     // Umbral Eclipse
+  sp_bisikan: 25,     // Deathly Murmur
+
+  // ---------- relik ----------
+  rl_taring: 26,      // Nightfang
+  rl_jubahbayang: 27, // Umbral Cloak
+  rl_sabit: 28,       // Gloomreaper Scythe
+
+  // ---------- jebakan ----------
+  tr_lubang: 29,      // Void Rift
+  tr_bayangan: 30,    // Umbra Snare
+  glp_nyx: 31,       // Hex Rebound
+
+  // ---------- medan ----------
+  fd_gelap: 32,       // Haunted Graveyard
+  fd_bulan: 33,       // Crimson Moon Altar
 };
 
 LIST.forEach((c) => {
@@ -1492,4 +1509,8 @@ export const CARDS = Object.fromEntries([...LIST, ...Object.values(TOKENS)].map(
 const ALIAS = { sp_ilmu: 'trn_dosen', sp_ramuan: 'trn_tukangkebun' };
 Object.entries(ALIAS).forEach(([lama, baru]) => { CARDS[lama] = CARDS[baru]; });
 
-export const getCard = (id) => CARDS[id];;
+export const getCard = (id) => CARDS[id];
+
+// ability tambahan (daftarnya di data/cardAbility.js)
+Object.entries(CARD_ABILITY).forEach(([id, key]) => { if (CARDS[id]) CARDS[id].ability = key; });;
+// flip-feature

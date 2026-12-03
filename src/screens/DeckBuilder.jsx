@@ -1,17 +1,17 @@
-import { useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { AnimatePresence } from 'framer-motion';
-import { Info, Plus, Save, Trash2, Wand2, Eraser } from 'lucide-react';
-import Header from '../components/Header.jsx';
+import { Eraser, Info, Plus, Save, Trash2, Wand2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import CardGrid from '../components/CardGrid.jsx';
-import CardModal from '../components/CardModal.jsx';
+import Header from '../components/Header.jsx';
+// import CardModal from '../components/CardModal.jsx';
 import { FilterBar, useFilters } from '../components/Filters.jsx';
-import { useStore } from '../store/useStore.js';
 import { CARDS } from '../data/cards.js';
 import { ELEMENT_LIST, ELEMENTS } from '../data/elements.js';
-import { RARITY, DECK_MAX, DECK_MIN } from '../engine/constants.js';
+import { DECK_MAX, DECK_MIN, RARITY } from '../engine/constants.js';
 import { autoDeck, copyLimit, countIds, validateDeck } from '../engine/deck.js';
 import { sfx } from '../lib/sfx.js';
+import { useStore } from '../store/useStore.js';
+import CardDetailModal from '../components/cardDetailModal.jsx';
 
 const blank = () => ({ id: 'd' + Date.now(), name: 'Deck Baru', cards: [] });
 
@@ -231,7 +231,7 @@ export default function DeckBuilder({ onBack }) {
           <div className="panel !rounded-full px-4 py-2 text-sm font-bold">{toast}</div>
         </div>
       )}
-      <AnimatePresence>{info && <CardModal id={info} onClose={() => setInfo(null)} />}</AnimatePresence>
+      <CardDetailModal id={info} onClose={() => setInfo(null)} />
     </div>
   );
 }
