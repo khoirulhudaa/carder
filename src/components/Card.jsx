@@ -12,6 +12,7 @@ import { skillDamage, skillDesc } from '../data/skillText.js';
 import './card-foil.css';
 import './card-trainer.css';
 import EnergyIcon, { EnergyCost, EL_ICON } from './EnergyIcon.jsx';
+import { ArrowRightIcon } from 'lucide-react';
 
 // Seluruh ukuran kartu memakai satuan "em" -> cukup ganti font-size untuk skala.
 export const SIZE = {
@@ -22,6 +23,13 @@ export const SIZE = {
   xl: 'text-[27px]',
   hand: 'u-size',
   grid: 'text-[13px] sm:text-[15px] md:text-[16px]',
+};
+
+// gambar kecil dari public/thumbs (dibuat oleh make-thumbs.mjs)
+const thumbOf = (img) => (img.startsWith('/') ? `/thumbs${img.replace(/\.\w+$/, '.webp')}` : img);
+// kalau thumbnail belum ada, pakai gambar asli
+const useOriginal = (img) => (e) => {
+  if (e.currentTarget.getAttribute('src') !== img) e.currentTarget.src = img;
 };
 
 const STARS = { C: 1, R: 2, E: 3, L: 4 };
@@ -41,6 +49,13 @@ const TAG_GRADIENT = {
 
 // ikon kategori kartu (ikon elemen ada di EnergyIcon.jsx)
 const TYPE_ICON = { monster: '🐾', spell: '📜', relic: '💍', trap: '🪤', field: '🏞️', trainer: '🎓' };
+// badge jenis kartu untuk kartu tanpa HP
+const TYPE_BADGE = {
+  spell: { label: 'Spell', bg: '#2563eb' },
+  relic: { label: 'Relic', bg: '#b45309' },
+  trap: { label: 'Trap', bg: '#be185d' },
+  field: { label: 'Field', bg: '#15803d' },
+};
 // warna muka kartu per elemen: a/b = gradien latar, t = teks utama, s = teks sekunder, l = label tebal
 const ELEMENT_BG = {
   api:    { a: '#d9501c', b: '#8f1a08', t: '#ffffff', s: '#ffe9dc', l: '#ffffff', shade: 'rgba(60,10,0,.6)' },
@@ -79,13 +94,24 @@ const Stat = ({ label, value }) => (
   </div>
 );
 
-// bar putih kecil di bagian bawah (ATK / DEF)
-const Bar = ({ label, value }) => (
-  <div className="flex h-full items-center justify-center gap-[0.4em] rounded-[0.3em] bg-white/80 px-[0.3em] leading-none text-[#111] shadow-[0_0.05em_0.12em_rgba(0,0,0,.3)]">
-    <span className="text-[0.3em] font-semibold uppercase tracking-wide">{label}</span>
-    <span className="text-[0.42em] font-bold tabular-nums">{value}</span>
+// pill info untuk kartu non-monster (gaya sama dengan Weak / Retreat)
+const InfoPill = ({ label, value }) => (
+  <div className="info-pill">
+    <span className="pill-label">{label} <span size={11} className="ml-1.5 relative top-[-0.5px]">/</span></span>
+    <span className="pill-val truncate">{value}</span>
   </div>
 );
+
+const TRIGGER_NAMES = { summon: 'Summon', attack: 'Attack', spell: 'Spell' };
+
+// info utama sesuai jenis kartu
+function mainInfo(c) {
+  if (c.type === 'relic') return { label: 'Equip', value: 'Ally' };
+  if (c.type === 'trap') return { label: 'Trigger', value: TRIGGER_NAMES[c.trigger] || c.trigger };
+  if (c.type === 'field') return { label: 'Aura', value: ELEMENTS[c.aura?.el]?.name || 'All' };
+  const target = c.target || (c.effect && (c.effect.op === 'cleanse' ? 'allyMonster' : 'enemyMonster'));
+  return { label: 'Target', value: target === 'allyMonster' ? 'Ally' : target === 'enemyMonster' ? 'Enemy' : 'Auto' };
+}
 
 const RetreatBar = ({ cost }) => (
   <div className="info-pill">
@@ -174,6 +200,9 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
       )}
     </div>
   );
+
+  const big = size === 'lg' || size === 'xl';
+  const artSrc = c.img && (big ? c.img : thumbOf(c.img));
 
   const handleMove = (e) => {
     if (foil || c.rarity === 'L' || plain) {
@@ -278,7 +307,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
 
               <div className={clsx('relative mx-[0.45em] mt-[0.35em] shrink-0 overflow-hidden rounded-[0.35em] ring-1 ring-inset ring-white/10 gold-art', hasSkill ? 'h-[6em]' : 'h-[6em]')}>
                 {c.img ? (
-                  <img src={c.img} alt={c.name} loading="lazy" draggable={false} className="h-full w-full object-cover" />
+                  <img src={artSrc} onError={useOriginal(c.img)} decoding="async" alt={c.name} loading="lazy" draggable={false} className="h-full w-full object-cover" />
                 ) : (
                   <div className="h-full w-full" style={{ background: `linear-gradient(135deg, ${el.from}, ${el.to})` }} />
                 )}
@@ -304,7 +333,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                     <div className="flex items-center gap-[0.5em]">
                       <span className="flex shrink-0 items-center gap-[0.1em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
                       <b className="skill-name min-w-0 truncate text-[1.1em] font-black leading-[1.1]">{c.skill.name}</b>
-                      {skDmg != null && <span className="dmg-badge ml-auto shrink-0" style={{ zoom: 0.85, marginRight: '0.3em' }}>{skDmg}</span>}
+                      {skDmg != null && <span className="dmg-badge ml-auto shrink-0" style={{ zoom: 0.85, marginRight: '0.4em' }}>{skDmg}</span>}
                     </div>
                     <p className="mt-[0.15em] line-clamp-3 text-[#aab1c2]">{skillDesc(c)}</p>
                   </div>
@@ -354,7 +383,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
               {fullArt && (
                 <div className="full-art-img">
                   {c.img ? (
-                    <img src={c.img} alt={c.name} loading="lazy" draggable={false} className="h-full w-full object-cover" />
+                    <img src={artSrc} onError={useOriginal(c.img)} decoding="async" alt={c.name} loading="lazy" draggable={false} className="h-full w-full object-cover" />
                   ) : (
                     <div className="h-full w-full" style={{ background: `linear-gradient(135deg, ${el.from}, ${el.to})` }} />
                   )}
@@ -383,6 +412,14 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                       <span className="text-[0.6em] font-bold tabular-nums">{c.hp}</span>
                     </span>
                   )}
+                  {!mon && TYPE_BADGE[c.type] && (
+                    <span
+                      className="skew-x-[-10deg] rounded-[0.35em] border border-white/60 px-[0.5em] py-[0.2em] text-[0.4em] font-extrabold uppercase leading-none text-white"
+                      style={{ background: TYPE_BADGE[c.type].bg }}
+                    >
+                      {TYPE_BADGE[c.type].label}
+                    </span>
+                  )}
                   <span
                     className="flex h-[1.3em] w-[1.3em] items-center justify-center rounded-full bg-white/80 text-[0.7em] leading-none"
                     title={elName}
@@ -408,7 +445,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                 ) : (
                   <div className="relative h-[6.2em] w-full shrink-0 overflow-hidden border-y border-black/30">
                     {c.img ? (
-                      <img src={c.img} alt={c.name} loading="lazy" draggable={false} className="h-full w-full object-cover" />
+                      <img src={artSrc} onError={useOriginal(c.img)} decoding="async" alt={c.name} loading="lazy" draggable={false} className="h-full w-full object-cover" />
                     ) : (
                       <div className="h-full w-full" style={{ background: `linear-gradient(135deg, ${el.from}, ${el.to})` }} />
                     )}
@@ -425,7 +462,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                 <div className="flex items-center gap-[0.6em]">
                   <span className="flex shrink-0 items-center gap-[0.1em] text-[1.6em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
                   <b className="skill-name min-w-0 truncate text-[1.1em] font-black leading-[1.1]">{c.skill.name}</b>
-                  {skDmg != null && <span className="dmg-badge ml-auto shrink-0" style={{ zoom: 0.85, marginRight: '0.3em' }}>{skDmg}</span>}
+                  {skDmg != null && <span className="dmg-badge ml-auto shrink-0" style={{ zoom: 0.85, marginRight: '0.4em' }}>{skDmg}</span>}
                 </div>
                 <p className="mt-[0.25em] line-clamp-4 pl-1 pt-1 text-[#aab1c2]">{skillDesc(c)}</p>
               </div>
@@ -459,8 +496,8 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                 </>
               ) : (
                 <>
-                  <Bar label={typeName} value={typeIcon} />
-                  <Bar label="Rarity" value={r.name} />
+                  <InfoPill {...mainInfo(c)} />
+                  <InfoPill label="Rarity" value={r.name} />
                 </>
               )}
             </div>

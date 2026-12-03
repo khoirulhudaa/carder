@@ -297,15 +297,23 @@
   border: 0.05em solid rgba(255, 255, 255, 0.45);
 }
 .info-pill .pill-label {
-  font-size: 0.28em;
-  font-weight: 700;
+  font-size: 0.31em;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
   text-transform: uppercase;
+  position: relative;
+  top: 0.5px;
   letter-spacing: 0.06em;
-  opacity: 0.85;
 }
 .info-pill .pill-val {
-  font-size: 0.4em;
-  font-weight: 800;
+  font-size: 0.31em;
+  text-transform: uppercase;
+  position: relative;
+  top: 1px;
+  font-weight: 700;
+  opacity: 0.85;
+  letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
 }
 

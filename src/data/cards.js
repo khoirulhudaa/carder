@@ -1514,3 +1514,19 @@ export const getCard = (id) => CARDS[id];
 // ability tambahan (daftarnya di data/cardAbility.js)
 Object.entries(CARD_ABILITY).forEach(([id, key]) => { if (CARDS[id]) CARDS[id].ability = key; });;
 // flip-feature
+
+// =====================================================================
+//  DAMAGE SKILL KARTU COMMON: dipetakan ke 30-65 (kelipatan 5)
+//  Diletakkan paling bawah supaya berlaku setelah semua penskalaan.
+// =====================================================================
+const COMMON_DMG = [30, 65];
+const commons = ALL_CARDS.filter((c) => c.type === 'monster' && c.rarity === 'C' && c.skill);
+const commonValues = commons.flatMap((c) => c.skill.fx.filter((e) => e.op === 'dmg').map((e) => e.n));
+const lowest = Math.min(...commonValues);
+const highest = Math.max(...commonValues);
+commons.forEach((c) => {
+  const [min, max] = COMMON_DMG;
+  const map = (n) => Math.round((min + ((n - lowest) / (highest - lowest || 1)) * (max - min)) / 5) * 5;
+  // salin objek efek agar efek yang dipakai bersama tidak ikut berubah
+  c.skill = { ...c.skill, fx: c.skill.fx.map((e) => (e.op === 'dmg' ? { ...e, n: map(e.n) } : e)) };
+});

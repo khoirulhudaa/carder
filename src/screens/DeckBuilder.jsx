@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Eraser, Info, Plus, Save, Trash2, Wand2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import CardGrid from '../components/CardGrid.jsx';
 import Header from '../components/Header.jsx';
 // import CardModal from '../components/CardModal.jsx';
@@ -12,6 +12,8 @@ import { autoDeck, copyLimit, countIds, validateDeck } from '../engine/deck.js';
 import { sfx } from '../lib/sfx.js';
 import { useStore } from '../store/useStore.js';
 import CardDetailModal from '../components/cardDetailModal.jsx';
+
+const PAGE = 30; // jumlah kartu per muatan
 
 const blank = () => ({ id: 'd' + Date.now(), name: 'Deck Baru', cards: [] });
 
@@ -86,6 +88,23 @@ export default function DeckBuilder({ onBack }) {
   };
 
   const list = f.apply(collection);
+
+  // render bertahap: tambah kartu saat scroll mendekati bawah
+  const sig = `${list.length}|${list[0]?.id}|${list[list.length - 1]?.id}`;
+  const [page, setPage] = useState({ sig, limit: PAGE });
+  const limit = page.sig === sig ? page.limit : PAGE; // filter berubah -> mulai lagi
+  const scrollRef = useRef(null);
+  const moreRef = useRef(null);
+  useEffect(() => { scrollRef.current?.scrollTo(0, 0); }, [sig]);
+  useEffect(() => {
+    if (!moreRef.current) return undefined;
+    const io = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) setPage({ sig, limit: limit + PAGE }); },
+      { root: scrollRef.current, rootMargin: '600px' },
+    );
+    io.observe(moreRef.current);
+    return () => io.disconnect();
+  }, [sig, limit]);
   const sorted = Object.keys(counts).sort((a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name));
   const typeCount = (t) => cur.cards.filter((id) => CARDS[id].type === t).length;
   const curve = Array.from({ length: 8 }, (_, i) => cur.cards.filter((id) => Math.min(7, CARDS[id].cost) === i).length);
@@ -108,9 +127,9 @@ export default function DeckBuilder({ onBack }) {
         {/* koleksi (Card Library) */}
         <section className={clsx('flex min-h-0 flex-1 flex-col gap-2', tab !== 'koleksi' && 'hidden lg:flex')}>
           <FilterBar f={f} />
-          <div className="tcg-paper min-h-0 flex-1 overflow-y-auto rounded-md">
+          <div ref={scrollRef} className="tcg-paper min-h-0 flex-1 overflow-y-auto rounded-md">
             <CardGrid
-              items={list.map((c) => {
+              items={list.slice(0, limit).map((c) => {
                 const have = collection[c.id] || 0;
                 const left = have - (counts[c.id] || 0);
                 return { id: c.id, badge: have ? `${left}/${have}` : '0', dim: left <= 0 };
@@ -118,6 +137,7 @@ export default function DeckBuilder({ onBack }) {
               onPick={add}
               onInfo={setInfo}
             />
+            {limit < list.length && <div ref={moreRef} className="h-8" />}
           </div>
         </section>
 
