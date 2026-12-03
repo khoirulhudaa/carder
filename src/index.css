@@ -222,23 +222,20 @@ body {
   background-size: 250% 250%; mix-blend-mode: overlay; animation: holo 3.5s linear infinite;
 }
 
+
 /* =====================================================================
-   PAPAN DUEL: setengah atas merah (lawan), setengah bawah biru (kamu),
-   di tengah lorong ungu-gelap berputar. Dipasang pada <main class="duel-main">.
+   PAPAN DUEL: tema terang ala TCG Pocket.
+   Satu stage miring membungkus zona lawan, kontrol, dan zona kamu.
+   Cincin digambar sekali di stage, pusatnya tepat di garis tengah.
    ===================================================================== */
 .duel-root {
-  background: #0a0f3a;
+  background: linear-gradient(180deg, #a9c8f5 0%, #8fb2ee 45%, #6f98e8 60%, #3f7be0 100%);
 }
-.duel-root::before {
-  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  background:
-    repeating-radial-gradient(circle at 50% 50%, rgba(80,70,255,.55) 0 3px, transparent 3px 46px),
-    radial-gradient(circle at 50% 50%, #000 0 22%, #16126b 60%, #3a2aa8 100%);
-  opacity: .9;
-}
+
 .duel-main {
   --u: clamp(7px, min(calc((100dvh - 300px) / 35), calc((100vw - 56px) / 28)), 18px);
   position: relative; z-index: 1;
+  perspective: 1100px; perspective-origin: 50% 40%;
 }
 @media (min-width: 1024px) {
   .duel-main { --u: clamp(7px, min(calc((100dvh - 290px) / 33), calc((100vw - 630px) / 28)), 22px); }
@@ -246,30 +243,73 @@ body {
 @media (min-width: 1280px) {
   .duel-main { --u: clamp(7px, min(calc((100dvh - 290px) / 33), calc((100vw - 700px) / 28)), 22px); }
 }
-/* zona lawan & zona pemain: kaca putih transparan, lurus (tanpa lengkungan) */
+
+.duel-stage {
+  position: absolute;
+  left: -12%; right: -12%; top: -8%; bottom: -2%;
+  z-index: 0;
+  pointer-events: none;
+  transform: rotateX(12deg);
+  transform-origin: 50% 100%;
+  background: linear-gradient(180deg,
+    #f4c4bc 0%,     /* lawan: koral pucat */
+    #f8d6cf 28%,
+    #e6d4ec 45%,    /* transisi lembut ke biru */
+    #b7c9f2 54%,
+    #8fb2ee 62%,    /* mulai biru kamu (sama seperti aslinya) */
+    #6f98e8 78%,
+    #3f7be0 100%);
+}
+
+
+/* kedua zona sama tinggi, jadi garis pertemuan = tepat 50% stage */
+.duel-stage > .duel-zone { flex: 1 1 0; min-height: 0; }
+
+/* cincin konsentris, pusat = garis pertemuan */
+.duel-stage::before {
+  content: ''; position: absolute; z-index: 0; pointer-events: none;
+  left: 50%; top: 50%;
+  width: max(150%, 150vh); aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 52px, rgba(255,255,255,.35) 52px 55px);
+  -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+  mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+}
+/* lingkaran inti */
+.duel-stage::after {
+  content: ''; position: absolute; z-index: 0; pointer-events: none;
+  left: 50%; top: 50%; width: 38%; aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 3px solid rgba(255,255,255,.45);
+  box-shadow: 0 0 0 10px rgba(255,255,255,.08);
+}
+
+/* zona: transparan total, di atas dekorasi */
 .duel-zone {
-  @apply relative flex flex-col items-center justify-evenly gap-1 px-2 py-2;
+  @apply flex flex-col items-center justify-evenly gap-1 px-2 py-2;
+  position: relative; z-index: 1; overflow: visible;
+  background: transparent;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border: 0; border-radius: 0; box-shadow: none;
 }
-.duel-zone.is-foe,
-.duel-zone.is-me {
-  background: linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,.10));
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  backdrop-filter: blur(14px) saturate(1.3);
-  border-radius: 0;
-  border: 0;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(255,255,255,.2);
+
+/* label pemain */
+.duel-root .tcg-hex-tag.is-me  { background: linear-gradient(90deg, #2f6bdc, #5aa2f5); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.duel-root .tcg-hex-tag.is-foe { background: linear-gradient(90deg, #e0584f, #f58a7a); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* slot kosong */
+.duel-root .duel-zone .border-dashed {
+  border-color: rgba(255,255,255,.55);
+  background: rgba(255,255,255,.12);
 }
-.duel-zone.is-foe { border-bottom: 1px solid rgba(255,255,255,.35); }
-.duel-zone.is-me { border-top: 1px solid rgba(255,255,255,.35); }
-/* alas kotak kartu (tempat monster): kaca lebih terang */
+.duel-root .duel-zone .chip { color: #fff; }
+
 .duel-lane {
   background: rgba(255, 255, 255, .12);
   border: 1px solid rgba(255,255,255,.4);
   border-radius: 8px;
   box-shadow: inset 0 0 12px rgba(255,255,255,.12);
 }
-/* garis kuning pemisah di sekitar kartu aktif */
 .duel-rule { height: 6px; border-radius: 6px; background: linear-gradient(90deg, #b8a520, #ece15a, #b8a520); }
-
-.u-size { font-size: var(--u, 12px); }
-.no-select { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

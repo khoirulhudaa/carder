@@ -7,22 +7,22 @@ import {
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Card from '../components/Card.jsx';
 import CutIns from '../components/CutIn.jsx';
-import FlipOverlay from '../components/flipOverlay.jsx';
-import { ABILITIES, abilityOf, canUseAbility } from '../engine/abilities.js';
-import { retreatCost } from '../engine/energy.js';
-import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
-import HandFan from '../components/handFan.jsx';
-import { skillCost, canPay } from '../engine/energy.js';
 import DuelLog from '../components/duelLog.jsx';
+import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
+import FlipOverlay from '../components/flipOverlay.jsx';
+import HandFan from '../components/handFan.jsx';
 import { Floats, TILE_SIZE } from '../components/MonsterTile.jsx';
 import { CARDS } from '../data/cards.js';
 import { describeCard } from '../data/describe.js';
 import { KEYWORDS } from '../data/effects.js';
 import { ELEMENTS } from '../data/elements.js';
+import { ABILITIES, abilityOf, canUseAbility } from '../engine/abilities.js';
 import { chooseAction } from '../engine/ai.js';
 import {
-  ACTIVE, ALL_SLOTS, BENCH, MAX_MANA, RARITY, START_LP, TYPE_NAMES,
+  ACTIVE, ALL_SLOTS, BENCH,
+  START_LP, TYPE_NAMES
 } from '../engine/constants.js';
+import { canPay, retreatCost, skillCost } from '../engine/energy.js';
 import {
   attackTargets,
   canAttachEnergy,
@@ -40,10 +40,6 @@ import { sfx } from '../lib/sfx.js';
 import { sfxx } from '../lib/sfxfx.js';
 import { makeFxRunner } from '../lib/vfx.js';
 import { useStore } from '../store/useStore.js';
-
-/* ------------------------------------------------------------------ */
-/*  Small components                                                  */
-/* ------------------------------------------------------------------ */
 
 // TCG Live-style player label: hexagon bar (blue = you, red = opponent) + LP + resources
 function PlayerBar({ g, side, floats, flash, active }) {
@@ -619,6 +615,7 @@ export default function Duel({ config, onExit, onRematch }) {
     try { localStorage.setItem('duel:sidePanel', showSide ? '1' : '0'); } catch { /* ignore */ }
   }, [showSide]);
 
+
   /* ---------- visual effects ---------- */
   const pushCut = useCallback((item) => {
     if (!item.cardId || mobileRef.current) return;
@@ -657,7 +654,7 @@ export default function Duel({ config, onExit, onRematch }) {
               break;
             }
             case 'sleep': addFloat(key, 'Asleep', '#c4b5fd'); break;
-case 'dmg':
+            case 'dmg':
               addFloat(key, e.value > 0 ? `-${e.value}${e.mult > 1 ? ' ▲' : e.mult < 1 ? ' ▼' : ''}` : 'Block', e.mult > 1 ? '#fb923c' : '#f87171');
               setFlashFor(key, 'dmg'); if (e.value > 0) sfx.hit(); else sfxx.defend(); break;
             case 'heal': addFloat(key, `+${e.value}`, '#4ade80'); setFlashFor(key, 'heal'); sfx.heal(); break;
@@ -759,13 +756,23 @@ case 'dmg':
   const myTurn = g.active === 'player' && !g.winner;
   const promoting = g.promote === 'player' && !g.winner;
 
-  // force the player to pick an Active replacement from the Bench
+  // tutup popup aksi saat klik di luar / tekan Escape
   useEffect(() => {
-    if (!promoting) return;
-    const valid = BENCH.filter((s) => g.players.player.monsters[s]).map((slot) => ({ side: 'player', slot }));
-    setSel(null);
-    setMode({ kind: 'promote', need: null, valid });
-  }, [promoting, g]);
+    if (!sel || promoting) return undefined;   // promote wajib pilih, jangan bisa ditutup
+    const onDown = (e) => {
+      if (e.target.closest('[data-action-popup]')) return; // klik di dalam popup
+      if (e.target.closest('[data-card-uid]')) return;     // klik kartu: biar handler kartu yang urus
+      setSel(null);
+      setMode(null);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') { setSel(null); setMode(null); } };
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [sel, promoting]);
 
   const selInfo = useMemo(() => {
     if (!sel) return null;
@@ -1027,7 +1034,7 @@ case 'dmg':
               </div>
             );
           })()}
-{d.skill && (
+          {d.skill && (
             <div className="flex items-center gap-1 text-[11px] text-white/80">
               Skill cost: <EnergyCost cost={skillCost(d)} size="sm" />
             </div>
@@ -1211,11 +1218,13 @@ case 'dmg':
       </aside>
 
       {/* board */}
-      <main
+      <main 
         ref={mainRef}
         className="duel-main relative flex min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden pb-[max(0.25rem,env(safe-area-inset-bottom))]"
         style={{ '--u': isMobile ? BOARD_UNIT_MOBILE : boardUnit(showSide) }}
       >
+        {/* latar miring: hanya dekorasi, tidak membungkus isi */}
+      <div className="duel-stage" aria-hidden />
         {/* ===== opponent zone (red) ===== */}
         <div className="duel-zone is-foe flex-1 lg:min-h-0 !items-stretch !justify-end gap-1 px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4">
           <PlayerBar g={g} side="enemy" floats={floats.filter((f) => f.key === 'enemy:lp')} flash={flash['enemy:lp']} active={g.active === 'enemy' && !g.winner} />
@@ -1275,7 +1284,7 @@ case 'dmg':
         </div>
 
         {/* ===== your zone (blue) ===== */}
-        <div className="duel-zone is-me !items-stretch !justify-start gap-1 px-2 pt-2 sm:px-4 lg:min-h-0 lg:flex-1 lg:pb-1">
+        <div className="duel-zone is-me flex-1 !items-stretch !justify-start gap-1 px-2 pt-2 sm:px-4 lg:min-h-0 lg:pb-1">
           {renderSide('player')}
           <Strip g={g} side="player" onInspect={inspect} />
           <PlayerBar g={g} side="player" floats={floats.filter((f) => f.key === 'player:lp')} flash={flash['player:lp']} active={myTurn} />
@@ -1394,6 +1403,7 @@ case 'dmg':
                 transition={{ duration: 0.15 }}
               >
                 <div
+                  data-action-popup
                   ref={dockRef}
                   className={clsx('pointer-events-auto relative w-max max-w-[22rem] rounded-xl border border-yellow-200/60 bg-[#0a1c4a]/95 p-1.5 shadow-2xl backdrop-blur [&_.btn]:!min-w-[2.5rem]', selInfo.kind !== 'hand' && 'top-36')}
                 >
@@ -1474,7 +1484,7 @@ case 'dmg':
 
       <FlipOverlay item={flip} />
 
-{/* banner */}
+      {/* banner */}
       <AnimatePresence>
         {banner && (
           <motion.div
