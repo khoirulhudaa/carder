@@ -22,6 +22,8 @@ function boardValue(s, side) {
     if (m.stun > 0 || m.frozen) v -= 20;
     if (m.asleep) v -= 20;
     v += (m.energy?.length || 0) * 6; // energi yang menempel bernilai
+    const d = CARDS[m.id];
+    if (d.skill) v += canPay(m.energy, skillCost(d)) ? 14 : -10;
   });
   if (p.field) v += 22;
   v += p.traps.filter(Boolean).length * 34;

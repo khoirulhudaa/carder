@@ -146,13 +146,13 @@ body {
   }
 
   /* ---------- hexagon (avatar pemain, kartu lawan, End Turn) ---------- */
-  .tcg-hex {
-    clip-path: polygon(14% 0, 86% 0, 100% 50%, 86% 100%, 14% 100%, 0 50%);
+ .tcg-hex {
+    border-radius: 0.75rem;
   }
   .tcg-hex-tag {
-    @apply flex items-center gap-2 px-6 py-1.5 font-extrabold text-white;
-    clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 0 100%);
+    @apply flex items-center gap-2 rounded-xl px-5 py-1.5 font-extrabold text-white;
   }
+
   /* label pemain & giliran: kaca putih transparan (tidak lagi merah/biru) */
 .tcg-hex-tag.is-me,
 .tcg-hex-tag.is-foe {
@@ -163,29 +163,26 @@ body {
 }
 
 .tcg-endturn {
-    @apply flex h-[74px] w-[86px] items-center justify-center text-center text-[15px] font-black uppercase leading-[1.05] tracking-wide transition active:scale-95 disabled:opacity-40;
-    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
-    color: #0b1630;
-    background: linear-gradient(180deg, #ffffff, #cfd6e2);
-    filter: drop-shadow(0 3px 0 rgba(0,0,0,.45));
-  }
+  @apply flex h-[74px] w-[86px] items-center justify-center rounded-2xl text-center text-[15px] font-black uppercase leading-[1.05] tracking-wide transition active:scale-95 disabled:opacity-40;
+  color: #0b1630;
+  background: linear-gradient(180deg, #ffffff, #cfd6e2);
+  filter: drop-shadow(0 3px 0 rgba(0,0,0,.45));
+}
   .tcg-endturn.is-ready { background: linear-gradient(180deg, #fffbd0, var(--yellow)); animation: pulseTurn 1.4s ease-in-out infinite; }
   @keyframes pulseTurn { 50% { filter: drop-shadow(0 0 12px rgba(242,217,74,.95)) drop-shadow(0 3px 0 rgba(0,0,0,.45)); } }
 
   /* tombol Play! besar hijau (Trainer Challenge) */
-  .tcg-play {
-    @apply flex w-full max-w-sm items-center justify-center gap-2 py-3 text-2xl font-black text-white transition active:translate-y-px disabled:opacity-40;
-    clip-path: polygon(4% 0, 96% 0, 100% 50%, 96% 100%, 4% 100%, 0 50%);
-    background: linear-gradient(180deg, #67e67a, #2bb143 55%, #1a8a33);
-    text-shadow: 0 2px 0 rgba(0,0,0,.45);
-    filter: drop-shadow(0 3px 0 #0b4a1a);
-  }
+ .tcg-play {
+  @apply flex w-full max-w-sm items-center justify-center gap-2 rounded-xl py-3 text-2xl font-black text-white transition active:translate-y-px disabled:opacity-40;
+  background: linear-gradient(180deg, #67e67a, #2bb143 55%, #1a8a33);
+  text-shadow: 0 2px 0 rgba(0,0,0,.45);
+  filter: drop-shadow(0 3px 0 #0b4a1a);
+}
   .tcg-play:hover { filter: brightness(1.1) drop-shadow(0 3px 0 #0b4a1a); }
 
   /* dropdown kuning-hijau ("City Championship", "All Decks") */
   .tcg-select {
-    @apply px-6 py-1.5 text-sm font-extrabold text-white;
-    clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+    @apply rounded-md px-5 py-1.5 text-sm font-extrabold text-white;
     background: linear-gradient(180deg, #3cb44e, #1f7e32);
   }
 

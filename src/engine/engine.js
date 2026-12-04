@@ -723,8 +723,8 @@ function doSkill(s, side, a) {
   log(s, `${d.name} memakai skill ${sk.name}!`, side);
   runFx(s, { side, src: a.slot, T, element: d.element }, sk.fx);
   if (sk.discard && p.monsters[a.slot] === m) {
-    discardEnergy(m, sk.discard.el, sk.discard.n);
-    log(s, `${d.name} membuang ${sk.discard.n} energi.`, side);
+    const gone = discardEnergy(m, sk.discard.el, sk.discard.n);
+    if (gone) log(s, `${d.name} mengonsumsi ${gone} energi (sisa ${m.energy.length}).`, side);
   }
 }
 

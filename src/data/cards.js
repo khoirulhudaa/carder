@@ -1416,17 +1416,18 @@ monsters.filter((c) => !c.skill).forEach((c) => {
   c.skill = { name, cost: n, t: 'enemyMonster', fx: [dmg('T', dmgOld), ...(EXTRA[c.element]?.(c.rarity) ?? [])] };
 });
 
-// 3) biaya energi bertipe untuk SEMUA skill + (legendaris tertentu) buang energi seperti Crimson Storm
+const DRAIN_N = { E: 1, L: 2 }; // hanya kartu tingkat tinggi
+
 monsters.forEach((c) => {
   const sk = c.skill;
   const seed = seedOf(c.id);
   const n = Math.max(1, Math.min(4, sk.cost || 1));
-  const drain = c.rarity === 'L' && n >= 4 && c.element !== 'netral' && seed % 2 === 0;
-  if (drain) sk.discard = { el: c.element, n: 2 };
-  sk.energy = makeEnergy(c.element, n, seed, drain);
+  const drainN = Math.min(DRAIN_N[c.rarity] || 0, n);
+  const drain = drainN > 0 && seed % 2 === 0; // genap = konsumsi energi, ganjil = energi tetap
+  if (drain) sk.discard = { el: c.element === 'netral' ? 'any' : c.element, n: drainN };
+  else delete sk.discard;
+  sk.energy = makeEnergy(c.element, n, seed, drain && drainN >= 2);
 });
-
-// =====================================================================
 //  SKALA ANGKA — HP dasar maksimal 250, ditentukan oleh kelangkaan (level)
 //  dan kekuatan asli kartu. Angka serang/efek ikut diperkecil (1/16).
 //  Kartu di atas tetap ditulis dengan skala lama; konversinya di sini.

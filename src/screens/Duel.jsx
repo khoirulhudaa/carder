@@ -11,6 +11,7 @@ import DuelLog from '../components/duelLog.jsx';
 import CardBackFace from '../components/cardBackFace.jsx';
 import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
 import FlipOverlay from '../components/flipOverlay.jsx';
+import CardDetailModal from '../components/cardDetailModal.jsx';
 import HandFan from '../components/handFan.jsx';
 import { Floats, TILE_SIZE } from '../components/MonsterTile.jsx';
 import { CARDS } from '../data/cards.js';
@@ -139,7 +140,7 @@ function Strip({ g, side, onInspect }) {
   const p = g.players[side];
   const fieldCard = p.field ? CARDS[p.field.id] : null;
   return (
-    <div className={clsx('flex items-center justify-between gap-2 px-1 text-[10px] text-white lg:absolute lg:z-10 lg:w-56 lg:px-0 lg:text-xs', side === 'player' ? 'lg:left-3 lg:top-[6.25rem]' : 'lg:bottom-10 lg:right-3')}>
+    <div className={clsx('flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-[10px] text-white lg:absolute lg:z-10 lg:w-56 lg:px-0 lg:text-xs', side === 'player' ? 'lg:left-3 lg:top-[6.25rem]' : 'lg:bottom-10 lg:right-3')}>
       <button
         className={clsx('chip !px-3 !py-0.5', !fieldCard && 'opacity-40')}
         onClick={() => fieldCard && onInspect({ cardId: fieldCard.id })}
@@ -147,23 +148,48 @@ function Strip({ g, side, onInspect }) {
       >
         {fieldCard ? fieldCard.name : 'Field —'}
       </button>
-      <div className="flex items-center gap-1">
-        <span className="font-bold text-white/80">Traps</span>
-        {p.traps.map((t, i) => (
+    </div>
+  );
+}
+
+// Trap kecil, berjajar horizontal di samping spot Active: pemain di kiri, lawan di kanan.
+function TrapColumn({ g, side, onDetail }) {
+  const p = g.players[side];
+  const u = 'var(--u, 12px)';
+  return (
+    <div
+      className="absolute top-1/2 z-[4] flex -translate-y-1/2 flex-row"
+      style={{
+        gap: `calc(${u} * 0.8)`,
+        ...(side === 'player'
+          ? { right: `calc(50% + ${u} * 6.2)` }
+          : { left: `calc(50% + ${u} * 6.2)` }),
+      }}
+    >
+      {p.traps.map((t, i) => {
+        const box = { width: `calc(${u} * 3)`, height: `calc(${u} * 4.8)` };
+        if (!t) {
+          return <div key={i} style={box} className="shrink-0 rounded-[3px] border border-dashed border-white/70 bg-white/30" title="Empty trap slot" />;
+        }
+        if (side === 'enemy') {
+          return (
+            <div key={i} style={box} className="relative shrink-0 overflow-hidden rounded-[3px] shadow-[0_2px_4px_rgba(0,0,0,.5)]" title="Face-down trap">
+              <CardFit back />
+            </div>
+          );
+        }
+        return (
           <button
             key={i}
-            disabled={!t || side === 'enemy'}
-            onClick={() => t && side === 'player' && onInspect({ cardId: t.id })}
-            className={clsx(
-              'flex h-6 w-5 items-center justify-center rounded border text-[11px] lg:h-7 lg:w-6',
-              t ? 'border-yellow-300 bg-yellow-300/25' : 'border-white/30 bg-black/30 opacity-60',
-            )}
-            title={t ? (side === 'player' ? CARDS[t.id].name : 'Face-down trap') : 'Empty'}
+            style={box}
+            onClick={() => onDetail(t.id)}
+            className="relative shrink-0 overflow-hidden rounded-[3px] shadow-[0_2px_4px_rgba(0,0,0,.5)] outline outline-1 outline-yellow-300 transition hover:-translate-y-0.5 hover:brightness-110"
+            title={`${CARDS[t.id].name} (click for details)`}
           >
-            {t ? (side === 'player' ? CARDS[t.id].icon : '?') : ''}
+            <CardFit id={t.id} hideStats />
           </button>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 }
@@ -229,7 +255,17 @@ function Slot({ g, side, slot, sel, mode, floats, flash, attacking, onClick, onH
           onHover={(v) => onHover(v ? { ...v, slot } : null)}
         />
       ) : (
-        <div className="absolute inset-0 rounded-[0.7em] border-2 border-dashed border-white bg-white/45 shadow-[inset_0_0_12px_rgba(255,255,255,.6),0_2px_6px_rgba(0,0,0,.25)]" />
+        <div className="absolute inset-y-0 left-1/2 aspect-[10/16] -translate-x-1/2 rounded-[0.5em] border-2 border-dashed border-white bg-white/45 shadow-[inset_0_0_12px_rgba(255,255,255,.6),0_2px_6px_rgba(0,0,0,.25)]" />
+      )}
+
+      {dropState && (
+        <div
+          className={clsx(
+            'pointer-events-none absolute inset-y-0 left-1/2 z-20 aspect-[10/16] -translate-x-1/2 rounded-[0.5em] ring-4 transition',
+            dropState === 'ok' && 'ring-yellow-300/80',
+            dropState === 'over' && 'scale-105 bg-green-300/25 ring-green-300',
+          )}
+        />
       )}
       <Floats items={floats.filter((f) => f.key === key)} />
     </div>
@@ -343,7 +379,7 @@ function EnemyHand({ count, width }) {
               transform: `translateY(${-Math.min(Math.abs(i - mid), 4) * 1.2}%) rotate(${Math.max(-6, Math.min(6, (mid - i) * 1.5))}deg)`,
             }}
           >
-            <CardBackFace gold={CARDS[id]?.skin === 'gold'} />
+          <CardBackFace />
           </div>
         </div>
       ))}
@@ -376,7 +412,7 @@ function CardFit({ id, back, hideStats, className, children }) {
     <div ref={boxRef} className="pointer-events-none absolute inset-0 flex items-center justify-center">
       <div className={clsx('relative shrink-0 rounded-[0.5em]', className)} style={{ width: fit.w, height: fit.h }}>
         <div ref={innerRef} className="absolute left-0 top-0 w-max origin-top-left [&>*]:![transform:none] [&>*]:![translate:none]" style={{ transform: `scale(${fit.scale})` }}>
-          {back ? <CardBackFace gold={CARDS[id]?.skin === 'gold'} /> : <Card id={id} dim={false} size="hand" hideStats={hideStats} />}
+        {back ? <CardBackFace id={id} /> : <Card id={id} dim={false} size="hand" hideStats={hideStats} />}
         </div>
         {children}
       </div>
@@ -523,6 +559,7 @@ export default function Duel({ config, onExit, onRematch }) {
       enemyAvatar: config.enemy.avatar,
     }),
   );
+  const [trapDetail, setTrapDetail] = useState(null);
   const gRef = useRef(g);
   const [detail, setDetail] = useState(() => startEntries(g));
   const detailId = useRef(0);
@@ -1080,7 +1117,12 @@ export default function Duel({ config, onExit, onRematch }) {
         <Pile kind="deck" side={side} count={p.deck.length} flash={flash[`${side}:deck`]} disabled />
       </div>
     );
-    const active = <div className="flex justify-center">{slotEl(ACTIVE)}</div>;
+    const active = (
+      <div className="relative flex justify-center">
+        {slotEl(ACTIVE)}
+        <TrapColumn g={g} side={side} onDetail={setTrapDetail} />
+      </div>
+    );
     // bench slightly fanned (opponent mirrored); spacing stays fixed
     const bench = (
       <div className="flex justify-center gap-1.5 sm:gap-2">
@@ -1430,6 +1472,7 @@ export default function Duel({ config, onExit, onRematch }) {
       <CutIns items={cutIns} />
 
       <FlipOverlay item={flip} />
+      <CardDetailModal id={trapDetail} onClose={() => setTrapDetail(null)} />
 
       {/* banner */}
       <AnimatePresence>

@@ -93,20 +93,23 @@ export function drawEnergy(p, rand) {
   return p.energyBag.pop();
 }
 
-// Buang n energi bertipe `el` (atau 'any' = apa saja) dari sebuah monster.
+// Buang n energi: utamakan tipe `el`, kalau kurang ambil energi lain. Kartu tidak ikut terbuang.
 export function discardEnergy(m, el, n) {
-  if (!m.energy) return;
-  for (let i = 0; i < n; i++) {
-    const idx = el === ANY ? m.energy.length - 1 : m.energy.lastIndexOf(el);
-    if (idx < 0) return;
+  if (!m.energy) return 0;
+  let removed = 0;
+  for (let i = 0; i < n && m.energy.length; i++) {
+    let idx = el === ANY ? -1 : m.energy.lastIndexOf(el);
+    if (idx < 0) idx = m.energy.length - 1;
     m.energy.splice(idx, 1);
+    removed += 1;
   }
+  return removed;
 }
 
-// Biaya retreat = n × 'any' (★). Bisa ditimpa per kartu lewat field `retreat` di cards.js.
-const RETREAT_BY_RARITY = { C: 1, R: 1, E: 2, L: 3 };
+export const MAX_RETREAT = 2;
+const RETREAT_BY_RARITY = { C: 1, R: 1, E: 2, L: 2 }; // L tadinya 3 -> jadi 2
 export function retreatCost(d) {
   if (!d || d.type !== 'monster') return [];
-  const n = Number.isInteger(d.retreat) ? d.retreat : (RETREAT_BY_RARITY[d.rarity] ?? 1);
-  return Array(n).fill(ANY);
+  const raw = Number.isInteger(d.retreat) ? d.retreat : (RETREAT_BY_RARITY[d.rarity] ?? 1);
+  return Array(Math.min(raw, MAX_RETREAT)).fill(ANY);
 }

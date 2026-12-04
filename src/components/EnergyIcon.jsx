@@ -17,7 +17,7 @@ const COLORS = {
 };
 
 const SZ = {
-  em: 'h-[0.82em] w-[0.82em] text-[1.5em]',
+  em: 'h-[0.7em] w-[0.7em] text-[1.5em]',
   pill: 'h-[0.55em] w-[0.55em]',
   sm: 'h-5 w-5 text-[2em]',
   md: 'h-6 w-6 text-sm',

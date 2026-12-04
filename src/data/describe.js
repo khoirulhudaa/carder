@@ -1,5 +1,6 @@
 import { CARDS } from './cards.js';
 import { KEYWORDS } from './effects.js';
+import { ELEMENTS } from './elements.js';
 
 const TO = {
   T: 'target',
@@ -68,13 +69,16 @@ const TRIGGER = {
 // Mengembalikan baris deskripsi [{k, text}] untuk ditampilkan di kartu
 export function describeCard(c) {
   const out = [];
-  if (c.type === 'monster') {
-    if (c.kw.length) out.push({ k: 'Pasif', text: c.kw.map((k) => `${KEYWORDS[k].icon} ${KEYWORDS[k].name}`).join(' · ') });
-    if (c.onSummon) out.push({ k: 'Saat Dipanggil', text: describeFx(c.onSummon) });
-    if (c.onStart) out.push({ k: 'Awal giliran', text: describeFx(c.onStart) });
-    if (c.onAttack) out.push({ k: 'Saat menyerang', text: describeFx(c.onAttack) });
-    if (c.onDeath) out.push({ k: 'Saat Mati', text: describeFx(c.onDeath) });
-    if (c.skill) out.push({ k: `Skill · ${c.skill.name} (${c.skill.cost}⚡)`, text: describeFx(c.skill.fx), skill: true });
+    if (c.skill) {
+    const cost = c.skill.energy?.length ?? c.skill.cost;
+    out.push({ k: `Skill · ${c.skill.name} (${cost}⚡)`, text: describeFx(c.skill.fx), skill: true });
+    const dr = c.skill.discard;
+    if (dr) {
+      const el = dr.el === 'any' ? 'apa saja' : (ELEMENTS[dr.el]?.name ?? dr.el);
+      out.push({ k: 'Konsekuensi', text: `Setelah dipakai, buang ${dr.n} energi (${el}) dari kartu ini`, skill: true });
+    } else if (c.rarity === 'E' || c.rarity === 'L') {
+      out.push({ k: 'Konsekuensi', text: 'Energi kartu ini tidak berkurang', skill: true });
+    }
   } else if (c.type === 'spell') {
     out.push({ k: 'Efek', text: describeFx(c.fx) });
   } else if (c.type === 'relic') {
