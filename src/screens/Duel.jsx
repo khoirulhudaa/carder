@@ -159,7 +159,7 @@ function TrapColumn({ g, side, onDetail }) {
       {p.traps.map((t, i) => {
         const box = { width: `calc(${u} * 3)`, height: `calc(${u} * 4.8)` };
         if (!t) {
-          return <div key={i} style={box} className="shrink-0 rounded-[3px] border border-dashed border-white/70 bg-white/30" title="Empty trap slot" />;
+          return <div key={i} style={box} className="empty-slot shrink-0 rounded-[3px] border border-dashed border-white/70 bg-white/30" title="Empty trap slot" />;
         }
         if (side === 'enemy') {
           return (
@@ -433,6 +433,7 @@ function BoardCard({ inst, side, selected, targetable, flash, attack, onClick, o
     <motion.div
       role="button"
       tabIndex={0}
+      data-board-card
       aria-label={CARDS[inst.id].name}
       className="relative h-full w-full cursor-pointer"
       animate={{ y: attack ? [0, side === 'player' ? -28 : 28, 0] : 0 }}
@@ -506,7 +507,7 @@ function Pile({ kind, side, count, topId, flash, onClick, disabled }) {
         flash && `fx-${flash}`,
         hasCard && 'hover:brightness-110',
         back && empty && 'border-2 border-slate-300 bg-white',
-        !back && !topId && 'border-2 border-dashed border-white bg-white/45 shadow-[inset_0_0_12px_rgba(255,255,255,.6),0_2px_6px_rgba(0,0,0,.25)]',
+        !back && !topId && 'empty-slot border-2 border-dashed border-white bg-white/45 shadow-[inset_0_0_12px_rgba(255,255,255,.6),0_2px_6px_rgba(0,0,0,.25)]',
       )}
       style={{ aspectRatio: '10 / 16' }}
       >
@@ -537,6 +538,21 @@ function useIsMobile() {
     return () => mq.removeEventListener('change', on);
   }, []);
   return m;
+}
+
+const HEX_COLS = 40;
+const HEX_ROWS = 24;
+const HEX_CELLS = Array.from({ length: HEX_ROWS }, (_, r) => (
+  <div key={r} className={clsx('hex-row', r % 2 && 'odd')}>
+    {Array.from({ length: HEX_COLS }, (_, c) => {
+      const d = Math.hypot(c - HEX_COLS / 2, (r - HEX_ROWS / 2) * 1.6) * 35; // makin jauh dari tengah, makin telat
+      return <i key={c} className="hex" style={{ '--d': `${Math.round(d)}ms` }} />;
+    })}
+  </div>
+));
+
+function HexField() {
+  return <div className="hex-field" aria-hidden>{HEX_CELLS}</div>;
 }
 
 export default function Duel({ config, onExit, onRematch }) {
@@ -734,8 +750,9 @@ export default function Duel({ config, onExit, onRematch }) {
   useEffect(() => {
     if (!sel || promoting) return undefined;   // promote wajib pilih, jangan bisa ditutup
     const onDown = (e) => {
-      if (e.target.closest('[data-action-popup]')) return; // klik di dalam popup
-      if (e.target.closest('[data-card-uid]')) return;     // klik kartu: biar handler kartu yang urus
+      if (e.target.closest('[data-action-popup]')) return;
+      if (e.target.closest('[data-card-uid]')) return;
+      if (e.target.closest('[data-board-card]')) return; // biar onTile yang urus
       setSel(null);
       setMode(null);
     };
@@ -901,10 +918,21 @@ export default function Duel({ config, onExit, onRematch }) {
       const chk = canPlayCard(g, 'player', selInfo.card.uid);
       if (!chk.ok) return <p className="text-xs font-bold text-yellow-300">{chk.reason}</p>;
       if (d.type === 'monster') {
+        const activeFree = !me.monsters[ACTIVE];
+        const benchSlot = BENCH.find((s) => !me.monsters[s]);
+        const place = (slot) => act({ type: 'PLAY', side: 'player', uid: selInfo.card.uid, slot });
         return (
           <div className="grid grid-cols-2 gap-2">
-            <Btn primary onClick={() => act({ type: 'PLAY', side: 'player', uid: selInfo.card.uid, pos: 'atk' })}>Attack</Btn>
-            <Btn onClick={() => act({ type: 'PLAY', side: 'player', uid: selInfo.card.uid, pos: 'def' })}>Defend</Btn>
+            <Btn primary disabled={!activeFree} onClick={() => place(ACTIVE)}>
+              Active
+            </Btn>
+            <Btn
+              primary={!activeFree}
+              disabled={chk.opening || benchSlot === undefined}
+              onClick={() => place(benchSlot)}
+            >
+              Bench
+            </Btn>
           </div>
         );
       }
@@ -1203,7 +1231,7 @@ export default function Duel({ config, onExit, onRematch }) {
         style={{ '--u': isMobile ? BOARD_UNIT_MOBILE : boardUnit(showSide) }}
       >
         {/* latar miring: hanya dekorasi, tidak membungkus isi */}
-      <div className="duel-stage" aria-hidden />
+        <div className="duel-stage" aria-hidden><HexField /></div>
         {/* ===== opponent zone (red) ===== */}
         <div className="duel-zone is-foe flex-1 lg:min-h-0 !items-stretch !justify-end gap-1 px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4">
           <PlayerBar g={g} side="enemy" floats={floats.filter((f) => f.key === 'enemy:lp')} flash={flash['enemy:lp']} active={g.active === 'enemy' && !g.winner} />
@@ -1322,6 +1350,7 @@ export default function Duel({ config, onExit, onRematch }) {
       <AnimatePresence>
         {selInfo && !mode && (
           <motion.div
+           data-action-popup
             initial={{ y: 200, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 200, opacity: 0 }}
@@ -1348,6 +1377,7 @@ export default function Duel({ config, onExit, onRematch }) {
         )}
         {mode && (
           <motion.div
+            data-action-popup
             initial={{ y: 80, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 80, opacity: 0 }}

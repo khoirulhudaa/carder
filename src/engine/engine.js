@@ -820,8 +820,7 @@ export function legalActions(s, side) {
     const chk = canPlayCard(s, side, c.uid);
     if (!chk.ok) continue;
     if (d.type === 'monster') {
-      acts.push({ type: 'PLAY', side, uid: c.uid, pos: 'atk' });
-      acts.push({ type: 'PLAY', side, uid: c.uid, pos: 'def' });
+      acts.push({ type: 'PLAY', side, uid: c.uid });
     } else if (chk.need) {
       const pool = chk.need === 'allyMonster' ? p : e;
       pool.monsters.forEach((m, i) => m && acts.push({ type: 'PLAY', side, uid: c.uid, target: i }));

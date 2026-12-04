@@ -6,6 +6,7 @@ import { skillDamage, skillDesc } from '../data/skillText.js';
 import { ABILITIES } from '../engine/abilities.js';
 import { RARITY, TYPE_NAMES } from '../engine/constants.js';
 import { retreatCost, skillCost } from '../engine/energy.js';
+import { Plus, RotateCw } from 'lucide-react';
 import './card-element.css';
 import './card-foil.css';
 import './card-gold.css';
@@ -126,6 +127,43 @@ function mainInfo(c) {
   if (c.type === 'field') return { label: 'Aura', value: ELEMENTS[c.aura?.el]?.name || 'All' };
   const target = c.target || (c.effect && (c.effect.op === 'cleanse' ? 'allyMonster' : 'enemyMonster'));
   return { label: 'Target', value: target === 'allyMonster' ? 'Ally' : target === 'enemyMonster' ? 'Enemy' : 'Auto' };
+}
+
+const HEAL_TARGET = { me: 'LP kamu', src: 'monster ini', allAlly: 'semua monstermu', T: 'target' };
+
+const sumHeal = (list) => (list || []).filter((e) => e.op === 'heal');
+
+function HealBadge({ card }) {
+  // saat dipanggil / saat sihir dimainkan
+  const instant = sumHeal(card.type === 'monster' ? card.onSummon : card.type === 'spell' ? card.fx : null);
+  // tiap awal giliran
+  const perTurn = sumHeal(card.onStart);
+
+  const items = [
+    instant.length && { list: instant, repeat: false },
+    perTurn.length && { list: perTurn, repeat: true },
+  ].filter(Boolean);
+
+  if (!items.length) return null;
+
+  return (
+    <div className="pointer-events-none absolute bottom-[0.15em] right-[0.15em] z-10 flex flex-col items-end gap-[0.1em]">
+      {items.map(({ list, repeat }) => (
+        <div
+          key={repeat ? 'turn' : 'instant'}
+          className="flex items-center rounded-full p-[2px] border border-emerald-200/70 bg-emerald-950/80 shadow-[0_0.05em_0.2em_rgba(0,0,0,.6)]"
+        >
+          <span className="grid h-[0.65em] w-[0.65em] place-items-center rounded-full bg-gradient-to-b from-emerald-300 to-emerald-600 text-white">
+            <Plus className="h-[75%] w-[75%]" strokeWidth={4} />
+          </span>
+          <span className="px-[0.3em] text-[0.38em] font-black leading-none tabular-nums text-emerald-100">
+            {list.map((e) => e.n).join('/')}
+          </span>
+          {repeat && <RotateCw className="mr-[0.1em] h-[0.32em] w-[0.32em] text-emerald-300" strokeWidth={3.5} />}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function Card({ id, size = 'md', selected, dim, glow, onClick, count, className, onMouseMove, hideStats, ...rest }) {
@@ -377,6 +415,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                 ) : (
                   <div className="h-full w-full" style={{ background: `linear-gradient(135deg, ${el.from}, ${el.to})` }} />
                 )}
+                <HealBadge card={c} />
               </div>
 
               <div className="mx-[0.55em] mt-[0.35em] flex items-center justify-between px-1 pt-3 text-[0.4em] leading-none text-[#98a0b3] gold-elrow">
@@ -507,6 +546,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                       )}
                     </div>
                   )}
+                  <HealBadge card={c} />
                 </div>
               </div>
 

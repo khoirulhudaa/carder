@@ -226,7 +226,10 @@ body {
    Cincin digambar sekali di stage, pusatnya tepat di garis tengah.
    ===================================================================== */
 .duel-root {
-  background: linear-gradient(180deg, #a9c8f5 0%, #8fb2ee 45%, #6f98e8 60%, #3f7be0 100%);
+  background:
+    radial-gradient(900px 500px at 50% 0%, rgba(160, 205, 245, .30), transparent 70%),
+    radial-gradient(900px 500px at 50% 100%, rgba(70, 120, 190, .30), transparent 70%),
+    #27456e;
 }
 
 .duel-main {
@@ -248,39 +251,58 @@ body {
   pointer-events: none;
   transform: rotateX(12deg);
   transform-origin: 50% 100%;
-  background: linear-gradient(180deg,
-    #f4c4bc 0%,     /* lawan: koral pucat */
-    #f8d6cf 28%,
-    #e6d4ec 45%,    /* transisi lembut ke biru */
-    #b7c9f2 54%,
-    #8fb2ee 62%,    /* mulai biru kamu (sama seperti aslinya) */
-    #6f98e8 78%,
-    #3f7be0 100%);
+  background:
+    /* pola hexagon (honeycomb) */
+    /* url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'%3E%3Cg fill-rule='evenodd'%3E%3Cpath d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9zM0 15l12.98-7.5V0h-2v6.35L0 12.69v2.3zm0 18.5L12.98 41v8h-2v-6.85L0 35.81v-2.3zM15 0v7.5L27.99 15H28v-2.31h-.01L17 6.35V0h-2zm0 49v-8l12.99-7.5H28v2.31h-.01L17 42.15V49h-2z' fill='%23ffffff' fill-opacity='0.08'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 56px 98px, */
+    /* warna wilayah: atas = lawan (mauve), bawah = kamu (biru baja) */
+    linear-gradient(180deg,
+    #8fb8e0 0%,
+    #86b0dc 30%,
+    #7ba5d6 47%,
+    #5f8fc9 53%,
+    #4a7ebf 72%,
+    #3d6cab 100%);
 }
 
+/* hexagon sungguhan, bergelombang sekali saat render */
+.hex-field {
+  position: absolute; inset: 0; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center;
+}
+.hex-row { display: flex; flex: none; height: 48px; }
+.hex-row.odd { margin-left: 56px; } /* geser setengah hex (28px) ke kanan secara visual dengan centering */
+.hex {
+  flex: none; width: 56px; height: 64px;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: rgba(255,255,255,.09);
+  transform: scale(.92);
+  animation: hexWave 1.3s cubic-bezier(.4,0,.2,1) var(--d, 0ms) both;
+}
+@keyframes hexWave {
+  0%   { transform: translateY(0) scale(.92); }
+  35%  { transform: translateY(-16px) scale(.92); background: rgba(255,255,255,.22); }
+  70%  { transform: translateY(7px) scale(.92); }
+  100% { transform: translateY(0) scale(.92); }
+}
+@media (prefers-reduced-motion: reduce) { .hex { animation: none; } }
+
+/* slot trap & discard kosong: putih solid */
+.duel-root .duel-zone .border-dashed.empty-slot {
+  background: #fff !important;
+  border: 2px solid #fff !important;
+}
 
 /* kedua zona sama tinggi, jadi garis pertemuan = tepat 50% stage */
 .duel-stage > .duel-zone { flex: 1 1 0; min-height: 0; }
 
-/* cincin konsentris, pusat = garis pertemuan */
+/* garis tengah bercahaya */
 .duel-stage::before {
-  content: ''; position: absolute; z-index: 0; pointer-events: none;
-  left: 50%; top: 50%;
-  width: max(150%, 150vh); aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: repeating-radial-gradient(circle, transparent 0 52px, rgba(255,255,255,.35) 52px 55px);
-  -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%);
-  mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.4) 50%, transparent);
+  box-shadow: 0 0 16px 2px rgba(170, 200, 255, .25);
 }
-/* lingkaran inti */
 .duel-stage::after {
-  content: ''; position: absolute; z-index: 0; pointer-events: none;
-  left: 50%; top: 50%; width: 38%; aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  border: 3px solid rgba(255,255,255,.45);
-  box-shadow: 0 0 0 10px rgba(255,255,255,.08);
+  border: 2px solid rgba(255,255,255,.12);
+  box-shadow: inset 0 0 40px rgba(170,200,255,.06);
 }
 
 /* zona: transparan total, di atas dekorasi */
@@ -305,11 +327,12 @@ body {
   text-shadow: 0 1px 3px rgba(0,0,0,.7), 0 0 6px rgba(0,0,0,.35);
 }
 
-/* slot kosong */
 .duel-root .duel-zone .border-dashed {
-  border-color: #fff;
-  background: rgba(255,255,255,.45);
+  border-color: rgba(255,255,255,.4);
+  background: rgba(255,255,255,.07);
+  box-shadow: inset 0 0 14px rgba(255,255,255,.05);
 }
+
 .duel-root .duel-zone .chip { color: #fff; }
 
 .duel-lane {

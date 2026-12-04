@@ -22,7 +22,7 @@ export const RARITY = {
 };
 
 export const TYPE_NAMES = {
-  monster: 'Monster',
+  monster: 'Hero',
   spell: 'Spell',
   relic: 'Relic',
   trap: 'Trap',
