@@ -95,9 +95,25 @@ const Stat = ({ label, value }) => (
 
 // pill info untuk kartu non-monster (gaya sama dengan Weak / Retreat)
 const InfoPill = ({ label, value }) => (
-  <div className="info-pill">
-    <span className="pill-label">{label} <span size={11} className="ml-1.5 relative top-[-0.5px]">/</span></span>
+  <div className="info-pill pill-badge">
     <span className="pill-val truncate">{value}</span>
+  </div>
+);
+
+const RetreatBar = ({ cost }) => (
+  <div className="info-pill pill-badge">
+    <span className="pill-label">Retreat</span>
+    {cost.length
+      ? <EnergyCost cost={cost} size="pill" className="!ml-0" />
+      : <span className="pill-val">Free</span>}
+  </div>
+);
+
+const WeakBar = ({ el, mult }) => (
+  <div className="info-pill pill-badge" title={`Lemah terhadap ${el}`}>
+    <span className="pill-label">Weak</span>
+    <EnergyIcon type={el} size="pill" />
+    <span className="pill-val">×{mult}</span>
   </div>
 );
 
@@ -112,23 +128,6 @@ function mainInfo(c) {
   return { label: 'Target', value: target === 'allyMonster' ? 'Ally' : target === 'enemyMonster' ? 'Enemy' : 'Auto' };
 }
 
-const RetreatBar = ({ cost }) => (
-  <div className="info-pill">
-    <span className="pill-label">Retreat</span>
-    {cost.length
-      ? <EnergyCost cost={cost} size="pill" className="!ml-0" />
-      : <span className="pill-val">Free</span>}
-  </div>
-);
-
-const WeakBar = ({ el, mult }) => (
-  <div className="info-pill" title={`Lemah terhadap ${el}`}>
-    <span className="pill-label">Weak</span>
-    <EnergyIcon type={el} size="pill" />
-    <span className="pill-val">×{mult}</span>
-  </div>
-);
-
 export default function Card({ id, size = 'md', selected, dim, glow, onClick, count, className, onMouseMove, hideStats, ...rest }) {
   const c = CARDS[id];
   if (!c) return null;
@@ -138,6 +137,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   const mon = c.type === 'monster';
   const foil = c.foil || null;
   const trainer = c.skin === 'trainer';
+  const trainerTag = trainer || c.tag === 'TRAINER'; // kartu Trainer: badge level diganti badge Trainer
   const gold = c.skin === 'gold';
   const plain = !foil && !trainer && !gold; // kartu biasa -> border silver holo
   const fullArt = !!c.fullArt && !gold && !trainer;
@@ -175,6 +175,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
     [/dipanggil/i, 'Ability'],
     [/mati/i, 'Deathrattle'],
     [/aura/i, 'Aura'],
+    [/^enemy\s/i, null],  
     [/pasif/i, 'Passive'],
     [/serang/i, 'On Attack'],
     [/jebakan|pemicu/i, 'Trigger'],
@@ -185,7 +186,8 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   const labelEN = (k) => {
     const t = (k || '').trim();
     if (!t) return fallbackLabel;
-    return LABEL_MAP.find(([re]) => re.test(t))?.[1] ?? t;
+    const hit = LABEL_MAP.find(([re]) => re.test(t));
+    return hit ? (hit[1] ?? t) : t;
   };
 
   // kartu non-monster & non-trainer (spell, trap, relic, field, netral): efek tampil sebagai badge
@@ -438,12 +440,16 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
               <div className="flex h-[1.5em] shrink-0 items-center gap-[0.35em] px-[0.25em] pt-[0em]">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-[0.25em]">
-                    <span className="rarity-badge shrink-0 relative top-[0.5px] skew-x-[-7deg]">
-                      {trainer ? 'Trainer' : r.name}
-                    </span>
+                    {trainerTag ? (
+                      <span className="hdr-badge tag-wrap shrink-0">
+                        <span className="tag-chip" style={tagStyle}>TRAINER</span>
+                      </span>
+                    ) : (
+                      <span className="hdr-badge rarity-badge shrink-0">{r.name}</span>
+                    )}
                     <span className="truncate text-[0.5em] font-bold tracking-[-0.01em] text-white">{c.name}</span>
-                    {c.tag && !trainer && (
-                      <span className="shrink-0 rounded-[0.25em] border border-white/25 px-[0.3em] py-[0.08em] text-[0.34em] font-bold leading-none">
+                    {c.tag && !trainerTag && (
+                      <span className="hdr-badge tag-wrap shrink-0">
                         <span className="tag-chip" style={tagStyle}>{c.tag}</span>
                       </span>
                     )}
@@ -458,13 +464,13 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                     </span>
                   )}
                   {!mon && TYPE_BADGE[c.type] && (
-                    <span
-                      className="skew-x-[-10deg] rounded-[0.35em] border border-white/60 px-[0.5em] py-[0.2em] text-[0.4em] font-extrabold uppercase leading-none text-white"
-                      style={{ background: TYPE_BADGE[c.type].bg }}
-                    >
-                      {TYPE_BADGE[c.type].label}
-                    </span>
-                  )}
+                      <span
+                        className="hdr-badge type-badge skew-x-[-10deg] rounded-[0.35em] border border-white/60 px-[0.5em] py-[0.2em] text-[0.4em] font-extrabold uppercase leading-none text-white"
+                        style={{ background: TYPE_BADGE[c.type].bg }}
+                      >
+                        {TYPE_BADGE[c.type].label}
+                      </span>
+                    )}
                   <span
                     className="flex h-[1.3em] w-[1.3em] items-center justify-center rounded-full bg-white/80 text-[0.7em] leading-none"
                     title={elName}

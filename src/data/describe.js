@@ -61,9 +61,9 @@ function one(e) {
 export const describeFx = (list) => (list || []).map(one).filter(Boolean).join('. ') + '.';
 
 const TRIGGER = {
-  attack: 'Saat lawan menyerang',
-  summon: 'Saat lawan memanggil monster',
-  spell: 'Saat lawan memainkan sihir',
+  attack: 'Enemy Attack',
+  summon: 'Enemy Summon',
+  spell: 'Enemy Spell',
 };
 
 // Mengembalikan baris deskripsi [{k, text}] untuk ditampilkan di kartu

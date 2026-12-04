@@ -101,3 +101,66 @@
 /* garis pemisah */
 .trainer-face .border-white\/10,
 .neutral-face .border-white\/10 { border-color: rgba(0,0,0,.2) !important; }
+
+/* badge TRAINER: latar gelap supaya teks pelangi terbaca */
+.trainer-face .tag-wrap,
+.neutral-face .tag-wrap {
+  background: #0b1226 !important;
+  border-color: rgba(255,255,255,.35) !important;
+}
+
+/* badge jenis kartu non-monster (Spell, Trap, Relic, Field): teks putih */
+.trainer-face span.type-badge.type-badge,
+.neutral-face span.type-badge.type-badge {
+  color: #fff !important;
+  text-shadow: 0 .06em .1em rgba(0,0,0,.55) !important;
+}
+
+/* badge header kartu: level, tag, jenis kartu — semua sama ukuran */
+.card3d .hdr-badge {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 1.8em !important;
+  padding: 0 .6em !important;
+  font-size: .4em !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  border-radius: .35em !important;
+  border-width: 1px !important;
+  transform: skewX(-8deg) !important;
+  position: relative;
+  top: 0 !important;
+  margin: 0 !important;
+}
+
+/* teks di dalam tag (pelangi) ikut ukuran badge */
+.card3d .hdr-badge .tag-chip {
+  font-size: 1em !important;
+  line-height: 1 !important;
+  padding: 0 !important;
+}
+
+/* pill bawah kartu: bentuk sama dengan badge level (miring, sudut sama) */
+.card3d .pill-badge {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: .3em;
+  height: 100% !important;
+  min-width: 0;
+  padding: 0 .6em !important;
+  border-radius: .35em !important;
+  border-width: 1px !important;
+  transform: skewX(-8deg) !important;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* isi pill ditegakkan lagi supaya teks dan ikon tidak ikut miring */
+.card3d .pill-badge > * {
+  transform: skewX(8deg);
+}

@@ -15,18 +15,18 @@ export const ALL_SLOTS = [0, 1, 2, 3];
 export const COPY_LIMIT = { C: 3, R: 3, E: 2, L: 1 };
 
 export const RARITY = {
-  C: { id: 'C', name: 'Biasa', color: '#94a3b8', weight: 70 },
-  R: { id: 'R', name: 'Langka', color: '#38bdf8', weight: 22 },
-  E: { id: 'E', name: 'Epik', color: '#c084fc', weight: 7 },
-  L: { id: 'L', name: 'Legenda', color: '#fbbf24', weight: 1 },
+  C: { id: 'C', name: 'Basic', color: '#94a3b8', weight: 70 },
+  R: { id: 'R', name: 'Rare', color: '#38bdf8', weight: 22 },
+  E: { id: 'E', name: 'Epic', color: '#c084fc', weight: 7 },
+  L: { id: 'L', name: 'Legendary', color: '#fbbf24', weight: 1 },
 };
 
 export const TYPE_NAMES = {
   monster: 'Monster',
-  spell: 'Sihir',
-  relic: 'Relik',
-  trap: 'Jebakan',
-  field: 'Medan',
+  spell: 'Spell',
+  relic: 'Relic',
+  trap: 'Trap',
+  field: 'Field',
 };
 
 export const PACK_PRICE = 120;
