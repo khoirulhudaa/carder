@@ -3,7 +3,7 @@ import { CARDS } from '../data/cards.js';
 import { describeCard } from '../data/describe.js';
 import { ELEMENTS, elementMultiplier } from '../data/elements.js';
 import { skillDamage, skillDesc } from '../data/skillText.js';
-import { ABILITIES } from '../engine/abilities.js';
+import { ABILITIES, FLIP_MULT } from '../engine/abilities.js';
 import { RARITY, TYPE_NAMES } from '../engine/constants.js';
 import { retreatCost, skillCost } from '../engine/energy.js';
 import { Plus, RotateCw } from 'lucide-react';
@@ -166,6 +166,38 @@ function HealBadge({ card }) {
   );
 }
 
+const FLIP_CHIPS = [
+  { key: 'green', bg: 'bg-emerald-500' },
+  { key: 'yellow', bg: 'bg-amber-400 !text-slate-900' },
+  { key: 'red', bg: 'bg-red-500' },
+];
+
+export function AbilityBadge({ ability }) {
+  const def = ABILITIES[ability];
+  if (!def) return null;
+  return (
+    <div className="flex shrink-0 items-center gap-[0.35em] pl-1">
+      <b
+        className="ability-badge w-max"
+        style={{ background: 'linear-gradient(180deg,#a78bfa,#6d28d9)', borderColor: '#ddd6fe' }}
+      >
+        {def.name}
+      </b>
+      {ability === 'flip' && FLIP_CHIPS.map(({ key, bg }) => (
+        <span
+          key={key}
+          className={clsx('rounded-[0.35em] border border-white/70 px-[0.4em] py-[0.15em] font-black leading-none text-white', bg)}
+        >
+          <span className="relative top-[0.1px] mr-[1px]">
+            ×
+          </span>
+          {FLIP_MULT[key]}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export default function Card({ id, size = 'md', selected, dim, glow, onClick, count, className, onMouseMove, hideStats, ...rest }) {
   const c = CARDS[id];
   if (!c) return null;
@@ -274,6 +306,9 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
       {summonLines.map((l, i) => <p key={i} className="ml-[0.1em]">{l.text}</p>)}
     </div>
   );
+
+  // ability pasif (Fate Flip, Wide Sweep, dll)
+  const passiveBlock = abilityDef && !abilityIsSkill && <AbilityBadge ability={c.ability} />;
 
   // satu deskripsi: efek skill + Energy Shift digabung
   const skillText = hasSkill
@@ -432,6 +467,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
 
               <div className={clsx('mx-[0.55em] flex min-h-0 flex-1 flex-col overflow-hidden px-1.5', hasSkill ? 'mt-[0.5em] gap-[0.2em] text-[0.44em] leading-[1.2]' : 'mt-[0.8em] gap-[0.25em] text-[0.47em] leading-[1.25]')}>
                 {abilityBlock}
+                {passiveBlock}
 
                 {skillBlocks.map(renderSkill)}
 
@@ -553,6 +589,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
             <div className="mx-[0.25em] mt-[1em] flex min-h-0 flex-1 flex-col gap-[0.8em] overflow-hidden text-[0.4em] leading-[1.25]">
             {/* efek "dipanggil" selalu paling atas */}
             {abilityBlock}
+            {passiveBlock}
 
             {skillBlocks.map(renderSkill)}
 

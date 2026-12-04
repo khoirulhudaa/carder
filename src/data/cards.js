@@ -1607,3 +1607,5 @@ ALL_CARDS.forEach((c) => {
     c.onStart = noHeal(c.onStart);
   }
 });
+
+console.log('Fate Flip:', ALL_CARDS.filter((c) => c.ability === 'flip').map((c) => c.name));

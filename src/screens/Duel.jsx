@@ -5,7 +5,7 @@ import {
   PanelRightOpen, ScrollText, Shield, ShieldPlus, Snowflake, Sparkles, Sword, Swords, X, Zap,
 } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import Card from '../components/Card.jsx';
+import Card, { AbilityBadge } from '../components/Card.jsx';
 import CutIns from '../components/CutIn.jsx';
 import DuelLog from '../components/duelLog.jsx';
 import CardBackFace from '../components/cardBackFace.jsx';
@@ -1193,6 +1193,7 @@ export default function Duel({ config, onExit, onRematch }) {
                   ))}
                 </div>
               )}
+              {CARDS[shownId].ability === 'flip' && <AbilityBadge ability="flip" />}
               {CARDS[shownId].kw?.length > 0 && (
                 <div className="space-y-1.5 rounded-md border border-white/25 bg-black/35 p-2.5 text-xs leading-snug">
                   <ul className="space-y-1 text-[11px] leading-snug text-white/75">

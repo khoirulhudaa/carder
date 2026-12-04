@@ -9,7 +9,7 @@ export const COIN_COUNT = 3;
 export const SWEEP_BENCH_RATIO = 1; // 0.5 = bangku hanya kena setengah
 
 export const ABILITIES = {
-  flip: { name: 'Fate Flip', desc: 'Selama di Aktif/Bangku, serangan Aktifmu membuka kartu: hijau ×2, kuning normal, merah tanpa damage.' },
+  flip: { name: 'Fate Flip', desc: 'Serangan Aktif: hijau ×2, kuning normal, merah gagal.' },
   moveEnergy: { name: 'Energy Shift', desc: '1x per giliran: pindahkan 1 energi antar monstermu.' },
   doubleEnergy: { name: 'Double Charge', desc: 'Selama di Aktif/Bangku, energi dari Zona Energi terpasang 2x lipat.' },
   sweep: { name: 'Wide Sweep', desc: 'Serangannya mengenai Aktif lawan dan semua Bangku lawan.' },
