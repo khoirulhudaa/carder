@@ -151,7 +151,7 @@ function HealBadge({ card }) {
       {items.map(({ list, repeat }) => (
         <div
           key={repeat ? 'turn' : 'instant'}
-          className="flex items-center rounded-full p-[2px] border border-emerald-200/70 bg-emerald-950/80 shadow-[0_0.05em_0.2em_rgba(0,0,0,.6)]"
+          className="flex items-center rounded-full p-[2px] border border-emerald-200/70 bg-emerald-950/80 ngshadow-[0_0.05em_0.2em_rgba(0,0,0,.6)]"
         >
           <span className="grid h-[0.65em] w-[0.65em] place-items-center rounded-full bg-gradient-to-b from-emerald-300 to-emerald-600 text-white">
             <Plus className="h-[75%] w-[75%]" strokeWidth={4} />

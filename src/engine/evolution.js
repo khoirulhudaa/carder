@@ -14,7 +14,6 @@ export function canEvolve(g, side, slot, handUid) {
   if (nd.evolvesFrom !== m.id) return { ok: false, reason: `Hanya dari ${defOf(m)?.name}` };
   if (m.evolvedTurn === g.turn) return { ok: false, reason: 'Sudah berevolusi giliran ini' };
   if (m.summonedTurn === g.turn) return { ok: false, reason: 'Baru dipanggil giliran ini' };
-  if (p.mana < nd.cost) return { ok: false, reason: `Butuh ${nd.cost} energi` };
   return { ok: true, card, def: nd };
 }
 
@@ -40,7 +39,10 @@ export function evolve(g, side, slot, handUid) {
     return {
       ...p,
       monsters,
-      mana: p.mana - def.cost,
+      // medan ikut pindah ke wujud evolusi
+      field: p.field && p.field.ownerUid === old.uid
+        ? { ...p.field, ownerUid: card.uid }
+        : p.field,
       hand: p.hand.filter((c) => c.uid !== handUid),
     };
   });

@@ -424,6 +424,7 @@ function startTurn(s, side) {
     }
   }
   if (s.winner) return;
+  expireFields(s);
   if (p.field) {
     const f = CARDS[p.field.id];
     if (f.onStart) runFx(s, { side, src: null, element: f.element }, f.onStart);
@@ -446,6 +447,18 @@ function settlePromote(s, sim) {
     // simulasi AI: otomatis pilih bangku terkuat
     const best = BENCH.filter((i) => m[i]).sort((x, y) => (m[y].hp + CARDS[m[y].id].atk) - (m[x].hp + CARDS[m[x].id].atk))[0];
     [m[ACTIVE], m[best]] = [m[best], m[ACTIVE]];
+  }
+}
+
+// medan hanya bertahan selama monster Active yang memasangnya masih di spot Active
+function expireFields(s) {
+  for (const side of ['player', 'enemy']) {
+    const p = s.players[side];
+    if (!p.field || p.monsters[ACTIVE]?.uid === p.field.ownerUid) continue;
+    const { uid, id } = p.field;
+    p.grave.push({ uid, id });
+    p.field = null;
+    log(s, `Medan ${CARDS[id].name} lenyap.`, side);
   }
 }
 
@@ -482,6 +495,7 @@ export function canPlayCard(s, side, uid) {
   // if (d.cost > p.mana) return { ok: false, reason: 'Energi tidak cukup' };
   if (d.type === 'monster' && freeSlot(p.monsters) < 0) return { ok: false, reason: 'Zona monster penuh' };
   if (d.type === 'trap' && freeSlot(p.traps) < 0) return { ok: false, reason: 'Zona jebakan penuh' };
+  if (d.type === 'field' && !p.monsters[ACTIVE]) return { ok: false, reason: 'Butuh monster di spot Aktif' };
   const need = d.type === 'relic' ? 'allyMonster' : d.type === 'spell' ? spellTarget(d) : null;
   if (need === 'enemyMonster' && !e.monsters.some(Boolean)) return { ok: false, reason: 'Lawan tak punya monster' };
   if (need === 'allyMonster' && !p.monsters.some(Boolean)) return { ok: false, reason: 'Kamu tak punya monster' };
@@ -622,8 +636,9 @@ function doPlay(s, side, a) {
     emit(s, { type: 'trapset', side, slot });
     log(s, `${s.names[side]} memasang 1 jebakan.`, side);
   } else if (d.type === 'field') {
-    if (p.field) p.grave.push(p.field);
-    p.field = card;
+    if (p.field) p.grave.push({ uid: p.field.uid, id: p.field.id });
+    p.field = { ...card, ownerUid: p.monsters[ACTIVE].uid };
+    log(s, `${s.names[side]} mengaktifkan medan ${d.name}.`, side);
     log(s, `${s.names[side]} mengaktifkan medan ${d.name}.`, side);
   }
 }
@@ -798,6 +813,8 @@ case 'TOGGLE': {
     default:
       break;
   }
+  expireFields(s);
+  settlePromote(s, !!opts.sim);
   s.simNoTraps = false;
   return s;
 }

@@ -1179,7 +1179,7 @@ export default function Duel({ config, onExit, onRematch }) {
           {shownId ? (
             <>
               <FitWidth>
-                <div className="tcg-cardframe">
+                <div className="pointer-events-none">
                   <Card id={shownId} size="lg" className="!text-[21px] xl:!text-[24px]" />
                 </div>
               </FitWidth>
@@ -1358,7 +1358,7 @@ export default function Duel({ config, onExit, onRematch }) {
           >
             <button className="btn btn-sm absolute right-2 top-2 !p-1.5" onClick={clearSel} aria-label="Close"><X size={14} /></button>
             <div className="flex gap-3">
-              <div className="shrink-0"><div className="tcg-cardframe"><Card id={selInfo.cardId} size="md" /></div></div>
+              <div className="shrink-0"><Card id={selInfo.cardId} size="md" /></div>
               <div className="min-w-0 flex-1 space-y-2">
                 <div>
                   <p className="pr-8 text-sm font-extrabold leading-tight tracking-tight">{CARDS[selInfo.cardId].name}</p>

@@ -1584,3 +1584,26 @@ commons.forEach((c) => {
   // salin objek efek agar efek yang dipakai bersama tidak ikut berubah
   c.skill = { ...c.skill, fx: c.skill.fx.map((e) => (e.op === 'dmg' ? { ...e, n: map(e.n) } : e)) };
 });
+
+// =====================================================================
+//  BATASI HEAL: heal otomatis/pasif hanya untuk kartu support
+//  (sihir & trainer). Monster dan medan non-trainer tidak dapat.
+// =====================================================================
+const noHeal = (list) => {
+  const rest = (list || []).filter((e) => e.op !== 'heal');
+  return rest.length ? rest : null;
+};
+
+ALL_CARDS.forEach((c) => {
+  if (c.type === 'monster') {
+    c.onSummon = noHeal(c.onSummon);
+    c.onStart = noHeal(c.onStart);
+    c.onDeath = noHeal(c.onDeath);
+
+    // heal "bonus" di skill dibuang; skill yang murni heal tetap ada
+    const rest = noHeal(c.skill?.fx);
+    if (rest) c.skill = { ...c.skill, fx: rest };
+  } else if (c.type === 'field' && c.element !== 'netral') {
+    c.onStart = noHeal(c.onStart);
+  }
+});
