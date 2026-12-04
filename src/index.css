@@ -293,8 +293,17 @@ body {
 }
 
 /* label pemain */
-.duel-root .tcg-hex-tag.is-me  { background: linear-gradient(90deg, #2f6bdc, #5aa2f5); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.duel-root .tcg-hex-tag.is-foe { background: linear-gradient(90deg, #e0584f, #f58a7a); -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* label pemain: tanpa latar, hanya teks + bar */
+.duel-root .tcg-hex-tag.is-me,
+.duel-root .tcg-hex-tag.is-foe {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  padding-inline: 0;
+  color: 'black';
+  text-shadow: 0 1px 3px rgba(0,0,0,.7), 0 0 6px rgba(0,0,0,.35);
+}
 
 /* slot kosong */
 .duel-root .duel-zone .border-dashed {

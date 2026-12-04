@@ -43,6 +43,8 @@ import { sfxx } from '../lib/sfxfx.js';
 import { makeFxRunner } from '../lib/vfx.js';
 import { useStore } from '../store/useStore.js';
 
+const BADGE_BLUE = 'inline-flex items-center gap-1 rounded-md border border-sky-200/80 bg-gradient-to-b from-[#3aa7ea] via-[#1b73c4] to-[#125aa3] px-2 py-0.5 font-extrabold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.5),0_2px_0_#0a3d73,0_3px_6px_rgba(0,0,0,.3)] [text-shadow:0_1px_0_rgba(0,0,0,.4)]';
+
 // TCG Live-style player label: hexagon bar (blue = you, red = opponent) + LP + resources
 function PlayerBar({ g, side, floats, flash, active }) {
   const p = g.players[side];
@@ -51,10 +53,10 @@ function PlayerBar({ g, side, floats, flash, active }) {
   return (
     <div data-fx={`${side}:lp`} className={clsx('relative flex items-center gap-2 rounded-md lg:absolute lg:z-10 lg:w-56 lg:flex-col lg:items-stretch lg:gap-1', me ? 'lg:left-3 lg:top-3' : 'lg:bottom-[4.75rem] lg:right-3', flash && `fx-${flash}`)}>
       <div className={clsx('tcg-hex-tag min-w-0 flex-1 flex-col !items-stretch !gap-0.5 !py-1', me ? 'is-me' : 'is-foe', active && 'brightness-125')}>
-        <div className="flex items-center gap-2">
-          <span className="min-w-0 truncate text-xs font-extrabold sm:text-sm">{g.names[side]}</span>
-          <span className="ml-auto text-sm font-black tabular-nums sm:text-base">
-            {p.lp} <span className="text-[10px] font-bold opacity-80">LP</span>
+        <div className="flex items-center gap-2 mb-1.5">
+          <span className={clsx(BADGE_BLUE, 'min-w-0 truncate text-xs sm:text-sm')}>{g.names[side]}</span>
+          <span className={clsx(BADGE_BLUE, 'ml-auto text-sm tabular-nums sm:text-sm')}>
+            {p.lp} <span className="text-[11px] relative top-[0.3px] font-bold opacity-80">LP</span>
           </span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-black/40">
@@ -62,18 +64,6 @@ function PlayerBar({ g, side, floats, flash, active }) {
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2 rounded-full border border-white/30 bg-black/50 px-2.5 py-1 text-[10px] text-white sm:text-xs lg:justify-between">
-        {/* <span className="flex items-center gap-[2px]" title="Mana (used to play cards)">
-          {Array.from({ length: MAX_MANA }).map((_, i) => (
-            <span
-              key={i}
-              className={clsx(
-                'h-2 w-2 rounded-full border sm:h-2.5 sm:w-2.5',
-                i < p.mana ? 'border-yellow-100 bg-yellow-300' : i < p.maxMana ? 'border-yellow-300/70 bg-transparent' : 'border-white/20 bg-white/10',
-              )}
-            />
-          ))}
-          <b className="ml-1 tabular-nums">{p.mana}/{p.maxMana}</b>
-        </span> */}
         <span className="flex items-center gap-1" title="Deck"><Layers size={11} /> {p.deck.length}</span>
         <span className="flex items-center gap-1" title="Hand"><Hand size={11} /> {p.hand.length}</span>
       </div>
@@ -555,7 +545,7 @@ export default function Duel({ config, onExit, onRematch }) {
       playerDeck: config.deck,
       enemyDeck: config.enemyDeck,
       playerName: config.playerName,
-      enemyName: config.enemy.name.split(',')[0],
+      enemyName: "Computer",
       enemyAvatar: config.enemy.avatar,
     }),
   );
