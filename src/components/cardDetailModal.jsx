@@ -27,8 +27,11 @@ const W = 10;
 const H = 16;
 const THICK = 0.2;
 const CORNER = 0.6;
-const EDGE_H = 'linear-gradient(90deg,#7a5a14,#f6dc82 45%,#b0852a 70%,#6b4c10)';
-const EDGE_V = 'linear-gradient(180deg,#7a5a14,#f6dc82 45%,#b0852a 70%,#6b4c10)';
+// sisi kartu: putih/perak
+const EDGE_H = 'linear-gradient(90deg,#9aa3b2,#ffffff 45%,#d9dee7 70%,#8c95a5)';
+const EDGE_V = 'linear-gradient(180deg,#9aa3b2,#ffffff 45%,#d9dee7 70%,#8c95a5)';
+const EDGE_H_GOLD = 'linear-gradient(90deg,#7a5a14,#f6dc82 45%,#b0852a 70%,#6b4c10)';
+const EDGE_V_GOLD = 'linear-gradient(180deg,#7a5a14,#f6dc82 45%,#b0852a 70%,#6b4c10)';
 
 // Kartu 3D bertebal: seret untuk memutar, lepas -> snap ke depan/belakang.
 function FlipStage({ id, rot, setRot }) {
@@ -54,9 +57,12 @@ function FlipStage({ id, rot, setRot }) {
   };
 
   const hide = { backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' };
+  const gold = CARDS[id]?.skin === 'gold' || CARDS[id]?.foil === 'gold';
+  const edgeH = gold ? EDGE_H_GOLD : EDGE_H;
+  const edgeV = gold ? EDGE_V_GOLD : EDGE_V;
   const edge = { position: 'absolute', left: '50%', top: '50%' };
-  const sideV = { ...edge, width: `${THICK}em`, height: `${H - CORNER * 2}em`, marginLeft: `${-THICK / 2}em`, marginTop: `${-(H - CORNER * 2) / 2}em`, background: EDGE_H };
-  const sideH = { ...edge, width: `${W - CORNER * 2}em`, height: `${THICK}em`, marginLeft: `${-(W - CORNER * 2) / 2}em`, marginTop: `${-THICK / 2}em`, background: EDGE_V };
+  const sideV = { ...edge, width: `${THICK}em`, height: `${H - CORNER * 2}em`, marginLeft: `${-THICK / 2}em`, marginTop: `${-(H - CORNER * 2) / 2}em`, background: edgeH };
+  const sideH = { ...edge, width: `${W - CORNER * 2}em`, height: `${THICK}em`, marginLeft: `${-(W - CORNER * 2) / 2}em`, marginTop: `${-THICK / 2}em`, background: edgeV };
 
   return (
     <div
@@ -87,7 +93,11 @@ function FlipStage({ id, rot, setRot }) {
         </div>
         {/* belakang */}
         <div className="absolute inset-0" style={{ ...hide, transform: `rotateY(180deg) translateZ(${THICK / 2}em)` }}>
-          <CardBackFace className="!text-[1em]" />
+          <CardBackFace
+            id={id}
+            gold={CARDS[id]?.skin === 'gold' || CARDS[id]?.foil === 'gold'}
+            className="!text-[1em]"
+          />
         </div>
       </div>
     </div>

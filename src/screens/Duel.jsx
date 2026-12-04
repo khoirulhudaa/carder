@@ -316,66 +316,10 @@ function FitWidth({ children }) {
   );
 }
 
-// Card back: gold-framed elemental crystal orb with eight rays
-function CardBack() {
-  const id = useId();
-  const url = (name) => `url(#${id}${name})`;
-  const elements = ['#ef4444', '#0ea5e9', '#10b981', '#f59e0b'];
-  return (
-    <svg viewBox="0 0 100 140" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full" aria-hidden>
-      <defs>
-        <radialGradient id={`${id}orb`} cx="50%" cy="62%" r="62%">
-          <stop offset="0%" stopColor="#7dd3fc" />
-          <stop offset="45%" stopColor="#1d4ed8" />
-          <stop offset="100%" stopColor="#0b1437" />
-        </radialGradient>
-        <linearGradient id={`${id}gold`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#fff7cc" />
-          <stop offset="35%" stopColor="#f5b82e" />
-          <stop offset="65%" stopColor="#a86a0c" />
-          <stop offset="100%" stopColor="#ffe08a" />
-        </linearGradient>
-        <linearGradient id={`${id}glass`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {/* card shine and inner frame */}
-      <path d="M0 0 H58 L0 80 Z" fill="#ffffff" opacity="0.4" />
-      <path d="M100 60 V86 L61 140 H42 Z" fill="#ffffff" opacity="0.3" />
-      <rect x="6" y="6" width="88" height="128" rx="7" fill="none" stroke="#64748b" strokeWidth="1" opacity="0.5" />
-      {/* base shadow */}
-      <ellipse cx="50" cy="112" rx="25" ry="3.5" fill="#334155" opacity="0.2" />
-      {/* long and short rays */}
-      <path d="M50 25 L55 50 L45 50 Z M95 70 L70 75 L70 65 Z M50 115 L45 90 L55 90 Z M5 70 L30 65 L30 75 Z" fill={url('gold')} />
-      <g transform="rotate(45 50 70)">
-        <path d="M50 35 L54 50 L46 50 Z M85 70 L70 74 L70 66 Z M50 105 L46 90 L54 90 Z M15 70 L30 66 L30 74 Z" fill={url('gold')} />
-      </g>
-      {/* ring and orb */}
-      <circle cx="50" cy="70" r="30" fill={url('gold')} />
-      <circle cx="50" cy="70" r="26" fill="#0b1437" />
-      <circle cx="50" cy="70" r="24.5" fill={url('orb')} />
-      {/* four elemental crystals */}
-      {elements.map((color, i) => (
-        <g key={color} transform={`rotate(${i * 90} 50 70)`}>
-          <path d="M50 50 L56 62 L50 67 Z" fill={color} />
-          <path d="M50 50 L44 62 L50 67 Z" fill={color} />
-          <path d="M50 50 L44 62 L50 67 Z" fill="#ffffff" opacity="0.4" />
-        </g>
-      ))}
-      <path d="M50 61 L53 67 L59 70 L53 73 L50 79 L47 73 L41 70 L47 67 Z" fill="#ffffff" />
-      {/* glass reflection */}
-      <ellipse cx="50" cy="57" rx="17" ry="10" fill={url('glass')} opacity="0.55" />
-      <circle cx="39" cy="58" r="2.2" fill="#ffffff" />
-      <path d="M32 80 A21 21 0 0 0 68 80" fill="none" stroke="#bae6fd" strokeWidth="1.5" strokeLinecap="round" opacity="0.7" />
-    </svg>
-  );
-}
-
 // Opponent's hand (desktop): card backs only. It deliberately takes just a count; card contents are never rendered.
 function EnemyHand({ count, width }) {
-  const h = 'calc(var(--u, 12px) * 8.4)';
-  const w = 'calc(var(--u, 12px) * 6)'; // 5:7 ratio
+  const h = 'calc(var(--u, 12px) * 9.6)';
+  const w = 'calc(var(--u, 12px) * 6)'; // 10:16 sama dengan CardBackFace
   const mid = (count - 1) / 2;
   return (
     <div
@@ -385,21 +329,21 @@ function EnemyHand({ count, width }) {
       aria-label={`Opponent's hand: ${count} cards`}
     >
       {Array.from({ length: count }, (_, i) => (
-        // slots shrink when there are many cards, so the stack tightens by itself
         <div
           key={i}
           className="relative min-w-0"
           style={{ height: h, flex: i === count - 1 ? `0 0 ${w}` : `0 1 calc(${w} * 0.7)` }}
         >
           <div
-            className="absolute left-0 top-0 overflow-hidden rounded-[6px] border-2 border-[#2f6fdc]/70 bg-gradient-to-br from-[#2a3446] via-[#171d28] to-[#10141c] shadow-[-2px_2px_6px_rgba(0,0,0,.55)]"
+            className="absolute left-0 top-0 shadow-[-2px_2px_6px_rgba(0,0,0,.55)]"
             style={{
               width: w,
               height: h,
+              fontSize: 'calc(var(--u, 12px) * 0.6)',
               transform: `translateY(${-Math.min(Math.abs(i - mid), 4) * 1.2}%) rotate(${Math.max(-6, Math.min(6, (mid - i) * 1.5))}deg)`,
             }}
           >
-            <CardBack />
+            <CardBackFace gold={CARDS[id]?.skin === 'gold'} />
           </div>
         </div>
       ))}
@@ -432,7 +376,7 @@ function CardFit({ id, back, hideStats, className, children }) {
     <div ref={boxRef} className="pointer-events-none absolute inset-0 flex items-center justify-center">
       <div className={clsx('relative shrink-0 rounded-[0.5em]', className)} style={{ width: fit.w, height: fit.h }}>
         <div ref={innerRef} className="absolute left-0 top-0 w-max origin-top-left [&>*]:![transform:none] [&>*]:![translate:none]" style={{ transform: `scale(${fit.scale})` }}>
-          {back ? <CardBackFace /> : <Card id={id} dim={false} size="hand" hideStats={hideStats} />}
+          {back ? <CardBackFace gold={CARDS[id]?.skin === 'gold'} /> : <Card id={id} dim={false} size="hand" hideStats={hideStats} />}
         </div>
         {children}
       </div>

@@ -1,68 +1,73 @@
 import clsx from 'clsx';
 import { useId } from 'react';
+import { CARDS } from '../data/cards.js';
 
-// Punggung kartu bergaya referensi: bingkai perak, latar biru berputar,
-// bola merah-putih di tengah, dan kilauan bintang. Tanpa teks.
-// Ukuran mengikuti font-size induk (10em × 16em).
-const SPARKLES = [
-  { x: 20, y: 38, s: 5, c: '#ffffff' },
-  { x: 74, y: 30, s: 6.5, c: '#a8ffd8' },
-  { x: 84, y: 62, s: 4, c: '#ffffff' },
-  { x: 14, y: 80, s: 7, c: '#ff8ad8' },
-  { x: 88, y: 98, s: 6, c: '#ffe27a' },
-  { x: 26, y: 120, s: 4.5, c: '#ffffff' },
-  { x: 70, y: 128, s: 7, c: '#ffb0f0' },
-  { x: 48, y: 22, s: 3.5, c: '#ffffff' },
-  { x: 52, y: 140, s: 3.5, c: '#a8ffd8' },
-];
+// Punggung kartu: bingkai perak/emas, latar berputar, permata heksagonal di tengah,
+// dan permukaan kasar (noise). Ukuran mengikuti font-size induk (10em × 16em).
+const PALETTE = {
+  blue: {
+    frame: 'linear-gradient(145deg,#f4f6fa,#a9b2c0 40%,#e8ecf2 60%,#8d97a8)',
+    bg: ['#2fa8ff', '#1456d6', '#0a1f7a'],
+    swirl: '#bfe9ff',
+    glow: '#8fe4ff',
+    top: ['#7fd0ff', '#3b8cf0'],
+    bottom: ['#1e3fa8', '#0a1650'],
+    ring: '#e8f4ff',
+    dot: '#0a1650',
+    btn: ['#ffffff', '#9fd8ff'],
+  },
+  gold: {
+    frame: 'linear-gradient(145deg,#fff3b0,#e0a200 40%,#ffe27a 60%,#a86a0c)',
+    bg: ['#fff2a8', '#f0b400', '#9a5b00'],
+    swirl: '#fff6c9',
+    glow: '#ffe27a',
+    top: ['#fff3b0', '#ffc81f'],
+    bottom: ['#c98500', '#7a4300'],
+    ring: '#fff8d0',
+    dot: '#5a3000',
+    btn: ['#ffffff', '#ffe27a'],
+  },
+};
 
-const star = (s) =>
-  `M0 ${-s} Q0 0 ${s} 0 Q0 0 0 ${s} Q0 0 ${-s} 0 Q0 0 0 ${-s} Z`;
+// heksagon permata, pusat (50,82), radius 24
+const HEX = '50,58 70.8,70 70.8,94 50,106 29.2,94 29.2,70';
 
-export default function CardBackFace({ className }) {
+export default function CardBackFace({ className, gold = false, id }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const u = (n) => `${uid}${n}`;
   const url = (n) => `url(#${u(n)})`;
+  const card = id != null ? CARDS[id] : null;
+  const isGold = gold || card?.skin === 'gold' || card?.foil === 'gold';
+  const P = isGold ? PALETTE.gold : PALETTE.blue;
 
   return (
     <div className={clsx('relative shrink-0 select-none', className)} style={{ width: '10em', height: '16em' }}>
-      {/* bingkai perak */}
-      <div
-        className="absolute inset-0 rounded-[0.6em] p-[0.55em]"
-        style={{ background: 'linear-gradient(145deg,#f4f6fa,#a9b2c0 40%,#e8ecf2 60%,#8d97a8)' }}
-      >
+      {/* 1. bingkai + latar */}
+      <div className="absolute inset-0 rounded-[0.6em] p-[0.55em]" style={{ background: P.frame }}>
         <div className="relative h-full w-full overflow-hidden rounded-[0.25em]">
           <svg viewBox="0 0 100 160" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
             <defs>
               <radialGradient id={u('bg')} cx="50%" cy="50%" r="75%">
-                <stop offset="0%" stopColor="#2fa8ff" />
-                <stop offset="45%" stopColor="#1456d6" />
-                <stop offset="100%" stopColor="#0a1f7a" />
+                <stop offset="0%" stopColor={P.bg[0]} />
+                <stop offset="45%" stopColor={P.bg[1]} />
+                <stop offset="100%" stopColor={P.bg[2]} />
               </radialGradient>
               <radialGradient id={u('glow')} cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#8fe4ff" stopOpacity="0.8" />
-                <stop offset="100%" stopColor="#8fe4ff" stopOpacity="0" />
+                <stop offset="0%" stopColor={P.glow} stopOpacity="0.8" />
+                <stop offset="100%" stopColor={P.glow} stopOpacity="0" />
               </radialGradient>
-              <linearGradient id={u('red')} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#7fd0ff" />
-                <stop offset="100%" stopColor="#3b8cf0" />
-                </linearGradient>
-                <linearGradient id={u('white')} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#1e3fa8" />
-                <stop offset="100%" stopColor="#0a1650" />
-                </linearGradient>
-                <radialGradient id={u('btn')} cx="40%" cy="35%" r="70%">
-                <stop offset="0%" stopColor="#ffffff" />
-                <stop offset="100%" stopColor="#9fd8ff" />
-                </radialGradient>
-              <clipPath id={u('clip')}><circle cx="50" cy="82" r="24" /></clipPath>
+              <linearGradient id={u('shine')} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="30%" stopColor="#fff" stopOpacity="0" />
+                <stop offset="50%" stopColor="#fff" stopOpacity="0.55" />
+                <stop offset="70%" stopColor="#fff" stopOpacity="0" />
+              </linearGradient>
             </defs>
 
-            {/* latar biru */}
+            {/* latar */}
             <rect width="100" height="160" fill={url('bg')} />
 
-            {/* pusaran: lengkung tipis berputar */}
-            <g fill="none" stroke="#bfe9ff" strokeLinecap="round">
+            {/* pusaran */}
+            <g fill="none" stroke={P.swirl} strokeLinecap="round">
               <path d="M-10 30 C30 10 90 20 110 60" strokeWidth="5" opacity="0.14" />
               <path d="M-10 70 C20 40 80 40 110 90" strokeWidth="7" opacity="0.12" />
               <path d="M-10 120 C30 90 90 100 110 130" strokeWidth="6" opacity="0.14" />
@@ -70,32 +75,89 @@ export default function CardBackFace({ className }) {
               <path d="M-10 100 C20 130 70 150 110 110" strokeWidth="4" opacity="0.1" />
             </g>
 
-            {/* cahaya di belakang bola */}
+            {/* kilau diagonal khusus emas */}
+            {isGold && <rect width="100" height="160" fill={url('shine')} />}
+
+            {/* cahaya di belakang permata */}
             <circle cx="50" cy="82" r="40" fill={url('glow')} opacity="0.55" />
-
-            {/* bayangan bola */}
-            <ellipse cx="50" cy="110" rx="18" ry="2.5" fill="#000" opacity="0.3" />
-
-            {/* bola: atas biru terang, bawah biru gelap */}
-            <g clipPath={`url(#${u('clip')})`}>
-            <rect x="26" y="58" width="48" height="24" fill={url('red')} />
-            <rect x="26" y="82" width="48" height="24" fill={url('white')} />
-            <ellipse cx="42" cy="68" rx="9" ry="4.5" fill="#ffffff" opacity="0.45" transform="rotate(-20 42 68)" />
-            <rect x="26" y="81" width="48" height="2" fill="#ffffff" opacity="0.85" />
-            </g>
-            <circle cx="50" cy="82" r="24" fill="none" stroke="#e8f4ff" strokeWidth="1.6" />
-            <circle cx="50" cy="82" r="5" fill="#0a1650" />
-            <circle cx="50" cy="82" r="3" fill={url('btn')} />
-
-            {/* kilauan bintang */}
-            {SPARKLES.map((p, i) => (
-              <g key={i} transform={`translate(${p.x} ${p.y})`}>
-                <circle r={p.s * 1.1} fill={p.c} opacity="0.22" />
-                <path d={star(p.s)} fill={p.c} />
-              </g>
-            ))}
           </svg>
         </div>
+      </div>
+
+      {/* 2. permukaan kasar: menutupi seluruh kartu termasuk bingkai */}
+      <svg
+        viewBox="0 0 100 160"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full rounded-[0.6em]"
+        aria-hidden
+      >
+        <defs>
+          {/* relief kasar (emboss) */}
+          <filter id={u('rough')} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="3" seed="11" result="n" />
+            <feDiffuseLighting in="n" lightingColor="#ffffff" surfaceScale="2.2" diffuseConstant="1.05" result="l">
+              <feDistantLight azimuth="45" elevation="58" />
+            </feDiffuseLighting>
+          </filter>
+          {/* butiran halus: bintik terang & gelap */}
+          <filter id={u('grain')} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="2.4" numOctaves="2" seed="3" result="g" />
+            <feColorMatrix
+              in="g"
+              type="matrix"
+              values="0 0 0 0 0
+                      0 0 0 0 0
+                      0 0 0 0 0
+                      0 0 0 -2.2 1.35"
+            />
+          </filter>
+        </defs>
+        <rect width="100" height="160" filter={url('rough')} style={{ mixBlendMode: 'overlay' }} opacity={isGold ? 0.7 : 0.6} />
+        <rect width="100" height="160" filter={url('grain')} style={{ mixBlendMode: 'multiply' }} opacity="0.35" />
+      </svg>
+
+      {/* 3. permata: di atas tekstur, jadi tidak tertimpa */}
+      <div className="pointer-events-none absolute inset-[0.55em] overflow-hidden rounded-[0.25em]">
+        <svg viewBox="0 0 100 160" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
+          <defs>
+            <linearGradient id={u('red')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={P.top[0]} />
+              <stop offset="100%" stopColor={P.top[1]} />
+            </linearGradient>
+            <linearGradient id={u('white')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={P.bottom[0]} />
+              <stop offset="100%" stopColor={P.bottom[1]} />
+            </linearGradient>
+            <radialGradient id={u('btn')} cx="40%" cy="35%" r="70%">
+              <stop offset="0%" stopColor={P.btn[0]} />
+              <stop offset="100%" stopColor={P.btn[1]} />
+            </radialGradient>
+            <clipPath id={u('clip')}><polygon points={HEX} /></clipPath>
+          </defs>
+
+          {/* badan permata */}
+          <g clipPath={url('clip')}>
+            <rect x="26" y="55" width="48" height="27" fill={url('red')} />
+            <rect x="26" y="82" width="48" height="27" fill={url('white')} />
+            <polygon points="50,58 70.8,70 50,82" fill="#ffffff" opacity="0.18" />
+            <polygon points="50,58 29.2,70 50,82" fill="#000000" opacity="0.08" />
+            <polygon points="50,106 70.8,94 50,82" fill="#000000" opacity="0.22" />
+            <polygon points="50,106 29.2,94 50,82" fill="#ffffff" opacity="0.08" />
+            <polygon points="36,68 46,62 44,72" fill="#ffffff" opacity="0.5" />
+          </g>
+
+          {/* garis facet */}
+          <g stroke={P.ring} strokeWidth="0.6" opacity="0.7" fill="none" strokeLinejoin="round">
+            <line x1="50" y1="58" x2="50" y2="106" />
+            <line x1="29.2" y1="70" x2="70.8" y2="94" />
+            <line x1="70.8" y1="70" x2="29.2" y2="94" />
+          </g>
+          <polygon points={HEX} fill="none" stroke={P.ring} strokeWidth="1.6" strokeLinejoin="round" />
+
+          {/* berlian kecil di tengah */}
+          <polygon points="50,72 58,82 50,92 42,82" fill={P.dot} />
+          <polygon points="50,74.5 55.5,82 50,89.5 44.5,82" fill={url('btn')} />
+        </svg>
       </div>
     </div>
   );

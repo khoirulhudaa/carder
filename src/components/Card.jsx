@@ -1,18 +1,17 @@
 import clsx from 'clsx';
 import { CARDS } from '../data/cards.js';
-import { ABILITIES } from '../engine/abilities.js';
-import { ELEMENTS, elementMultiplier } from '../data/elements.js';
-import { RARITY, TYPE_NAMES } from '../engine/constants.js';
-import { skillCost, retreatCost } from '../engine/energy.js';
-import './card-silver.css';
-import './card-gold.css';
-import './card-element.css';
 import { describeCard } from '../data/describe.js';
+import { ELEMENTS, elementMultiplier } from '../data/elements.js';
 import { skillDamage, skillDesc } from '../data/skillText.js';
+import { ABILITIES } from '../engine/abilities.js';
+import { RARITY, TYPE_NAMES } from '../engine/constants.js';
+import { retreatCost, skillCost } from '../engine/energy.js';
+import './card-element.css';
 import './card-foil.css';
+import './card-gold.css';
+import './card-silver.css';
 import './card-trainer.css';
-import EnergyIcon, { EnergyCost, EL_ICON } from './EnergyIcon.jsx';
-import { ArrowRightIcon } from 'lucide-react';
+import EnergyIcon, { EL_ICON, EnergyCost } from './EnergyIcon.jsx';
 
 // Seluruh ukuran kartu memakai satuan "em" -> cukup ganti font-size untuk skala.
 export const SIZE = {
@@ -165,14 +164,50 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   const isSummon = (l) => /dipanggil/i.test(l.k || '');
   const isPassive = (l) => /pasif/i.test(l.k || '');
   const isDeath = (l) => /mati/i.test(l.k || '');
+  const isTurnStart = (l) => /awal\s*giliran/i.test(l.k || '');
   const summonLines = shownLines.filter(isSummon);
   const otherLines = shownLines.filter((l) => !isSummon(l) && !isPassive(l));
 
+  // terjemahkan label bawaan describeCard ke bahasa Inggris
+  const LABEL_MAP = [
+    [/awal\s*giliran/i, 'Turn Start'],
+    [/akhir\s*giliran/i, 'Turn End'],
+    [/dipanggil/i, 'Ability'],
+    [/mati/i, 'Deathrattle'],
+    [/aura/i, 'Aura'],
+    [/pasif/i, 'Passive'],
+    [/serang/i, 'On Attack'],
+    [/jebakan|pemicu/i, 'Trigger'],
+    [/pasang|perlengkapan|equip/i, 'Equip'],
+    [/medan|field/i, 'Field'],
+    [/efek/i, 'Effect'],
+  ];
+  const labelEN = (k) => {
+    const t = (k || '').trim();
+    if (!t) return fallbackLabel;
+    return LABEL_MAP.find(([re]) => re.test(t))?.[1] ?? t;
+  };
+
+  // kartu non-monster & non-trainer (spell, trap, relic, field, netral): efek tampil sebagai badge
+  const badgeLines = !mon && !trainer;
+  const DEFAULT_LABEL = { spell: 'Effect', trap: 'Trap Effect', relic: 'Equip Effect', field: 'Field Effect' };
+  const fallbackLabel = DEFAULT_LABEL[c.type] || 'Effect';
+
   // efek dipanggil -> badge; selain itu (pasif dll) -> teks biasa
   const renderLine = (l, i) =>
-    isDeath(l) ? (
+    badgeLines ? (
+      <div key={i} className="flex shrink-0 flex-col gap-y-1 text-[#aab1c2]">
+        <b className="ability-badge w-max">{labelEN(l.k)}</b>
+        <p className="ml-[0.2em] line-clamp-4">{l.text}</p>
+      </div>
+    ) : isDeath(l) ? (
       <div key={i} className="flex shrink-0 flex-col gap-y-1 text-[#aab1c2]">
         <b className="ability-badge w-max" style={{ background: 'linear-gradient(180deg,#9ca3af,#4b5563)', borderColor: '#d1d5db' }}>Deathrattle</b>
+        <p className="ml-[0.2em] line-clamp-3">{l.text}</p>
+      </div>
+    ) : isTurnStart(l) ? (
+      <div key={i} className="flex shrink-0 flex-col gap-y-1 text-[#aab1c2]">
+        <b className="ability-badge w-max" style={{ background: 'linear-gradient(180deg,#38bdf8,#0369a1)', borderColor: '#bae6fd' }}>Turn Start</b>
         <p className="ml-[0.2em] line-clamp-3">{l.text}</p>
       </div>
     ) : isSummon(l) ? (
@@ -188,16 +223,55 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
       </p>
     );
 
-  // satu blok "Ability": efek saat dipanggil + ability tambahan digabung
-  const abilityBlock = (summonLines.length > 0 || c.ability) && (
+    
+  const abilityDef = c.ability ? ABILITIES[c.ability] : null;
+  // semua ability (Lullaby, Fate Flip, Wide Sweep, dll) digabung ke skill, bukan badge terpisah
+  const abilityIsSkill = !!abilityDef && ['moveEnergy', 'sleep'].includes(c.ability);
+
+  const abilityBlock = summonLines.length > 0 && (
     <div className="flex shrink-0 flex-col gap-y-1 pl-1 text-[#aab1c2]">
       <b className="ability-badge w-max">Ability</b>
-      {summonLines.map((l, i) => <p key={i} className="ml-[0.2em]">{l.text}</p>)}
-      {c.ability && (
-        <p className="ml-[0.2em] line-clamp-3">
-          <b className="font-bold text-white">{ABILITIES[c.ability].name}:</b> {ABILITIES[c.ability].desc}
-        </p>
-      )}
+      {summonLines.map((l, i) => <p key={i} className="ml-[0.1em]">{l.text}</p>)}
+    </div>
+  );
+
+  // satu deskripsi: efek skill + Energy Shift digabung
+  const skillText = hasSkill
+    ? [skillDesc(c), abilityIsSkill && abilityDef.desc].filter(Boolean).join(' ')
+    : null;
+
+  // fallback: kartu tanpa skill, Energy Shift tampil sebagai skill sendiri
+  const abilitySkillBlock = abilityIsSkill && !hasSkill && (
+    <div className="shrink-0 pl-1">
+      <div className="flex items-center gap-[0.6em]">
+        <b className="skill-name min-w-0 truncate text-[1.1em] font-black leading-[1.1]">{abilityDef.name}</b>
+      </div>
+      <p className="mt-[0.25em] line-clamp-4 text-[#aab1c2]">{abilityDef.desc}</p>
+    </div>
+  );
+
+  // semua skill kartu dikumpulkan di sini, maksimal 2
+  const skillBlocks = [
+    hasSkill && { name: c.skill.name, cost: skillCost(c), dmg: skDmg, text: skillText },
+    !hasSkill && abilityIsSkill && { name: abilityDef.name, text: abilityDef.desc },
+    ...(!hasSkill
+      ? otherLines.filter((l) => l.skill).map((l) => ({ name: l.k, cost: skillCost(c), text: l.text }))
+      : []),
+  ].filter(Boolean).slice(0, 2);
+
+  // baris non-skill (pasif, deathrattle, turn start, dll)
+  const plainLines = otherLines.filter((l) => !l.skill);
+
+  const renderSkill = (sb, i) => (
+    <div key={i} className="shrink-0 pl-1">
+      <div className="flex items-center gap-[0.6em]">
+        {sb.cost && (
+          <span className="flex shrink-0 items-center gap-[0.1em] ml-[-2.5px] text-[1.6em] [&_*]:shrink-0"><EnergyCost cost={sb.cost} /></span>
+        )}
+        <b className="skill-name min-w-0 truncate text-[1.1em] font-black leading-[1.1]">{sb.name}</b>
+        {sb.dmg != null && <span className="dmg-badge ml-auto shrink-0" style={{ zoom: 0.85, marginRight: '0.4em' }}>{sb.dmg}</span>}
+      </div>
+      <p className="mt-[0.4em] line-clamp-4 ml-[1px] text-[#aab1c2]">{sb.text}</p>
     </div>
   );
 
@@ -205,7 +279,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   const artSrc = c.img && (big ? c.img : thumbOf(c.img));
 
   const handleMove = (e) => {
-    if (foil || c.rarity === 'L' || plain) {
+    if (foil || c.rarity === 'L' || plain || trainer) {
       const b = e.currentTarget.getBoundingClientRect();
       const x = (e.clientX - b.left) / b.width;
       const y = (e.clientY - b.top) / b.height;
@@ -270,12 +344,12 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
         }}
       >
         <div
-          className={clsx('relative flex h-full w-full flex-col overflow-hidden rounded-[0.54em] text-[#e8eaf0]', trainer ? 'trainer-face' : elemBg ? 'elem-face' : 'bg-[#0d1017]', fullArt && 'full-art', !foil && !trainer && c.rarity === 'L' && 'holo-soft', gold && 'gold-face')}
+          className={clsx('relative flex h-full w-full flex-col overflow-hidden rounded-[0.54em] text-[#e8eaf0]', trainer ? 'trainer-face' : elemBg ? 'elem-face' : 'neutral-face', fullArt && 'full-art', !foil && !trainer && c.rarity === 'L' && 'holo-soft', gold && 'gold-face')}
           style={trainer
             ? { '--t1': grad[0], '--t2': grad[1] }
             : elemBg
               ? { '--e1': elemBg.a, '--e2': elemBg.b, '--et': elemBg.t, '--es': elemBg.s, '--el': elemBg.l, '--eshade': elemBg.shade }
-              : { backgroundImage: `radial-gradient(90% 35% at 50% 0%, ${accent}22, transparent 100%)` }}
+              : {}}
         >
           {gold ? (
             <>
@@ -328,30 +402,11 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
               <div className={clsx('mx-[0.55em] flex min-h-0 flex-1 flex-col overflow-hidden px-1.5', hasSkill ? 'mt-[0.5em] gap-[0.2em] text-[0.44em] leading-[1.2]' : 'mt-[0.8em] gap-[0.25em] text-[0.47em] leading-[1.25]')}>
                 {abilityBlock}
 
-                {hasSkill && (
-                  <div className="shrink-0">
-                    <div className="flex items-center gap-[0.5em]">
-                      <span className="flex shrink-0 items-center gap-[0.1em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
-                      <b className="skill-name min-w-0 truncate text-[1.1em] font-black leading-[1.1]">{c.skill.name}</b>
-                      {skDmg != null && <span className="dmg-badge ml-auto shrink-0" style={{ zoom: 0.85, marginRight: '0.4em' }}>{skDmg}</span>}
-                    </div>
-                    <p className="mt-[0.15em] line-clamp-3 text-[#aab1c2]">{skillDesc(c)}</p>
-                  </div>
-                )}
+                {skillBlocks.map(renderSkill)}
 
-                {otherLines.map((l, i) =>
-                  hasSkill || !l.skill ? (
-                    renderLine(l, i)
-                  ) : (
-                    <div key={i}>
-                      <div className="flex items-center gap-[0.4em]">
-                        <span className="flex shrink-0 items-center gap-[0.1em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
-                        <b className="skill-name font-semibold" style={{ color: '#fff' }}>{l.k}</b>
-                      </div>
-                      <p className="text-[#aab1c2]">{l.text}</p>
-                    </div>
-                  )
-                )}
+                <div className="flex flex-col gap-y-1 pl-1">
+                  {plainLines.map(renderLine)}
+                </div>
                 {c.flavor && !hasSkill && lines.length <= 1 && !c.token && <p className="mt-auto line-clamp-2 text-[0.92em] italic text-[#6b7387]">{c.flavor}</p>}
               </div>
 
@@ -433,56 +488,42 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
               {/* 2. jendela gambar dengan bingkai metalik */}
               <div
                 className={clsx(
-                  'mx-[0.3em] mt-[0.1em] shrink-0 rounded-[0.35em]',
-                  !fullArt && 'p-[0.1em] shadow-[0_0.05em_0.2em_rgba(0,0,0,.35)]',
+                  'mx-[0.3em] mt-[0.1em] overflow-hidden shrink-0 rounded-[0.35em]',
+                  !fullArt && ' shadow-[0_0.05em_0.2em_rgba(0,0,0,.35)]',
                 )}
                 style={fullArt ? { background: 'transparent', pointerEvents: 'none' } : { background: 'linear-gradient(135deg,#fff6c9,#d9c27a 35%,#f4efd2 55%,#b9a45c 80%,#fff3b8)' }}
               >
-                {/* 2. gambar */}
-                {fullArt ? (
-                  // spacer transparan, hanya menjaga posisi teks
-                  <div aria-hidden className="h-[6.2em] shrink-0 border-0 bg-transparent" style={{ pointerEvents: 'none' }} />
-                ) : (
-                  <div className="relative h-[6.2em] w-full shrink-0 overflow-hidden border-y border-black/30">
-                    {c.img ? (
-                      <img src={artSrc} onError={useOriginal(c.img)} decoding="async" alt={c.name} loading="lazy" draggable={false} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="h-full w-full" style={{ background: `linear-gradient(135deg, ${el.from}, ${el.to})` }} />
-                    )}
-                  </div>
-                )}
+                {/* 2. jendela gambar: full lebar, tanpa bingkai/padding */}
+                <div
+                  className={clsx(
+                    'art-window relative shrink-0 overflow-hidden',
+                    fullArt && 'pointer-events-none bg-transparent',
+                  )}
+                >
+                  {fullArt ? (
+                    <div aria-hidden className="h-[6.2em] shrink-0 bg-transparent" />
+                  ) : (
+                    <div className="relative h-[6.2em] w-full overflow-hidden rounded-[0.25em] bg-[#0d1017] shadow-[inset_0_0_0.2em_rgba(0,0,0,.5)]">
+                      {c.img ? (
+                        <img src={artSrc} onError={useOriginal(c.img)} decoding="async" alt={c.name} loading="lazy" draggable={false} className="block h-full w-full scale-[1.1] object-cover" />
+                      ) : (
+                        <div className="h-full w-full" style={{ background: `linear-gradient(135deg, ${el.from}, ${el.to})` }} />
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
-            <div className="mx-[0.7em] mt-[1em] flex min-h-0 flex-1 flex-col gap-[0.8em] overflow-hidden text-[0.4em] leading-[1.25]">
+            <div className="mx-[0.25em] mt-[1em] flex min-h-0 flex-1 flex-col gap-[0.8em] overflow-hidden text-[0.4em] leading-[1.25]">
             {/* efek "dipanggil" selalu paling atas */}
             {abilityBlock}
 
-            {hasSkill && (
-              <div className="shrink-0">
-                <div className="flex items-center gap-[0.6em]">
-                  <span className="flex shrink-0 items-center gap-[0.1em] text-[1.6em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
-                  <b className="skill-name min-w-0 truncate text-[1.1em] font-black leading-[1.1]">{c.skill.name}</b>
-                  {skDmg != null && <span className="dmg-badge ml-auto shrink-0" style={{ zoom: 0.85, marginRight: '0.4em' }}>{skDmg}</span>}
-                </div>
-                <p className="mt-[0.25em] line-clamp-4 pl-1 pt-1 text-[#aab1c2]">{skillDesc(c)}</p>
-              </div>
-            )}
+            {skillBlocks.map(renderSkill)}
 
             <div className="flex flex-col gap-y-1 pl-1">
-              {otherLines.map((l, i) =>
-                l.skill && !hasSkill ? (
-                  <div key={i} className="shrink-0">
-                    <div className="flex items-center gap-[0.6em]">
-                      <span className="flex shrink-0 items-center gap-[0.1em] [&_*]:shrink-0"><EnergyCost cost={skillCost(c)} /></span>
-                      <b className="skill-name min-w-0 truncate text-[1.1em] font-black leading-[1.1]">{l.k}</b>
-                    </div>
-                    <p className="mt-[0.25em] line-clamp-4 text-[#aab1c2]">{l.text}</p>
-                  </div>
-                ) : (
-                  renderLine(l, i)
-                )
-              )}
+              {plainLines.map(renderLine)}
             </div>
+
           </div>
 
           {/* 4. ATK / DEF: bar kecil di paling bawah */}

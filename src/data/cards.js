@@ -1055,6 +1055,26 @@ LIST.forEach((c) => {
 });
 
 // =====================================================================
+//  GAMBAR KARTU ALAM — file ada di /public/alam (alam1.jpg ... alam5.jpg)
+//  Ubah angka di sini kalau ingin menukar gambar antar kartu.
+// =====================================================================
+const ALAM_IMG = {
+  // ---------- monster legendaris ----------
+  alm_cernunnos: 1,   // Xernunnos
+  alm_yggdrasil: 2,   // Yggdrasaur
+  alm_demeter: 3,     // Demeterra
+
+  // ---------- monster epik ----------
+  alm_ular: 4,        // Serpermoss
+  alm_gajah: 5,       // Phanforest
+};
+
+LIST.forEach((c) => {
+  const n = ALAM_IMG[c.id];
+  if (n) c.img = `/alam/alam${n}.jpg`;
+});
+
+// =====================================================================
 //  GAMBAR KARTU API NON-MONSTER — file ada di /public/api (api31.jpg ... api42.jpg)
 // =====================================================================
 const API_IMG = {
@@ -1464,11 +1484,11 @@ const TRAINER_GRAD = {
 };
 
 LIST.forEach((c) => {
-  if (c.element !== 'netral' || c.skin === 'trainer') return;
+  if (c.element !== 'netral') return;
   c.tag = 'TRAINER';
-  c.skin = 'trainer';
   c.foil = null;
-  c.grad = TRAINER_GRAD[c.rarity] || TRAINER_GRAD.C;
+  delete c.skin;   // pakai frame biasa
+  delete c.grad;
 });
 
 // =====================================================================
@@ -1521,6 +1541,10 @@ LIST.forEach((c) => {
   }
 });
 
+LIST.forEach((c) => {
+  if (c.skin === 'trainer') { delete c.skin; delete c.grad; }
+});
+
 export const ALL_CARDS = LIST;
 export const CARDS = Object.fromEntries([...LIST, ...Object.values(TOKENS)].map((c) => [c.id, c]));
 
@@ -1532,6 +1556,16 @@ export const getCard = (id) => CARDS[id];
 
 // ability tambahan (daftarnya di data/cardAbility.js)
 Object.entries(CARD_ABILITY).forEach(([id, key]) => { if (CARDS[id]) CARDS[id].ability = key; });;
+
+const MAX_SKILL_PARTS = 2;
+ALL_CARDS.forEach((c) => {
+  if (c.type !== 'monster' || !c.skill) return;
+  const abilityParts = c.ability ? 1 : 0;
+  const maxFx = Math.max(1, MAX_SKILL_PARTS - abilityParts);
+  if (c.skill.fx.length > maxFx) {
+    c.skill = { ...c.skill, fx: c.skill.fx.slice(0, maxFx) };
+  }
+});
 // flip-feature
 
 // =====================================================================
