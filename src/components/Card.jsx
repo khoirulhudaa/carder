@@ -328,12 +328,9 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
       )}
       style={{ width: '10em', height: '16em', ...FONT }}
 
-      // size card for mobile device
-      // style={{ width: '100%', height: '16.5em', ...FONT }}
-
     >
       <div
-        className={clsx('card-inner absolute inset-0 rounded-[0.6em] p-[0.08em]', foil && `frame-anim frame-${foil}`, trainer && 'trainer-frame', plain && 'silver-frame')}
+        className={clsx('card-inner absolute inset-0 rounded-[0.6em] p-[0.28em]', foil && `frame-anim frame-${foil}`, trainer && 'trainer-frame', plain && 'silver-frame')}
         style={{
           ...frameStyle,
           boxShadow: selected
@@ -370,13 +367,6 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                     {c.race ? ` · ${c.race}` : ''}
                   </div>
                 </div>
-                {/* <span
-                  className="flex h-[1.5em] w-[1.5em] shrink-0 items-center justify-center rounded-full border text-[0.78em] font-semibold leading-none"
-                  style={{ borderColor: `${accent}`, color: accent, background: `${accent}14` }}
-                  title="Biaya"
-                >
-                  {c.cost}
-                </span> */}
               </div>
 
               <div className={clsx('relative mx-[0.45em] mt-[0.35em] shrink-0 overflow-hidden rounded-[0.35em] ring-1 ring-inset ring-white/10 gold-art', hasSkill ? 'h-[6em]' : 'h-[6em]')}>
