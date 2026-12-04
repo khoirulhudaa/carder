@@ -1184,16 +1184,6 @@ export default function Duel({ config, onExit, onRematch }) {
                 </div>
               </FitWidth>
 
-              {/* <div className="flex flex-wrap gap-1.5 text-[11px]">
-                {[
-                  `Cost ${CARDS[shownId].cost}`,
-                  ELEMENTS[CARDS[shownId].element]?.name,
-                  RARITY[CARDS[shownId].rarity]?.name,
-                ].filter(Boolean).map((t) => (
-                  <span key={t} className="rounded-full border border-white/30 bg-black/30 px-2 py-0.5 font-bold text-white">{t}</span>
-                ))}
-              </div> */}
-
               {shown?.side != null && shown.slot != null && <InstanceInfo g={g} side={shown.side} slot={shown.slot} />}
 
               {lines.length > 0 && (
