@@ -1062,11 +1062,39 @@ const ALAM_IMG = {
   // ---------- monster legendaris ----------
   alm_cernunnos: 1,   // Xernunnos
   alm_yggdrasil: 2,   // Yggdrasaur
-  alm_demeter: 3,     // Demeterra
+  alm_demeter:   3,   // Demeterra
 
   // ---------- monster epik ----------
-  alm_ular: 4,        // Serpermoss
-  alm_gajah: 5,       // Phanforest
+  alm_ular:      4,   // Serpermoss
+  alm_gajah:     5,   // Phanforest
+
+  // ---------- monster lainnya (alam6–alam12) ----------
+  alm_tunas:     6,  // Bulbsprig
+  alm_peri:      7,  // Sylvafae
+  alm_rusa:      8,  // Viridear
+  alm_druid:     9,  // Torroot
+  alm_ent:       10,  // Trevenent
+  alm_dewi:      11,  // Celebrine
+  alm_jamur:     12,  // Amoonspore
+
+  // ---------- alam13–16 (.jpg) ----------
+  alm_harimau:   13,   // Meowgrove
+  alm_lebah:     14,   // Apiqueen
+  alm_madu:      15,   // Honeyursa
+  alm_dryad:     16,   // Florgella
+  alm_treant:   17,   // Sudowarden
+  alm_kelinci:  18,   // Cloverlop
+  alm_pemburu:  19,   // Dartrixen
+  alm_tabib:    20,   // Comfroot
+  rl_benih:     21,   // Genesis Seed
+  sp_semi:      22,   // Everspring
+  fd_bunga:     23,   // Evergarden Meadow
+  tr_akar:      24,   // Rootbind Snare
+  sp_panen:     25,   // Grand Harvest
+  rl_jubah:     26,   // Mosswoven Cloak
+  tr_alam:      27,   // Bramble Trap
+  fd_alam:      28,   // Ancient Woods
+  sp_pelukan:   29,   // Verdant Hug
 };
 
 LIST.forEach((c) => {
