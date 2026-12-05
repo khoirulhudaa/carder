@@ -1,18 +1,51 @@
 import clsx from 'clsx';
-import { Eraser, Info, Plus, Save, Trash2, Wand2 } from 'lucide-react';
+import { Eraser, Info, Plus, Save, SlidersHorizontal, Trash2, Wand2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CardGrid from '../components/CardGrid.jsx';
 import Header from '../components/Header.jsx';
 // import CardModal from '../components/CardModal.jsx';
+import { ChevronDown } from 'lucide-react';
+import CardDetailModal from '../components/cardDetailModal.jsx';
 import { FilterBar, useFilters } from '../components/Filters.jsx';
-import { CARDS } from '../data/cards.js';
+import PageBg from '../components/HexField.jsx';
+import { ALL_CARDS, CARDS } from '../data/cards.js';
+import { KEYWORDS } from '../data/effects.js';
 import { ELEMENT_LIST, ELEMENTS } from '../data/elements.js';
+import { ABILITIES } from '../engine/abilities.js';
 import { DECK_MAX, DECK_MIN, RARITY } from '../engine/constants.js';
 import { autoDeck, copyLimit, countIds, validateDeck } from '../engine/deck.js';
 import { sfx } from '../lib/sfx.js';
 import { useStore } from '../store/useStore.js';
-import CardDetailModal from '../components/cardDetailModal.jsx';
-import PageBg from '../components/HexField.jsx';
+
+// opsi dibuat otomatis dari kartu yang ada, jadi ability baru ikut muncul sendiri
+const ABILITY_OPTS = [
+  { id: '*', label: 'Punya ability' },
+  ...[...new Set(ALL_CARDS.map((c) => c.ability).filter(Boolean))]
+    .map((k) => ({ id: k, label: ABILITIES[k]?.name ?? k })),
+];
+const KEYWORD_OPTS = [...new Set(ALL_CARDS.flatMap((c) => c.kw || []))]
+  .map((k) => ({ id: k, label: KEYWORDS[k]?.name ?? k }));
+const EFFECT_OPTS = [
+  { id: 'skill', label: 'Skill', test: (c) => !!c.skill },
+  { id: 'summon', label: 'Saat dipanggil', test: (c) => !!c.onSummon?.length },
+  { id: 'death', label: 'Deathrattle', test: (c) => !!c.onDeath?.length },
+  { id: 'start', label: 'Awal giliran', test: (c) => !!c.onStart?.length },
+];
+
+const GROUPS = [
+  { key: 'ability', title: 'Ability', opts: ABILITY_OPTS },
+  { key: 'kw', title: 'Keyword', opts: KEYWORD_OPTS },
+  { key: 'fx', title: 'Efek', opts: EFFECT_OPTS },
+];
+
+const passes = (c, sel) => {
+  const hit = {
+    ability: (id) => (id === '*' ? !!c.ability : c.ability === id),
+    kw: (id) => (c.kw || []).includes(id),
+    fx: (id) => EFFECT_OPTS.find((o) => o.id === id).test(c),
+  };
+  return GROUPS.every(({ key }) => !sel[key].length || sel[key].some(hit[key]));
+};
 
 const PAGE = 30; // jumlah kartu per muatan
 
@@ -29,6 +62,27 @@ export default function DeckBuilder({ onBack }) {
   const [info, setInfo] = useState(null);
   const [toast, setToast] = useState('');
   const f = useFilters();
+
+  const [abSel, setAbSel] = useState({ ability: [], kw: [], fx: [] });
+  const [showAb, setShowAb] = useState(false);
+  const abCount = abSel.ability.length + abSel.kw.length + abSel.fx.length;
+  const toggleAb = (key, id) => setAbSel((s) => ({
+    ...s,
+    [key]: s[key].includes(id) ? s[key].filter((x) => x !== id) : [...s[key], id],
+  }));
+  
+  const abRef = useRef(null);
+  useEffect(() => {
+    if (!showAb) return undefined;
+    const on = (e) => { if (!abRef.current?.contains(e.target)) setShowAb(false); };
+    const esc = (e) => { if (e.key === 'Escape') setShowAb(false); };
+    document.addEventListener('pointerdown', on);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', on);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [showAb]);
 
   const counts = useMemo(() => countIds(cur.cards), [cur.cards]);
   const check = validateDeck(cur.cards, collection);
@@ -88,7 +142,7 @@ export default function DeckBuilder({ onBack }) {
     say(ids.length < DECK_MIN ? `Koleksi ${ELEMENTS[el].name} belum cukup (${ids.length} kartu)` : 'Deck diisi otomatis');
   };
 
-  const list = f.apply(collection);
+  const list = f.apply(collection).filter((c) => passes(c, abSel));
 
   // render bertahap: tambah kartu saat scroll mendekati bawah
   const sig = `${list.length}|${list[0]?.id}|${list[list.length - 1]?.id}`;
@@ -128,7 +182,56 @@ export default function DeckBuilder({ onBack }) {
       <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 lg:flex-row">
         {/* koleksi (Card Library) */}
         <section className={clsx('flex min-h-0 flex-1 flex-col gap-2', tab !== 'koleksi' && 'hidden lg:flex')}>
-          <FilterBar f={f} />
+          <div className="flex flex-wrap items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <FilterBar f={f} />
+          </div>
+
+          <div ref={abRef} className="relative shrink-0">
+            <button
+              className={clsx('tcg-select flex items-center gap-1.5 !py-2', abCount > 0 && 'ring-2 ring-yellow-300')}
+              onClick={() => setShowAb((v) => !v)}
+              aria-haspopup="listbox"
+              aria-expanded={showAb}
+            >
+              <SlidersHorizontal size={14} />
+              Kemampuan{abCount > 0 && ` (${abCount})`}
+              <ChevronDown size={14} className={clsx('transition', showAb && 'rotate-180')} />
+            </button>
+
+            {showAb && (
+              <div className="panel absolute right-0 top-full z-30 mt-1 max-h-[60vh] w-72 space-y-3 overflow-y-auto p-3">
+                {GROUPS.map(({ key, title, opts }) => (
+                  <div key={key} className="space-y-1.5">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wide text-white/70">{title}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {opts.map((o) => (
+                        <button
+                          key={o.id}
+                          className={clsx('chip', abSel[key].includes(o.id) && 'chip-on')}
+                          onClick={() => toggleAb(key, o.id)}
+                        >
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+
+                <div className="flex items-center justify-between border-t border-white/20 pt-2 text-xs">
+                  <span className="text-white/80">{list.length} kartu</span>
+                  <button
+                    className="btn btn-sm"
+                    disabled={abCount === 0}
+                    onClick={() => setAbSel({ ability: [], kw: [], fx: [] })}
+                  >
+                    <X size={12} /> Reset
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
           <div ref={scrollRef} className="tcg-paper min-h-0 flex-1 overflow-y-auto rounded-md">
             <CardGrid
               items={list.slice(0, limit).map((c) => {

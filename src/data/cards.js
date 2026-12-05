@@ -916,7 +916,28 @@ LIST.forEach((c) => {
   if (n) c.img = `/cahaya/ch${n}.jpg`;
 });
 
-// PETIR_IMG block removed — img sudah di-set langsung di properti tiap kartu (ls9–ls39)
+// ---------- PETIR ⚡ (WAVE 5) ----------
+mon('ptr_siput', 'Snailzap', 'petir', 'C', 1, 400, 400, 700, '🐌', 'Hewan', { summon: [dmg('foe', 200)], img: '/listrik/ls30.jpg' }, 'Lambat, tapi sengatannya tak terduga.');
+mon('ptr_lebah', 'Buzzolt', 'petir', 'C', 2, 800, 300, 700, '🐝', 'Serangga', { kw: ['haste'], summon: [dmg('foe', 250)], img: '/listrik/ls31.jpg' }, 'Suara dengungannya adalah tanda badai datang.');
+mon('ptr_mage', 'Stormscribe', 'petir', 'R', 3, 1200, 500, 1200, '📖', 'Penyihir', { skill: sk('Arc Surge', 2, 'enemyMonster', [dmg('T', 800), stun('T')]), img: '/listrik/ls32.jpg' }, 'Setiap halaman catatannya menyimpan formula petir.');
+mon('ptr_elang', 'Thunderhawk', 'petir', 'R', 3, 1400, 400, 1100, '🦅', 'Burung', { kw: ['haste', 'pierce'], img: '/listrik/ls33.jpg' }, 'Menyambar dari langit sebelum mata bisa mengikuti.');
+mon('ptr_besi', 'Ironjolt', 'petir', 'R', 4, 1500, 1000, 1700, '⚙️', 'Mekanik', { kw: ['shield'], skill: sk('Discharge Armor', 2, null, [dmg('allEnemy', 500)]), img: '/listrik/ls34.jpg' }, 'Zirahnya mengalirkan petir ke seluruh medan saat dihantam.');
+mon('ptr_penyihir_badai', 'Stormara', 'petir', 'E', 5, 2100, 700, 2000, '🧙‍♀️', 'Penyihir', { foil: 'holo', summon: [dmg('randEnemy', 600)], skill: sk('Tempest Arc', 2, 'enemyMonster', [dmg('T', 1100)]), img: '/listrik/ls35.jpg' }, 'Rambutnya selalu berdiri—bukan karena takut, karena penuh muatan.');
+mon('ptr_harimau', 'Raiztigar', 'petir', 'E', 5, 2400, 800, 2300, '🐯', 'Hewan Buas', { foil: 'holo', kw: ['haste'], summon: [dmg('allEnemy', 400)], img: '/listrik/ls36.jpg' }, 'Loreng di tubuhnya adalah bekas sambaran petir yang ia serap.');
+mon('ptr_oracle', 'Oraclestrike', 'petir', 'E', 6, 2200, 900, 2500, '🔮', 'Peramal', { foil: 'rainbow', kw: ['pierce'], summon: [stun('randEnemy'), dmg('foe', 500)], img: '/listrik/ls37.jpg' }, 'Meramal siapa yang akan disambar berikutnya—dan selalu benar.');
+mon('ptr_odin', 'Odinvolt', 'petir', 'L', 7, 3500, 1200, 3600, '🗡️', 'Dewa Perang', {
+  foil: 'rainbow', tag: 'EX', kw: ['pierce'],
+  summon: [dmg('foe', 800), stun('randEnemy')],
+  skill: sk("Gungnir's Bolt", 3, 'enemyMonster', [destroy('T'), dmg('foe', 500)]),
+  img: '/listrik/ls38.jpg',
+}, 'Tombaknya tak pernah meleset. Tidak sekali pun.');
+mon('ptr_susanoo', 'Susanault', 'petir', 'L', 8, 4100, 1300, 4000, '⛩️', 'Dewa Badai', {
+  foil: 'rainbow', tag: 'GX', kw: ['pierce', 'haste'],
+  summon: [dmg('allEnemy', 900), stun('randEnemy')],
+  skill: sk('Totsuka Annihilation', 4, null, [dmg('allEnemy', 1500), dmg('foe', 1000)]),
+  img: '/listrik/ls39.jpg',
+}, 'Dewa yang mengusir badai—dan mendatangkan yang jauh lebih besar.');
+
 
 // =====================================================================
 //  GAMBAR KARTU TRAINER — file ada di /public/trainer (tr1.jpg ... tr39.jpg)
@@ -1523,28 +1544,6 @@ LIST.forEach((c) => {
 // =====================================================================
 //  ★★★★★ GELOMBANG 5 — KARTU PETIR BARU (ls30–ls39) ⚡
 // =====================================================================
-
-// ---------- PETIR ⚡ (WAVE 5) ----------
-mon('ptr_siput', 'Snailzap', 'petir', 'C', 1, 400, 400, 700, '🐌', 'Hewan', { summon: [dmg('foe', 200)], img: '/listrik/ls30.jpg' }, 'Lambat, tapi sengatannya tak terduga.');
-mon('ptr_lebah', 'Buzzolt', 'petir', 'C', 2, 800, 300, 700, '🐝', 'Serangga', { kw: ['haste'], summon: [dmg('foe', 250)], img: '/listrik/ls31.jpg' }, 'Suara dengungannya adalah tanda badai datang.');
-mon('ptr_mage', 'Stormscribe', 'petir', 'R', 3, 1200, 500, 1200, '📖', 'Penyihir', { skill: sk('Arc Surge', 2, 'enemyMonster', [dmg('T', 800), stun('T')]), img: '/listrik/ls32.jpg' }, 'Setiap halaman catatannya menyimpan formula petir.');
-mon('ptr_elang', 'Thunderhawk', 'petir', 'R', 3, 1400, 400, 1100, '🦅', 'Burung', { kw: ['haste', 'pierce'], img: '/listrik/ls33.jpg' }, 'Menyambar dari langit sebelum mata bisa mengikuti.');
-mon('ptr_besi', 'Ironjolt', 'petir', 'R', 4, 1500, 1000, 1700, '⚙️', 'Mekanik', { kw: ['shield'], skill: sk('Discharge Armor', 2, null, [dmg('allEnemy', 500)]), img: '/listrik/ls34.jpg' }, 'Zirahnya mengalirkan petir ke seluruh medan saat dihantam.');
-mon('ptr_penyihir_badai', 'Stormara', 'petir', 'E', 5, 2100, 700, 2000, '🧙‍♀️', 'Penyihir', { foil: 'holo', summon: [dmg('randEnemy', 600)], skill: sk('Tempest Arc', 2, 'enemyMonster', [dmg('T', 1100)]), img: '/listrik/ls35.jpg' }, 'Rambutnya selalu berdiri—bukan karena takut, karena penuh muatan.');
-mon('ptr_harimau', 'Raiztigar', 'petir', 'E', 5, 2400, 800, 2300, '🐯', 'Hewan Buas', { foil: 'holo', kw: ['haste'], summon: [dmg('allEnemy', 400)], img: '/listrik/ls36.jpg' }, 'Loreng di tubuhnya adalah bekas sambaran petir yang ia serap.');
-mon('ptr_oracle', 'Oraclestrike', 'petir', 'E', 6, 2200, 900, 2500, '🔮', 'Peramal', { foil: 'rainbow', kw: ['pierce'], summon: [stun('randEnemy'), dmg('foe', 500)], img: '/listrik/ls37.jpg' }, 'Meramal siapa yang akan disambar berikutnya—dan selalu benar.');
-mon('ptr_odin', 'Odinvolt', 'petir', 'L', 7, 3500, 1200, 3600, '🗡️', 'Dewa Perang', {
-  foil: 'rainbow', tag: 'EX', kw: ['pierce'],
-  summon: [dmg('foe', 800), stun('randEnemy')],
-  skill: sk("Gungnir's Bolt", 3, 'enemyMonster', [destroy('T'), dmg('foe', 500)]),
-  img: '/listrik/ls38.jpg',
-}, 'Tombaknya tak pernah meleset. Tidak sekali pun.');
-mon('ptr_susanoo', 'Susanault', 'petir', 'L', 8, 4100, 1300, 4000, '⛩️', 'Dewa Badai', {
-  foil: 'rainbow', tag: 'GX', kw: ['pierce', 'haste'],
-  summon: [dmg('allEnemy', 900), stun('randEnemy')],
-  skill: sk('Totsuka Annihilation', 4, null, [dmg('allEnemy', 1500), dmg('foe', 1000)]),
-  img: '/listrik/ls39.jpg',
-}, 'Dewa yang mengusir badai—dan mendatangkan yang jauh lebih besar.');
 
 // =====================================================================
 //  ★ KARTU GOLD (full-art) — 5 kartu terbaik tiap elemen

@@ -186,9 +186,9 @@ export function AbilityBadge({ ability }) {
       {ability === 'flip' && FLIP_CHIPS.map(({ key, bg }) => (
         <span
           key={key}
-          className={clsx('rounded-[0.35em] border border-white/70 px-[0.4em] py-[0.15em] font-black leading-none text-white', bg)}
+          className={clsx('rounded-[0.35em] border border-white/70 px-[0.4em] py-[0.15em] leading-none !text-white', bg)}
         >
-          <span className="relative top-[0.1px] mr-[1px]">
+          <span className="relative top-[0.1px] mr-[1px] !text-white">
             ×
           </span>
           {FLIP_MULT[key]}
