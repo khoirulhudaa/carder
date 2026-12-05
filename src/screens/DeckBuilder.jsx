@@ -12,6 +12,7 @@ import { autoDeck, copyLimit, countIds, validateDeck } from '../engine/deck.js';
 import { sfx } from '../lib/sfx.js';
 import { useStore } from '../store/useStore.js';
 import CardDetailModal from '../components/cardDetailModal.jsx';
+import PageBg from '../components/HexField.jsx';
 
 const PAGE = 30; // jumlah kartu per muatan
 
@@ -112,7 +113,8 @@ export default function DeckBuilder({ onBack }) {
   const isSaved = decks.some((d) => d.id === cur.id);
 
   return (
-    <div className="flex h-[100dvh] flex-col">
+    <div className="page-root flex h-[100dvh] flex-col">
+      <PageBg />
       <Header title="Decks" onBack={onBack} compact>
         <div className="flex gap-1 lg:hidden">
           {['koleksi', 'deck'].map((t) => (
@@ -217,7 +219,7 @@ export default function DeckBuilder({ onBack }) {
             <select
               value=""
               onChange={(e) => e.target.value && fill(e.target.value)}
-              className="tcg-select flex-1 !py-2"
+              className="tcg-select bg-white flex-1 !py-2"
             >
               <option value="">Isi otomatis…</option>
               {ELEMENT_LIST.map((e) => (

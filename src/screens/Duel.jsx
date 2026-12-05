@@ -9,6 +9,7 @@ import Card, { AbilityBadge } from '../components/Card.jsx';
 import CutIns from '../components/CutIn.jsx';
 import DuelLog from '../components/duelLog.jsx';
 import CardBackFace from '../components/cardBackFace.jsx';
+import { HexField } from '../components/HexField.jsx';
 import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
 import FlipOverlay from '../components/flipOverlay.jsx';
 import CardDetailModal from '../components/cardDetailModal.jsx';
@@ -538,21 +539,6 @@ function useIsMobile() {
     return () => mq.removeEventListener('change', on);
   }, []);
   return m;
-}
-
-const HEX_COLS = 40;
-const HEX_ROWS = 24;
-const HEX_CELLS = Array.from({ length: HEX_ROWS }, (_, r) => (
-  <div key={r} className={clsx('hex-row', r % 2 && 'odd')}>
-    {Array.from({ length: HEX_COLS }, (_, c) => {
-      const d = Math.hypot(c - HEX_COLS / 2, (r - HEX_ROWS / 2) * 1.6) * 35; // makin jauh dari tengah, makin telat
-      return <i key={c} className="hex" style={{ '--d': `${Math.round(d)}ms` }} />;
-    })}
-  </div>
-));
-
-function HexField() {
-  return <div className="hex-field" aria-hidden>{HEX_CELLS}</div>;
 }
 
 export default function Duel({ config, onExit, onRematch }) {

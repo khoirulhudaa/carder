@@ -2,6 +2,7 @@ import Header from '../components/Header.jsx';
 import { ELEMENT_LIST, ELEMENTS, relations } from '../data/elements.js';
 import { KEYWORDS } from '../data/effects.js';
 import { START_LP, SLOTS, START_HAND, HAND_LIMIT, MAX_MANA, DECK_MIN, DECK_MAX } from '../engine/constants.js';
+import PageBg from '../components/HexField.jsx';
 
 const Section = ({ title, children }) => (
   <section className="panel space-y-2 p-4">
@@ -12,7 +13,8 @@ const Section = ({ title, children }) => (
 
 export default function Rules({ onBack }) {
   return (
-    <div className="flex h-[100dvh] flex-col">
+    <div className="page-root flex h-[100dvh] flex-col">
+      <PageBg />
       <Header title="Cara Main" onBack={onBack} />
       <div className="mx-auto w-full max-w-8xl flex-1 space-y-4 overflow-y-auto p-4 pb-10">
         <Section title="🎯 Tujuan">

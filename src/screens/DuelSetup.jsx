@@ -1,15 +1,15 @@
-import { useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import Card from '../components/Card.jsx';
-import Header from '../components/Header.jsx';
 import EnergyIcon from '../components/EnergyIcon.jsx';
-import { useStore } from '../store/useStore.js';
+import Header from '../components/Header.jsx';
 import { CARDS } from '../data/cards.js';
-import { OPPONENTS, DIFFICULTIES, buildEnemyDeck } from '../data/opponents.js';
 import { ELEMENTS } from '../data/elements.js';
+import { DIFFICULTIES, OPPONENTS, buildEnemyDeck } from '../data/opponents.js';
 import { validateDeck } from '../engine/deck.js';
 import { sfx } from '../lib/sfx.js';
+import { useStore } from '../store/useStore.js';
+import PageBg from '../components/HexField.jsx';
 
 const GAP = 8;
 const MIN_SCALE = 0.8; // kartu tidak dikecilkan di bawah ini; selebihnya digulir
@@ -105,7 +105,8 @@ export default function DuelSetup({ onBack, onStart }) {
   };
 
   return (
-    <div className="flex h-[100dvh] flex-col">
+    <div className="page-root flex h-[100dvh] flex-col">
+      <PageBg />
       <Header title="Trainer Challenge" onBack={onBack} />
       <div className="mx-auto min-h-0 w-full max-w-8xl flex-1 space-y-5 overflow-y-auto p-3 sm:p-3 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 lg:space-y-0 lg:overflow-hidden">
        {/* ===== kiri: pilih elemen lawan ===== */}

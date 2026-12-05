@@ -10,6 +10,7 @@ import { PACK_PRICE, ELEMENT_PACK_PRICE } from '../engine/constants.js';
 import { sfx } from '../lib/sfx.js';
 import { tearSound } from '../lib/sfxtear.js';
 import { TEST_UNLIMITED_COINS, TEST_COINS, MAX_RANK, drawCard, rankOf } from '../lib/pulls.js';
+import PageBg from '../components/HexField.jsx';
 
 /* ------------------------------------------------------------------ */
 /*  Bungkus pack foil + efek sobek                                    */
@@ -375,7 +376,8 @@ export default function Shop({ onBack }) {
   };
 
   return (
-    <div className="flex h-[100dvh] flex-col">
+    <div className="page-root flex h-[100dvh] flex-col">
+      <PageBg />
       <Header title="Shop" onBack={onBack} />
       <div className="mx-auto w-full max-w-8xl flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
         <section className="panel flex flex-col items-center gap-5 p-5 text-center sm:flex-row sm:text-left">

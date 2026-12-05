@@ -9,6 +9,7 @@ import Header from '../components/Header.jsx';
 import { ALL_CARDS } from '../data/cards.js';
 import { sfx } from '../lib/sfx.js';
 import { useStore } from '../store/useStore.js';
+import PageBg from '../components/HexField.jsx';
 
 const PAD = 1.2;
 const FLIP_MS = 0.85;
@@ -264,7 +265,8 @@ export default function Collection({ onBack }) {
   }
 
   return (
-    <div className="flex h-[100dvh] flex-col">
+    <div className="page-root flex h-[100dvh] flex-col">
+      <PageBg />
       <Header title="Card Library" onBack={onBack} />
 
       <div className="shrink-0 space-y-2 border-b-2 border-cyan-400/50 bg-[#0a2f63]/90 p-3">

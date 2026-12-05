@@ -12,6 +12,7 @@ import {
   BASE_WEIGHT, MAX_RANK, TEST_COINS, TEST_UNLIMITED_COINS,
   addCards, drawCard, rankColor, rankOf,
 } from '../lib/pulls.js';
+import PageBg from '../components/HexField.jsx';
 
 /* ------------------------------------------------------------------ */
 /*  Aturan gacha                                                      */
@@ -273,7 +274,8 @@ export default function Gacha({ onBack }) {
   const rates = Object.keys(RARITY).map((k, i) => ({ name: RARITY[k].name, pct: BASE_WEIGHT[i] ?? 0, color: rankColor(i) }));
 
   return (
-    <div className="flex h-[100dvh] flex-col">
+    <div className="page-root flex h-[100dvh] flex-col">
+      <PageBg />
       <Header title="Gacha" onBack={onBack} />
       <div className="mx-auto w-full max-w-8xl flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
         {/* lingkaran pemanggilan */}

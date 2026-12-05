@@ -9,6 +9,7 @@ import { describeCard } from '../data/describe.js';
 import { sfx } from '../lib/sfx.js';
 import { bgm } from '../lib/bgm.js';
 import { FUSE_COPIES, canDonate, fuse, previewFused } from '../lib/fusion.js';
+import PageBg from '../components/HexField.jsx';
 
 function lines(id) {
   try { return describeCard(CARDS[id]); } catch (e) { return []; }
@@ -296,14 +297,10 @@ export default function Fusion({ onBack }) {
   };
 
   return (
-    <div className="flex h-[100dvh] flex-col">
+    <div className="page-root flex h-[100dvh] flex-col">
+      <PageBg />
       <Header title="Fusi Skill" onBack={onBack} />
       <div className="mx-auto w-full max-w-8xl flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
-        <p className="text-sm text-slate-400">
-          Kumpulkan <b className="text-white">{FUSE_COPIES} salinan</b> kartu yang sama, lalu ambil skill/efek dari kartu <b className="text-white">Biasa atau Langka</b> milikmu.
-          Hasilnya satu kartu baru: stat kartu dasar dengan skill/efek donor. {FUSE_COPIES} salinan kartu dasar akan terpakai, kartu donor tidak.
-        </p>
-
         <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
           <div className="space-y-6">
             <section>

@@ -9,6 +9,7 @@ import { useStore } from '../store/useStore.js';
 import { ALL_CARDS } from '../data/cards.js';
 import { PACK_PRICE } from '../engine/constants.js';
 import { sfx } from '../lib/sfx.js';
+import PageBg from '../components/HexField.jsx';
 
 /* ------------------------------------------------------------------ */
 /*  Data tampilan                                                     */
@@ -97,6 +98,7 @@ function Backdrop() {
   return (
     <>
       {/* <video src="/bg3.mp4" autoPlay muted loop className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat" /> */}
+      <img src="/bg3.jpg" alt="" aria-hidden className="blur-[1px] md:flex hidden pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat" /> 
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
@@ -262,7 +264,8 @@ export default function Menu({ go }) {
   ];
 
   return (
-    <div className="no-select relative h-[100dvh] w-full overflow-hidden text-white">
+    <div className="page-root no-select relative h-[100dvh] w-full overflow-hidden text-white">
+      <PageBg />
       <style>{`
         @keyframes lb-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
         @keyframes lb-shine { 0% { transform: translateX(-140%) skewX(-20deg); } 60%,100% { transform: translateX(420%) skewX(-20deg); } }
@@ -272,7 +275,6 @@ export default function Menu({ go }) {
       `}</style>
 
       <Backdrop />
-
       {/* ===== BAR ATAS ===== */}
       <header
         className="absolute inset-x-0 top-0 z-30 flex items-center gap-3 pb-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-md sm:gap-4 sm:px-3"
