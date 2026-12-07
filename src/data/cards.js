@@ -1706,3 +1706,48 @@ const FLIP_SPELLS = [
 FLIP_SPELLS.forEach((id) => { if (CARDS[id]) CARDS[id].ability = 'flip'; });
 
 console.log('Fate Flip:', ALL_CARDS.filter((c) => c.ability === 'flip').map((c) => c.name));
+
+// =====================================================================
+//  ABILITY & SKILL BARU (angka sudah skala final)
+// =====================================================================
+const volley = (n, times) => ({ op: 'volley', to: 'randEnemy', n, times });
+const forceSwap = () => ({ op: 'forceSwap' });
+const search = (el) => ({ op: 'search', el });
+const pullEnergy = (n) => ({ op: 'pullEnergy', n });
+const benchOnly = (e) => ({ ...e, benchOnly: true });
+
+const give = (ids, patch) => ids.forEach((id) => { if (CARDS[id]) patch(CARDS[id]); });
+const addStart = (e) => (c) => { c.onStart = [...(c.onStart || []), e]; };
+const addSummon = (e) => (c) => { c.onSummon = [...(c.onSummon || []), e]; };
+const setSkill = (name, t, fx) => (c) => {
+  c.skill = { ...c.skill, name: name ?? c.skill?.name, t, fx, cost: c.skill?.cost ?? COST_N[c.rarity] ?? 1 };
+};
+
+// --- ABILITY 1: dari Bench, damage tiap awal giliran ke monster lawan acak
+give(['agn_ninja', 'ptr_elektro', 'alm_pemburu', 'api_pemanah'], addStart(benchOnly(dmg('randEnemy', 10))));
+
+// --- ABILITY 2: paksa Active lawan mundur ke Bench tiap awal giliran
+give(['agn_griffin', 'agn_roc'], addStart(forceSwap()));
+
+// --- ABILITY 3: serangan biasa yang diterima berkurang 20
+give(['tnh_golem', 'ntr_golembesi', 'air_kura', 'ntr_golemperunggu'], (c) => { c.reduce = 20; });
+
+// --- ABILITY 4: kebal serangan biasa dari kartu Legendary
+give(['chy_paladin', 'ntr_penjaga', 'tnh_armadilo'], (c) => { c.ward = true; });
+
+// --- ABILITY 5: saat dipanggil, cari 1 kartu Trainer/Netral dari deck
+give(['ntr_pemburu', 'ntr_penyihir_agung', 'ntr_bard'], addSummon(search('netral')));
+
+// --- SKILL A: damage ke target + damage kecil ke semua Bench
+give(['api_penyihir'],  setSkill(null, 'enemyMonster', [dmg('T', 80), dmg('allBench', 10)]));
+give(['ptr_dukun'],     setSkill(null, 'enemyMonster', [dmg('T', 80), dmg('allBench', 10)]));
+give(['glp_iblis'],     setSkill(null, 'enemyMonster', [dmg('T', 100), dmg('allBench', 15)]));
+
+// --- SKILL B: tembakan acak berkali-kali
+give(['ptr_penyihir_badai'], setSkill('Tempest Volley', null, [volley(30, 4)]));
+give(['ptr_oracle'],         setSkill('Fate Volley', null, [volley(35, 3)]));
+give(['alm_harimau'],        setSkill('Thorn Barrage', null, [volley(25, 4)]));
+
+// --- SKILL C: tarik energi dari Bench lalu damage besar
+give(['ptr_tesla'],       setSkill('Coil Surge', 'enemyMonster', [pullEnergy(2), dmg('T', 110)]));
+give(['api_salamander'],  setSkill('Lava Surge', 'enemyMonster', [pullEnergy(2), dmg('T', 110)]));

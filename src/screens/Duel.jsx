@@ -1262,13 +1262,6 @@ export default function Duel({ config, onExit, onRematch }) {
                 </div>
               )}
               {CARDS[shownId].ability === 'flip' && <AbilityBadge ability="flip" />}
-              {CARDS[shownId].kw?.length > 0 && (
-                <div className="space-y-1.5 rounded-md border border-white/25 bg-black/35 p-2.5 text-xs leading-snug">
-                  <ul className="space-y-1 text-[11px] leading-snug text-white/75">
-                    {CARDS[shownId].kw.map((k) => <li key={k}><b className="text-white">{KEYWORDS[k]?.name ?? k}</b> <br /> {KEYWORDS[k]?.desc}</li>)}
-                  </ul>
-                </div>
-              )}
             </>
           ) : (
             <p className="rounded-md border border-dashed border-white/30 p-4 text-center text-xs text-white/70">
@@ -1435,6 +1428,9 @@ export default function Duel({ config, onExit, onRematch }) {
                 <div className="max-h-24 space-y-0.5 overflow-y-auto text-[11px] leading-snug">
                   {describeCard(CARDS[selInfo.cardId]).map((l, i) => (
                     <p key={i}><b className={l.skill ? 'text-violet-300' : 'text-yellow-200'}>{l.k}:</b> {l.text}</p>
+                  ))}
+                  {CARDS[selInfo.cardId].kw?.map((k) => (
+                    <p key={k}><b className="text-white">{KEYWORDS[k]?.name ?? k}:</b> {KEYWORDS[k]?.desc}</p>
                   ))}
                 </div>
               </div>

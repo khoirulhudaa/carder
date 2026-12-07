@@ -1,5 +1,4 @@
 import { CARDS } from './cards.js';
-import { KEYWORDS } from './effects.js';
 import { ELEMENTS } from './elements.js';
 
 const TO = {
@@ -79,8 +78,6 @@ export function describeCard(c) {
         if (c.onStart)  out.push({ k: 'Awal giliran', text: describeFx(c.onStart) });
         if (c.onAttack) out.push({ k: 'Saat menyerang', text: describeFx(c.onAttack) });
         if (c.onDeath)  out.push({ k: 'Saat mati', text: describeFx(c.onDeath) });
-        (c.kw || []).forEach((k) =>
-          out.push({ k: KEYWORDS[k]?.name ?? k, text: KEYWORDS[k]?.desc ?? '' }));
       }
 
     if (c.skill) {
@@ -100,7 +97,7 @@ export function describeCard(c) {
     if (c.atk) p.push(`+${c.atk} ATK`);
     if (c.def) p.push(`+${c.def} DEF`);
     if (c.hp) p.push(`+${c.hp} HP`);
-    out.push({ k: 'Pasang ke monster', text: p.join(' ') + (c.kw.length ? ' · ' + c.kw.map((k) => KEYWORDS[k].name).join(', ') : '') });
+    out.push({ k: 'Pasang ke monster', text: p.join(' ') });
   } else if (c.type === 'trap') {
     out.push({ k: TRIGGER[c.trigger], text: describeFx(c.fx) });
   } else if (c.type === 'field') {

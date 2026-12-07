@@ -336,6 +336,55 @@ function applyOne(s, ctx, e) {
         }
       }
       break;
+    case 'volley': // tembakan acak berulang
+      for (let k = 0; k < e.times; k++) {
+        const t = resolveTargets(s, ctx, 'randEnemy')[0];
+        if (!t) break;
+        damageMonster(s, t.side, t.slot, e.n, { element: ctx.element });
+        mech.react(s, t.side, t.slot, ctx.element);
+        if (s.winner) break;
+      }
+      break;
+
+    case 'forceSwap': { // paksa Active lawan mundur ke Bench
+      const side = opp(ctx.side);
+      const m = s.players[side].monsters;
+      const benches = BENCH.filter((i) => m[i]);
+      if (!m[ACTIVE] || !benches.length) break;
+      const b = benches[rand(benches.length)];
+      [m[ACTIVE], m[b]] = [m[b], m[ACTIVE]];
+      emit(s, { type: 'swap', side, a: ACTIVE, b });
+      log(s, `${CARDS[m[ACTIVE].id].name} dipaksa maju menjadi Aktif.`, side);
+      break;
+    }
+
+    case 'search': { // cari kartu dari deck ke tangan
+      const p = s.players[ctx.side];
+      const hits = p.deck.map((c, i) => ({ c, i })).filter(({ c }) => CARDS[c.id].element === e.el);
+      if (!hits.length || p.hand.length >= HAND_LIMIT) break;
+      const pick = hits[rand(hits.length)];
+      p.deck.splice(pick.i, 1);
+      p.hand.push(pick.c);
+      emit(s, { type: 'draw', side: ctx.side });
+      log(s, `${CARDS[pick.c.id].name} dicari dari deck ke tangan.`, ctx.side);
+      break;
+    }
+
+    case 'pullEnergy': { // pindahkan energi dari Bench ke monster ini
+      const p = s.players[ctx.side];
+      const dst = p.monsters[ctx.src];
+      if (!dst) break;
+      let left = e.n;
+      for (const i of BENCH) {
+        const m = p.monsters[i];
+        while (m && i !== ctx.src && m.energy?.length && left > 0) { (dst.energy ||= []).push(m.energy.pop()); left--; }
+      }
+      if (left < e.n) {
+        emit(s, { type: 'attach', side: ctx.side, slot: ctx.src, el: dst.energy[dst.energy.length - 1] });
+        log(s, `${CARDS[dst.id].name} menarik ${e.n - left} energi dari Bench.`, ctx.side);
+      }
+      break;
+    }
     case 'gainEnergy':
       for (const t of targets) {
         const m = s.players[t.side].monsters[t.slot];
@@ -592,7 +641,10 @@ function startTurn(s, side) {
     const m = p.monsters[slot];
     if (!m) continue;
     const d = CARDS[m.id];
-    if (d.onStart) runFx(s, { side, src: slot, element: d.element }, d.onStart);
+    if (d.onStart) {
+      const list = slot === ACTIVE ? d.onStart.filter((e) => !e.benchOnly) : d.onStart;
+      if (list.length) runFx(s, { side, src: slot, element: d.element }, list);
+    }
   }
 }
 
@@ -850,7 +902,15 @@ function doAttack(s, side, slot, target) {
   const T = statsOf(s, eSide, target);
   const pierce = A.kw.includes('pierce');
   const raw = round10(A.atk * elementMultiplier(A.element, T.element) * mods.mult);
-  const toTarget = t.pos === 'def' && !pierce ? Math.max(0, raw - T.def) : raw;
+  let toTarget = t.pos === 'def' && !pierce ? Math.max(0, raw - T.def) : raw;
+  const tc = CARDS[t.id];
+  if (!(t.silence > 0)) {
+    if (tc.reduce) toTarget = Math.max(0, toTarget - tc.reduce);
+    if (tc.ward && d.rarity === 'L') {
+      toTarget = 0;
+      log(s, `${tc.name} kebal serangan ${d.name}!`, eSide);
+    }
+  }
   const counter = t.pos === 'atk' ? round10(T.atk * elementMultiplier(T.element, A.element)) : 0;
 
   if (toTarget === 0) {
