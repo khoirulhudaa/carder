@@ -204,9 +204,9 @@ export default function DeckBuilder({ onBack }) {
         <aside className={clsx('panel flex min-h-0 flex-col gap-2 p-3 lg:w-80 xl:w-96', tab !== 'deck' ? 'hidden lg:flex' : 'flex-1 lg:flex-none')}>
           <div className="flex gap-2">
             <select value={isSaved ? cur.id : ''} onChange={(e) => load(e.target.value)} className="tcg-select min-w-0 flex-1 !px-5 !py-2">
-              {!isSaved && <option value="">(belum disimpan)</option>}
+              {!isSaved && <option value="">belum disimpan</option>}
               {decks.map((d) => (
-                <option key={d.id} value={d.id} className="text-black">
+                <option key={d.id} value={d.id} className="!text-white">
                   {d.name}
                   {d.id === activeDeck ? ' (aktif)' : ''}
                 </option>
@@ -280,7 +280,7 @@ export default function DeckBuilder({ onBack }) {
             >
               <option value="">Isi otomatis…</option>
               {ELEMENT_LIST.map((e) => (
-                <option key={e.id} value={e.id} className="text-black">{e.name}</option>
+                <option key={e.id} value={e.id} className="!text-white">{e.name}</option>
               ))}
             </select>
             <button className="btn btn-sm" onClick={() => setCur((d) => ({ ...d, cards: [] }))} title="Kosongkan">

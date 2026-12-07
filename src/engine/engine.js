@@ -5,11 +5,12 @@ import { BOONS, boonMods, rollOffer } from '../data/boons.js';
 import { ACTIVE, BENCH, HAND_LIMIT, MONSTER_SLOTS, SLOTS, START_LP } from './constants.js';
 import { canPay, deckEnergyTypes, discardEnergy, drawEnergy, pickEnergy, retreatCost, skillCost } from './energy.js';
 import { createMechanics, extraFields, filterAttackTargets } from './integrasi.js';
-import { abilityActions, attachAmount, rollAttackMods, SWEEP_BENCH_RATIO, useAbility, wakeAtTurnEnd } from './abilities.js';
+import { abilityActions, attachAmount, rollAttackMods, SWEEP_BENCH_RATIO, useAbility, wakeAtTurnEnd, FLIP_MULT } from './abilities.js';
 
 const OPENING_HAND = 6; // kartu awal tiap pemain
 export const MAX_TURN = 40;
-const BOON_AT_START = true;
+export const KO_TO_WIN = 4; // mengalahkan 4 monster lawan = menang
+const BOON_AT_START = false;
 
 // true = lawan (AI) juga mendapat 1 boon otomatis setiap pilihan boon muncul
 const ENEMY_GETS_BOONS = true;
@@ -73,7 +74,8 @@ export function createGame({
     energyCount: 0,
     // --- sistem Boon ---
     boons: [], // Blessing milik sisi ini
-    curses: [], // Curse yang menimpa sisi ini (dipilih lawan)
+    curses: [], // Curse yang menimpa sisi ini (dipilih lawan)'
+    prizes: [], // id kartu lawan yang sudah dikalahkan sisi ini
   });
   s.players.player = mk(playerDeck);
   s.players.enemy = mk(enemyDeck);
@@ -143,6 +145,17 @@ function endByTurnLimit(s) {
   else if (hp('player') !== hp('enemy')) w = hp('player') > hp('enemy') ? 'player' : 'enemy';
   else w = opp(s.first);
   setWinner(s, w, `Batas ${MAX_TURN} giliran`);
+}
+
+// Flip kartu: mengalikan semua damage efek sihir. Simulasi AI tidak melempar (pakai x1).
+function flipFx(s, side, list) {
+  if (s.simNoTraps) return list;
+  const colors = Object.keys(FLIP_MULT);
+  const color = colors[rand(colors.length)];
+  const mult = FLIP_MULT[color];
+  emit(s, { type: 'flip', side, color });
+  log(s, `Flip kartu: ${color} (×${mult}).`, side);
+  return list.map((e) => (e.op === 'dmg' ? { ...e, n: round10(e.n * mult) } : e));
 }
 
 // Kalah kalau sudah pernah memasang monster pembuka tapi sekarang tidak punya monster
@@ -220,6 +233,14 @@ function destroyMonster(s, side, slot) {
   m.equips.forEach((r) => p.grave.push({ uid: nid(s), id: r }));
   emit(s, { type: 'destroy', side, slot, icon: d.icon });
   log(s, `${d.name} hancur.`, side);
+  // poin: lawan mendapat 1 slot hadiah (token tidak dihitung)
+  if (!d.token) {
+    const scorer = opp(side);
+    const sp = s.players[scorer];
+    (sp.prizes ||= []).push(m.id);
+    emit(s, { type: 'ko', side, slot, id: m.id, scorer, index: sp.prizes.length - 1 });
+    if (sp.prizes.length >= KO_TO_WIN) setWinner(s, scorer, `Mengalahkan ${KO_TO_WIN} kartu`);
+  }
   if (d.onDeath) runFx(s, { side, src: null, element: d.element }, d.onDeath);
 }
 
@@ -740,7 +761,7 @@ function doPlay(s, side, a) {
     if (r.negated) log(s, `${d.name} dibatalkan!`, side);
     else if (!s.winner) {
       if (d.effect) mech.spell(s, side, d.id, a.target);
-      else runFx(s, { side, src: null, T, element: d.element }, d.fx);
+      else runFx(s, { side, src: null, T, element: d.element }, d.ability === 'flip' ? flipFx(s, side, d.fx) : d.fx);
     }
     p.grave.push(card);
   } else if (d.type === 'relic') {

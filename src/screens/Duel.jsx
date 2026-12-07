@@ -35,7 +35,7 @@ import {
   canSkill,
   canUltimateNow,
   createGame, needsOpening, reduce,
-  statsOf, whyCannotAct,
+  statsOf, whyCannotAct, KO_TO_WIN
 } from '../engine/engine.js';
 import { canEvolve } from '../engine/evolution.js';
 import { canSwap } from '../engine/lanes.js';
@@ -46,6 +46,54 @@ import { makeFxRunner } from '../lib/vfx.js';
 import { useStore } from '../store/useStore.js';
 
 const BADGE_BLUE = 'inline-flex items-center gap-1 rounded-md border border-sky-200/80 bg-gradient-to-b from-[#3aa7ea] via-[#1b73c4] to-[#125aa3] px-2 py-0.5 font-extrabold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.5),0_2px_0_#0a3d73,0_3px_6px_rgba(0,0,0,.3)] [text-shadow:0_1px_0_rgba(0,0,0,.4)]';
+
+// 4 slot hadiah: terisi saat kartu yang terbang sudah mendarat
+function PrizeBar({ g, side, flyers }) {
+  const list = g.players[side].prizes || [];
+  const pending = new Set(flyers.filter((f) => f.scorer === side).map((f) => f.index));
+  return (
+    <div className="flex items-center justify-center gap-1">
+      {Array.from({ length: KO_TO_WIN }, (_, i) => {
+        const id = list[i];
+        const filled = id && !pending.has(i);
+        return (
+          <div
+            key={i}
+            data-prize={`${side}:${i}`}
+            className="relative shrink-0 overflow-hidden rounded-[3px] border border-dashed border-white/70 bg-white/30"
+            style={{ width: 'calc(var(--u, 12px) * 2.4)', height: 'calc(var(--u, 12px) * 3.84)' }}
+          >
+            {filled && <CardFit id={id} hideStats />}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// kartu terbang dari slot tempat ia mati ke slot hadiah
+function Flyer({ f }) {
+  const to = document.querySelector(`[data-prize="${f.scorer}:${f.index}"]`)?.getBoundingClientRect();
+  if (!to) return null;
+  const h = f.from.height;
+  const w = (h * 10) / 16;
+  const x0 = f.from.left + (f.from.width - w) / 2;
+  const y0 = f.from.top;
+  const x1 = to.left + (to.width - w) / 2;
+  const y1 = to.top + (to.height - h) / 2;
+  const s1 = to.height / h;
+  return (
+    <motion.div
+      className="pointer-events-none fixed left-0 top-0 z-[58]"
+      style={{ width: w, height: h }}
+      initial={{ x: x0, y: y0, scale: 1 }}
+      animate={{ x: [x0, x0, x1], y: [y0, y0, y1], scale: [1, 1.08, s1] }}
+      transition={{ duration: 1.2, times: [0, 0.3, 1], ease: 'easeInOut' }}
+    >
+      <CardFit id={f.cardId} hideStats />
+    </motion.div>
+  );
+}
 
 // TCG Live-style player label: hexagon bar (blue = you, red = opponent) + LP + resources
 function PlayerBar({ g, side, floats, flash, active }) {
@@ -554,6 +602,8 @@ export default function Duel({ config, onExit, onRematch }) {
       enemyAvatar: config.enemy.avatar,
     }),
   );
+  const [intro, setIntro] = useState(null); // TEMPORARY
+  const [flyers, setFlyers] = useState([]);
   const [trapDetail, setTrapDetail] = useState(null);
   const gRef = useRef(g);
   const [detail, setDetail] = useState(() => startEntries(g));
@@ -633,6 +683,15 @@ export default function Duel({ config, onExit, onRematch }) {
               break;
             }
             case 'sleep': addFloat(key, 'Asleep', '#c4b5fd'); break;
+            case 'ko': {
+              const r = document.querySelector(`[data-fx="${e.side}:${e.slot}"]`)?.getBoundingClientRect();
+              addFloat(`${e.scorer}:lp`, '+1 Point', '#fde047');
+              if (!r) break;
+              const id = ++idRef.current;
+              setFlyers((l) => [...l, { id, cardId: e.id, scorer: e.scorer, index: e.index, from: r }]);
+              setTimeout(() => setFlyers((l) => l.filter((x) => x.id !== id)), 1300);
+              break;
+            }
             case 'dmg':
               addFloat(key, e.value > 0 ? `-${e.value}${e.mult > 1 ? ' ▲' : e.mult < 1 ? ' ▼' : ''}` : 'Block', e.mult > 1 ? '#fb923c' : '#f87171');
               setFlashFor(key, 'dmg'); if (e.value > 0) sfx.hit(); else sfxx.defend(); break;
@@ -701,7 +760,7 @@ export default function Duel({ config, onExit, onRematch }) {
 
   // Opponent AI (pauses while an Active replacement or a Boon choice is pending)
   useEffect(() => {
-    if (g.winner || g.active !== 'enemy' || g.promote || g.boonOffer) return undefined;
+    if (g.winner || g.active !== 'enemy' || g.promote || g.boonOffer || intro) return undefined;
     const t = setTimeout(() => {
       const a = chooseAction(gRef.current, 'enemy', config.difficulty);
       act(a);
@@ -1478,6 +1537,21 @@ export default function Duel({ config, onExit, onRematch }) {
 
       {/* characters sliding in from the screen edge */}
       <CutIns items={cutIns} />
+      {flyers.map((f) => <Flyer key={f.id} f={f} />)}
+
+      <AnimatePresence>
+        {intro && (
+          <IntroFlip
+            key="intro"
+            color={intro.color}
+            firstText={intro.firstText}
+            onClose={() => {
+              setBanner({ id: 1, text: intro.bannerText });
+              setIntro(null);
+            }}
+          />
+        )}
+      </AnimatePresence>
 
       <FlipOverlay item={flip} />
       <CardDetailModal id={trapDetail} onClose={() => setTrapDetail(null)} />

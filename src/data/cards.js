@@ -1635,4 +1635,11 @@ ALL_CARDS.forEach((c) => {
   }
 });
 
+// Kartu Trainer/Netral dengan damage yang dikalikan lewat flip (hijau/kuning/merah)
+const FLIP_SPELLS = [
+  'trn_pengintai', 'trn_bijak', 'trn_detektif', 'trn_pemburu', 'trn_peledak',
+  'trn_elite', 'trn_pesulap', 'trn_ilmuwan', 'trn_bandit', 'sp_supernova',
+];
+FLIP_SPELLS.forEach((id) => { if (CARDS[id]) CARDS[id].ability = 'flip'; });
+
 console.log('Fate Flip:', ALL_CARDS.filter((c) => c.ability === 'flip').map((c) => c.name));

@@ -38,6 +38,7 @@ export function evaluate(s, side) {
   const lpWeight = s.turn >= MAX_TURN - 8 ? 1.8 : 0.85;
   return (
     (me.lp - fo.lp) * lpWeight +
+    ((me.prizes?.length || 0) - (fo.prizes?.length || 0)) * 120 +
     boardValue(s, side) -
     boardValue(s, opp(side)) +
     (me.hand.length - fo.hand.length) * 14
