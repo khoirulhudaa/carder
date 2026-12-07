@@ -8,7 +8,8 @@ import { createMechanics, extraFields, filterAttackTargets } from './integrasi.j
 import { abilityActions, attachAmount, rollAttackMods, SWEEP_BENCH_RATIO, useAbility, wakeAtTurnEnd } from './abilities.js';
 
 const OPENING_HAND = 6; // kartu awal tiap pemain
-const MAX_TURN = 40;
+export const MAX_TURN = 40;
+const BOON_AT_START = true;
 
 // true = lawan (AI) juga mendapat 1 boon otomatis setiap pilihan boon muncul
 const ENEMY_GETS_BOONS = true;
@@ -85,6 +86,10 @@ export function createGame({
   ['player', 'enemy'].forEach((sd) => { s.players[sd].energyUpcoming = dominantEnergy(s.players[sd]); });
   startTurn(s, starter);
   s.fx = [];
+  if (BOON_AT_START) {
+    s.boonSeq = 1;
+    s.boonOffer = { seq: 1, reason: 'Duel start', options: rollOffer([], []) };
+  }
   return s;
 }
 

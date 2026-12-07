@@ -1,5 +1,6 @@
 import clsx from 'clsx';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useAnimation } from 'framer-motion';
+import { useEffect, useState } from 'react';
 import { BOONS } from '../data/boons.js';
 import './card-element.css';
 import './card-foil.css';
@@ -8,20 +9,8 @@ import './card-silver.css';
 // Gaya kartu Boon mengikuti Card.jsx: bingkai foil, header, jendela gambar, badge efek, pill bawah.
 // Blessing = foil emas + muka biru terang, Curse = foil cosmic + muka ungu gelap.
 const STYLE = {
-  blessing: {
-    foil: 'gold',
-    label: 'Blessing',
-    face: { a: '#6fb8e6', b: '#2a5fa0', shade: 'rgba(0,30,60,.5)' },
-    art: ['#7dd3fc', '#1d4ed8'],
-    side: 'Buffs you',
-  },
-  curse: {
-    foil: 'cosmic',
-    label: 'Curse',
-    face: { a: '#6b2a7a', b: '#1c0826', shade: 'rgba(10,0,20,.65)' },
-    art: ['#c026d3', '#3b0764'],
-    side: 'Weakens the enemy',
-  },
+  blessing: { label: 'Blessing', tag: 'gold', side: 'Buffs you' },
+  curse: { label: 'Curse', tag: 'cosmic', side: 'Weakens the enemy' },
 };
 
 const TAG_GRADIENT = {
@@ -31,31 +20,62 @@ const TAG_GRADIENT = {
 
 const FONT = { fontFamily: 'var(--font-ui, Inter, system-ui, -apple-system, "Segoe UI", sans-serif)', fontFeatureSettings: '"tnum"' };
 
-// Kartu Boon tunggal. size dalam px font-size (seluruh ukuran memakai satuan em seperti Card.jsx)
+// thumbnail dari public/thumbs (dibuat oleh make-thumbs.mjs), sama seperti Card.jsx
+const thumbOf = (img) => (img.startsWith('/') ? `/thumbs${img.replace(/\.\w+$/, '.webp')}` : img);
+
+// thumbnail gagal dimuat -> coba gambar asli; kalau asli juga gagal -> sembunyikan
+// (yang tampil tinggal gradien + ikon emoji)
+const onImgError = (orig) => (e) => {
+  const el = e.currentTarget;
+  if (el.getAttribute('src') !== orig) el.src = orig;
+  else el.style.display = 'none';
+};
+
 export function BoonCardFace({ boon, fontSize = 16, onClick, selected, className }) {
   const st = STYLE[boon.kind];
-  const tagStyle = { backgroundImage: TAG_GRADIENT[st.foil] };
+  const tagStyle = { backgroundImage: TAG_GRADIENT[st.tag] };
+  const big = fontSize >= 21;
+  const artSrc = boon.img && (big ? boon.img : thumbOf(boon.img));
+
+  // kilau silver mengikuti kursor, sama seperti kartu biasa di Card.jsx
+  const handleMove = (e) => {
+    const b = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - b.left) / b.width;
+    const y = (e.clientY - b.top) / b.height;
+    const s = e.currentTarget.style;
+    s.setProperty('--mx', `${x * 100}%`);
+    s.setProperty('--my', `${y * 100}%`);
+    s.setProperty('--rx', `${(0.5 - y) * 8}deg`);
+    s.setProperty('--ry', `${(x - 0.5) * 10}deg`);
+  };
+  const handleLeave = (e) => {
+    const s = e.currentTarget.style;
+    s.setProperty('--mx', '50%');
+    s.setProperty('--my', '50%');
+    s.setProperty('--rx', '0deg');
+    s.setProperty('--ry', '0deg');
+  };
+
   return (
     <div
       onClick={onClick}
-      className={clsx('card3d relative shrink-0 select-none', onClick && 'cursor-pointer', className)}
+      onPointerMove={handleMove}
+      onPointerLeave={handleLeave}
+      className={clsx('card3d silver-card relative shrink-0 select-none', onClick && 'cursor-pointer', className)}
       style={{ width: '10em', height: '16em', fontSize, ...FONT }}
     >
       <div
-        className={clsx('card-inner frame-anim absolute inset-0 rounded-[0.6em] p-[0.28em]', `frame-${st.foil}`)}
+        className="card-inner silver-frame absolute inset-0 rounded-[0.6em] p-[0.28em]"
         style={{ boxShadow: selected ? '0 0 0 0.12em #fff, 0 0 1.2em #fde04788' : 'none' }}
       >
-        <div
-          className="elem-face relative flex h-full w-full flex-col overflow-hidden rounded-[0.54em] text-[#e8eaf0]"
-          style={{ '--e1': st.face.a, '--e2': st.face.b, '--et': '#fff', '--es': '#eaf6ff', '--el': '#fff', '--eshade': st.face.shade }}
-        >
+        <div className="neutral-face relative flex h-full w-full flex-col overflow-hidden rounded-[0.54em]">
           {/* 1. header: [badge jenis] NAMA ........ ikon */}
           <div className="flex h-[1.5em] shrink-0 items-center gap-[0.35em] px-[0.25em]">
             <div className="flex min-w-0 flex-1 items-center gap-[0.25em]">
               <span className="hdr-badge tag-wrap shrink-0">
                 <span className="tag-chip" style={tagStyle}>{st.label.toUpperCase()}</span>
               </span>
-              <span className="truncate text-[0.5em] font-bold tracking-[-0.01em] text-white">{boon.name}</span>
+              <span className="truncate text-[0.5em] font-bold tracking-[-0.01em]">{boon.name}</span>
             </div>
             <span
               className="flex h-[1.3em] w-[1.3em] shrink-0 items-center justify-center rounded-full bg-white/80 text-[0.7em] leading-none"
@@ -65,43 +85,40 @@ export function BoonCardFace({ boon, fontSize = 16, onClick, selected, className
             </span>
           </div>
 
-          {/* 2. jendela gambar (thumbnail); kalau file belum ada tampil gradien + ikon besar */}
+          {/* 2. jendela gambar dengan bingkai metalik */}
           <div
-            className="mx-[0.3em] mt-[0.1em] shrink-0 overflow-hidden rounded-[0.35em] shadow-[0_0.05em_0.2em_rgba(0,0,0,.35)]"
+            className="art-window mx-[0.3em] mt-[0.1em] shrink-0 overflow-hidden rounded-[0.35em] shadow-[0_0.05em_0.2em_rgba(0,0,0,.35)]"
             style={{ background: 'linear-gradient(135deg,#fff6c9,#d9c27a 35%,#f4efd2 55%,#b9a45c 80%,#fff3b8)' }}
           >
-            <div
-              className="relative flex h-[6.2em] w-full items-center justify-center overflow-hidden rounded-[0.25em] shadow-[inset_0_0_0.2em_rgba(0,0,0,.5)]"
-              style={{ background: `linear-gradient(135deg, ${st.art[0]}, ${st.art[1]})` }}
-            >
-              <span className="text-[3.2em] leading-none drop-shadow-[0_0.05em_0.1em_rgba(0,0,0,.5)]" aria-hidden>{boon.icon}</span>
+            <div className="relative h-[6.2em] w-full overflow-hidden rounded-[0.25em] bg-[#0d1017] shadow-[inset_0_0_0.2em_rgba(0,0,0,.5)]">
               <img
-                src={boon.img}
+                src={artSrc}
+                onError={onImgError(boon.img)}
+                decoding="async"
                 alt={boon.name}
                 loading="lazy"
                 draggable={false}
-                onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                className="absolute inset-0 block h-full w-full scale-[1.1] object-cover"
+                className="block h-full w-full scale-[1.1] object-cover"
               />
             </div>
           </div>
 
           {/* 3. efek: badge + deskripsi */}
-          <div className="mx-[0.25em] mt-[0.9em] flex min-h-0 flex-1 flex-col gap-[0.7em] overflow-hidden text-[0.4em] leading-[1.25]">
+          <div className="mx-[0.25em] mt-[0.9em] flex min-h-0 flex-1 flex-col gap-[0.7em] overflow-hidden text-left text-[0.4em] leading-[1.25]">
             {boon.instantText && (
-              <div className="flex shrink-0 flex-col gap-y-1 pl-1 text-[#e1ecff]">
+              <div className="flex shrink-0 flex-col gap-y-1 pl-1">
                 <b className="ability-badge w-max" style={{ background: 'linear-gradient(180deg,#fbbf24,#b45309)', borderColor: '#fde68a' }}>Instant</b>
                 <p className="ml-[0.2em] line-clamp-3">{boon.instantText}</p>
               </div>
             )}
             {boon.passiveText && (
-              <div className="flex shrink-0 flex-col gap-y-1 pl-1 text-[#e1ecff]">
+              <div className="flex shrink-0 flex-col gap-y-1 pl-1">
                 <b className="ability-badge w-max" style={{ background: 'linear-gradient(180deg,#38bdf8,#0369a1)', borderColor: '#bae6fd' }}>Duel-long</b>
                 <p className="ml-[0.2em] line-clamp-4">{boon.passiveText}</p>
               </div>
             )}
             {boon.flavor && !boon.instantText !== !boon.passiveText && (
-              <p className="mt-auto line-clamp-2 pl-1 italic text-white/55">{boon.flavor}</p>
+              <p className="mt-auto line-clamp-2 pl-1 italic">{boon.flavor}</p>
             )}
           </div>
 
@@ -110,9 +127,6 @@ export function BoonCardFace({ boon, fontSize = 16, onClick, selected, className
             <div className="info-pill pill-badge"><span className="pill-val truncate">{st.side}</span></div>
             <div className="info-pill pill-badge"><span className="pill-val truncate">Boon</span></div>
           </div>
-
-          <div className={`foil-sheen sheen-${st.foil}`} />
-          <div className="foil-glitter" />
         </div>
       </div>
     </div>
@@ -120,19 +134,65 @@ export function BoonCardFace({ boon, fontSize = 16, onClick, selected, className
 }
 
 function BoonOption({ boon, onPick, index }) {
+  const left = index === 0;
+  const tilt = left ? 15 : -15; // kiri menghadap kanan, kanan menghadap kiri
+  const restZ = left ? -3 : 3;
+  const [hover, setHover] = useState(false);
+  const controls = useAnimation();
+
+  useEffect(() => {
+    let cancelled = false;
+    const spring = { type: 'spring', stiffness: 110, damping: 18 };
+
+    if (hover) {
+      controls.start({ rotateY: 0, rotateZ: 0, scale: 1.06, transition: spring });
+      return () => { cancelled = true; };
+    }
+
+    // 1) kembali ke pose istirahat dengan halus
+    // 2) setelah sampai, loop goyang dimulai dari pose itu (tanpa loncatan)
+    (async () => {
+      await controls.start({ rotateY: tilt, rotateZ: restZ, scale: 1, transition: spring });
+      if (cancelled) return;
+      controls.start({
+        rotateY: [tilt, tilt * 0.6, tilt],
+        rotateZ: left ? [-3, -1, -3] : [3, 1, 3],
+        transition: { duration: 3.6, ease: 'easeInOut', repeat: Infinity },
+      });
+    })();
+
+    return () => { cancelled = true; };
+  }, [hover, controls, tilt, restZ, left]);
+
   return (
     <motion.button
       type="button"
       onClick={() => onPick(boon.id)}
-      initial={{ opacity: 0, y: 50, rotate: index ? 5 : -5 }}
-      animate={{ opacity: 1, y: 0, rotate: 0 }}
-      transition={{ delay: 0.1 + index * 0.12, type: 'spring', damping: 18 }}
-      whileHover={{ y: -10, scale: 1.05 }}
+      onHoverStart={() => setHover(true)}
+      onHoverEnd={() => setHover(false)}
+      initial={{ opacity: 0, y: 60, x: left ? -40 : 40 }}
+      animate={{ opacity: 1, y: 0, x: 0 }}
       whileTap={{ scale: 0.97 }}
-      className="rounded-[0.8em] focus:outline-none focus-visible:ring-4 focus-visible:ring-yellow-300"
+      transition={{ delay: 0.1 + index * 0.12, type: 'spring', damping: 18 }}
+      className="rounded-[0.8em] text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-yellow-300"
+      style={{ perspective: 900 }}
       aria-label={`${STYLE[boon.kind].label}: ${boon.name}`}
     >
-      <BoonCardFace boon={boon} fontSize={Math.min(24, Math.max(13, Math.round(window.innerWidth / 40)))} />
+      {/* Lapisan 1: melayang terus (y dan x), tidak pernah disentuh hover */}
+      <motion.div
+        className="pointer-events-none"
+        animate={{ y: [0, -14, 0], x: [0, left ? 4 : -4, 0] }}
+        transition={{ duration: 3.6, ease: 'easeInOut', repeat: Infinity, delay: index * 0.5 }}
+      >
+        {/* Lapisan 2: rotasi, dikendalikan lewat controls */}
+        <motion.div
+          style={{ transformStyle: 'preserve-3d' }}
+          initial={{ rotateY: tilt * 2, rotateZ: left ? -6 : 6, scale: 1 }}
+          animate={controls}
+        >
+          <BoonCardFace boon={boon} fontSize={Math.min(24, Math.max(13, Math.round(window.innerWidth / 40)))} />
+        </motion.div>
+      </motion.div>
     </motion.button>
   );
 }
@@ -149,18 +209,7 @@ export default function BoonPicker({ offer, onPick }) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         >
-          <div className="text-center">
-            <h2
-              className="text-3xl font-black uppercase tracking-wider text-yellow-200 sm:text-4xl"
-              style={{ textShadow: '0 3px 0 rgba(0,0,0,.5)' }}
-            >
-              Choose a Boon
-            </h2>
-            <p className="mt-1 text-sm text-white/85">
-              {offer.reason} · Defend with a Blessing, or strike with a Curse. It lasts the whole duel.
-            </p>
-          </div>
-          <div className="flex items-center justify-center gap-5 sm:gap-10">
+          <div className="flex items-center justify-center gap-x-10">
             {offer.options.map((id, i) => (
               <BoonOption key={id} boon={BOONS[id]} index={i} onPick={onPick} />
             ))}

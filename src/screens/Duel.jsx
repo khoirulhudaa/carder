@@ -1074,7 +1074,7 @@ export default function Duel({ config, onExit, onRematch }) {
         : mode
           ? 'Pick a target…'
           : myTurn && needsOpening(g, 'player')
-            ? (playable ? 'Place 1 monster in the Active spot (free)' : 'No monster can be placed. Press End Turn.')
+            ? (playable ? 'Place 1 monster in the Active spot (free)' : 'No monster can be placed. Press End Turn')
             : (() => { const l = [...detail].reverse().find((x) => x.kind !== 'giliran'); return l ? l.text : ''; })();
 
   // Drag & drop onto slots (desktop). Monster -> empty slot (Active/Bench),
