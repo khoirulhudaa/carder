@@ -1,12 +1,13 @@
 import clsx from 'clsx';
+import { Plus, RotateCw } from 'lucide-react';
 import { CARDS } from '../data/cards.js';
 import { describeCard } from '../data/describe.js';
 import { ELEMENTS, elementMultiplier } from '../data/elements.js';
+import { labelEN } from '../data/labels.js';
 import { skillDamage, skillDesc } from '../data/skillText.js';
 import { ABILITIES, FLIP_MULT } from '../engine/abilities.js';
 import { RARITY, TYPE_NAMES } from '../engine/constants.js';
 import { retreatCost, skillCost } from '../engine/energy.js';
-import { Plus, RotateCw } from 'lucide-react';
 import './card-element.css';
 import './card-foil.css';
 import './card-gold.css';
@@ -240,28 +241,6 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   const summonLines = shownLines.filter(isSummon);
   const otherLines = shownLines.filter((l) => !isSummon(l) && !isPassive(l));
 
-  // terjemahkan label bawaan describeCard ke bahasa Inggris
-  const LABEL_MAP = [
-    [/awal\s*giliran/i, 'Turn Start'],
-    [/akhir\s*giliran/i, 'Turn End'],
-    [/dipanggil/i, 'Ability'],
-    [/mati/i, 'Deathrattle'],
-    [/aura/i, 'Aura'],
-    [/^enemy\s/i, null],  
-    [/pasif/i, 'Passive'],
-    [/serang/i, 'On Attack'],
-    [/jebakan|pemicu/i, 'Trigger'],
-    [/pasang|perlengkapan|equip/i, 'Equip'],
-    [/medan|field/i, 'Field'],
-    [/efek/i, 'Effect'],
-  ];
-  const labelEN = (k) => {
-    const t = (k || '').trim();
-    if (!t) return fallbackLabel;
-    const hit = LABEL_MAP.find(([re]) => re.test(t));
-    return hit ? (hit[1] ?? t) : t;
-  };
-
   // kartu non-monster & non-trainer (spell, trap, relic, field, netral): efek tampil sebagai badge
   const badgeLines = !mon && !trainer;
   const DEFAULT_LABEL = { spell: 'Effect', trap: 'Trap Effect', relic: 'Equip Effect', field: 'Field Effect' };
@@ -271,7 +250,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   const renderLine = (l, i) =>
     badgeLines ? (
       <div key={i} className="flex shrink-0 flex-col gap-y-1 text-[#aab1c2]">
-        <b className="ability-badge w-max">{labelEN(l.k)}</b>
+        <b className="ability-badge w-max">{labelEN(l.k, fallbackLabel)}</b>
         <p className="ml-[0.2em] line-clamp-4">{noDot(l.text)}</p>
       </div>
     ) : isDeath(l) ? (

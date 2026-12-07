@@ -6,6 +6,7 @@ import { CARDS } from '../data/cards.js';
 import { describeCard } from '../data/describe.js';
 import { KEYWORDS } from '../data/effects.js';
 import { ELEMENTS, elementMultiplier } from '../data/elements.js';
+import { labelEN } from '../data/labels.js';
 import { RARITY, TYPE_NAMES } from '../engine/constants.js';
 import { retreatCost } from '../engine/energy.js';
 import Card from './Card.jsx';
@@ -18,7 +19,7 @@ const isSummon = (l) => /dipanggil/i.test(l.k || '');
 // skill & "dipanggil" = badge merah (ability), pasif/lainnya = badge perak (rarity)
 const LineBadge = ({ l }) => (
   <b className={clsx(l.skill || isSummon(l) ? 'ability-badge' : 'rarity-badge', '!m-0 shrink-0 !text-[11px]')}>
-    {l.k}
+    {labelEN(l.k)}
   </b>
 );
 
