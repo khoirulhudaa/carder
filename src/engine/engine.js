@@ -1,12 +1,16 @@
 // Engine duel Elementra — murni (tanpa React), state berupa objek biasa.
 import { CARDS } from '../data/cards.js';
 import { elementMultiplier } from '../data/elements.js';
+import { BOONS, boonMods, rollOffer } from '../data/boons.js';
 import { ACTIVE, BENCH, HAND_LIMIT, MONSTER_SLOTS, SLOTS, START_LP } from './constants.js';
-import { canPay, deckEnergyTypes, discardEnergy, drawEnergy, pickEnergy, skillCost } from './energy.js';
+import { canPay, deckEnergyTypes, discardEnergy, drawEnergy, pickEnergy, retreatCost, skillCost } from './energy.js';
 import { createMechanics, extraFields, filterAttackTargets } from './integrasi.js';
 import { abilityActions, attachAmount, rollAttackMods, SWEEP_BENCH_RATIO, useAbility, wakeAtTurnEnd } from './abilities.js';
 
 const OPENING_HAND = 6; // kartu awal tiap pemain
+
+// true = lawan (AI) juga mendapat 1 boon otomatis setiap pilihan boon muncul
+const ENEMY_GETS_BOONS = true;
 
 export const opp = (side) => (side === 'player' ? 'enemy' : 'player');
 const round10 = (n) => Math.round(n / 10) * 10;
@@ -42,6 +46,10 @@ export function createGame({
   const s = {
     seq: 0, fxSeq: 0, logSeq: 0, turn: 0, active: null, winner: null, reason: null,
     fx: [], log: [], simNoTraps: false,
+    // --- sistem Boon ---
+    boonOffer: null, // tawaran yang sedang menunggu pilihan pemain
+    boonQueue: [], // antrean sisi yang Active-nya mati
+    boonSeq: 0,
     names: { player: playerName, enemy: enemyName },
     avatars: { player: playerAvatar, enemy: enemyAvatar },
     players: {},
@@ -60,7 +68,10 @@ export function createGame({
     attached: false,
     energyBag: [],
     energyUpcoming: null, // energi giliran berikutnya (preview, yang benar-benar akan dipakai)
-    energyCount: 0
+    energyCount: 0,
+    // --- sistem Boon ---
+    boons: [], // Blessing milik sisi ini
+    curses: [], // Curse yang menimpa sisi ini (dipilih lawan)
   });
   s.players.player = mk(playerDeck);
   s.players.enemy = mk(enemyDeck);
@@ -99,6 +110,10 @@ export function statsOf(s, side, slot) {
       def += a.def || 0;
     }
   }
+  // Boon: Blessing milik sisi ini + Curse yang menimpanya (berlaku ke semua monster)
+  const bm = boonMods(p);
+  atk += bm.atk;
+  def += bm.def;
   return { atk: Math.max(0, atk), def: Math.max(0, def), kw: [...kw], element: d.element };
 }
 
@@ -163,6 +178,8 @@ function destroyMonster(s, side, slot) {
   if (!m) return;
   const d = CARDS[m.id];
   p.monsters[slot] = null;
+  // Boon: Active mati di kubu mana pun -> antre pilihan boon
+  if (slot === ACTIVE) (s.boonQueue ||= []).push(side);
   if (!d.token) p.grave.push({ uid: m.uid, id: m.id });
   m.equips.forEach((r) => p.grave.push({ uid: nid(s), id: r }));
   emit(s, { type: 'destroy', side, slot, icon: d.icon });
@@ -360,6 +377,61 @@ function applyOne(s, ctx, e) {
 }
 
 // ---------------------------------------------------------------------
+//  Boon (kartu spesial: 1 Blessing + 1 Curse tiap kali Active mati)
+// ---------------------------------------------------------------------
+// picker = sisi yang memilih. Blessing menempel ke picker, Curse menempel ke lawan picker.
+function applyBoon(s, picker, id) {
+  const b = BOONS[id];
+  if (!b) return;
+  const target = b.kind === 'blessing' ? picker : opp(picker);
+  const tp = s.players[target];
+  (b.kind === 'blessing' ? (tp.boons ||= []) : (tp.curses ||= [])).push(id);
+  emit(s, { type: 'boon', side: target, id, name: b.name, kind: b.kind });
+  log(s, `${s.names[picker]} memilih ${b.kind === 'blessing' ? 'Berkat' : 'Kutukan'} ${b.name}.`, picker);
+  if (b.instant) runFx(s, { side: picker, src: null, element: null }, b.instant);
+}
+
+function openBoon(s, deadSide) {
+  const pl = s.players.player;
+  const en = s.players.enemy;
+  if (ENEMY_GETS_BOONS) {
+    const [blessing, curse] = rollOffer(en.boons || [], pl.curses || []);
+    // LP lebih rendah -> bertahan (Blessing), selain itu menyerang (Curse)
+    applyBoon(s, 'enemy', en.lp < pl.lp ? blessing : curse);
+  }
+  if (s.winner) return;
+  s.boonSeq = (s.boonSeq || 0) + 1;
+  s.boonOffer = {
+    seq: s.boonSeq,
+    reason: deadSide === 'player' ? 'Your Active monster was defeated' : 'The enemy Active monster was defeated',
+    options: rollOffer(pl.boons || [], en.curses || []),
+  };
+}
+
+// Buka pilihan berikutnya dari antrean (tidak pernah dibuka saat simulasi AI)
+function settleBoons(s, sim) {
+  if (sim || s.winner || s.boonOffer) return;
+  const side = s.boonQueue?.shift();
+  if (side) openBoon(s, side);
+}
+
+// Efek boon permanen yang jalan tiap awal giliran sebuah sisi
+function boonTurnStart(s, side) {
+  const p = s.players[side];
+  const m = p.monsters[ACTIVE];
+  if (!m) return;
+  const bm = boonMods(p);
+  if (bm.regen > 0) {
+    const add = Math.min(bm.regen, m.maxHp - m.hp);
+    if (add > 0) {
+      m.hp += add;
+      emit(s, { type: 'heal', side, slot: ACTIVE, value: add });
+    }
+  }
+  if (bm.wither > 0) damageMonster(s, side, ACTIVE, bm.wither, {});
+}
+
+// ---------------------------------------------------------------------
 //  Jebakan
 // ---------------------------------------------------------------------
 function fireTrap(s, owner, event, extra) {
@@ -424,6 +496,9 @@ function startTurn(s, side) {
     }
   }
   if (s.winner) return;
+  // Boon: regen / wither pada monster Active
+  boonTurnStart(s, side);
+  if (s.winner) return;
   expireFields(s);
   if (p.field) {
     const f = CARDS[p.field.id];
@@ -481,6 +556,7 @@ export function needsOpening(s, side) {
 
 export function canPlayCard(s, side, uid) {
   if (s.winner) return { ok: false, reason: 'Duel selesai' };
+  if (s.boonOffer) return { ok: false, reason: 'Pilih Boon dulu' };
   if (s.active !== side) return { ok: false, reason: 'Bukan giliranmu' };
   const p = s.players[side];
   const e = s.players[opp(side)];
@@ -508,7 +584,7 @@ function spellTarget(d) {
 }
 
 function actorReady(s, side, slot) {
-  if (s.winner || s.active !== side) return false;
+  if (s.winner || s.active !== side || s.boonOffer) return false;
   const m = s.players[side].monsters[slot];
   return !!m && !m.acted && !m.sick && !m.frozen;
 }
@@ -556,6 +632,7 @@ export function canSkill(s, side, slot) {
 // Boleh memasang energi giliran ini? (slot null = hanya cek giliran & ketersediaan energi)
 export function canAttachEnergy(s, side, slot) {
   if (s.winner || s.active !== side) return { ok: false, reason: 'Bukan giliranmu' };
+  if (s.boonOffer) return { ok: false, reason: 'Pilih Boon dulu' };
   const p = s.players[side];
   if (!p.energyNext) return { ok: false, reason: 'Tidak ada energi' };
   if (p.attached) return { ok: false, reason: 'Sudah memasang energi giliran ini' };
@@ -638,7 +715,6 @@ function doPlay(s, side, a) {
   } else if (d.type === 'field') {
     if (p.field) p.grave.push({ uid: p.field.uid, id: p.field.id });
     p.field = { ...card, ownerUid: p.monsters[ACTIVE].uid };
-    log(s, `${s.names[side]} mengaktifkan medan ${d.name}.`, side);
     log(s, `${s.names[side]} mengaktifkan medan ${d.name}.`, side);
   }
 }
@@ -747,6 +823,8 @@ export function reduce(state, a, opts = {}) {
   const s = structuredClone(state);
   s.fx = [];
   if (s.winner) return s;
+  // Boon: selama pilihan terbuka, semua aksi diblokir kecuali memilih boon / menyerah
+  if (s.boonOffer && a.type !== 'BOON' && a.type !== 'CONCEDE') return s;
   s.simNoTraps = !!opts.sim;
   const side = a.side;
   switch (a.type) {
@@ -765,7 +843,14 @@ export function reduce(state, a, opts = {}) {
     case 'ABILITY':
       useAbility(s, a, { emit, log });
       break;
-case 'TOGGLE': {
+    case 'BOON': {
+      const o = s.boonOffer;
+      if (!o || !o.options.includes(a.id)) break;
+      s.boonOffer = null;
+      applyBoon(s, 'player', a.id);
+      break;
+    }
+    case 'TOGGLE': {
       if (s.active !== side) break;
       const m = s.players[side].monsters[a.slot];
       if (!m || m.acted) break;
@@ -791,9 +876,9 @@ case 'TOGGLE': {
       const leaving = (a.a === ACTIVE || a.b === ACTIVE) ? p.monsters[ACTIVE] : null;
       if (leaving) {
         const cost = retreatCost(CARDS[leaving.id]);
-        if (!canPay(leaving.energy, cost)) break;           // energi kurang -> aksi ditolak
+        if (!canPay(leaving.energy, cost)) break; // energi kurang -> aksi ditolak
         mech.doExtra(s, a);
-        if (p.monsters[ACTIVE]?.uid !== leaving.uid && cost.length) {   // swap benar-benar terjadi
+        if (p.monsters[ACTIVE]?.uid !== leaving.uid && cost.length) { // swap benar-benar terjadi
           discardEnergy(leaving, 'any', cost.length);
           log(s, `${CARDS[leaving.id].name} membuang ${cost.length} energi untuk mundur.`, side);
         }
@@ -815,6 +900,7 @@ case 'TOGGLE': {
   }
   expireFields(s);
   settlePromote(s, !!opts.sim);
+  settleBoons(s, !!opts.sim); // Boon: buka pilihan berikutnya bila ada Active yang baru mati
   s.simNoTraps = false;
   return s;
 }

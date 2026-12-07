@@ -60,6 +60,10 @@ function chooseAttachSlot(s, side) {
 }
 
 export function chooseAction(s, side, difficulty = 'normal') {
+  const END = { type: 'END_TURN', side };
+
+  // Boon: selama pemain belum memilih, AI tidak melakukan apa pun yang berarti
+  if (s.boonOffer) return END;
 
   if (s.promote === side) {
     const opts = legalActions(s, side);
@@ -76,7 +80,6 @@ export function chooseAction(s, side, difficulty = 'normal') {
   const move = s.active === side && aiMoveEnergy(s, side, (m) => canPay(m.energy, skillCost(CARDS[m.id])));
   if (move) return move;
 
-const END = { type: 'END_TURN', side };
   const acts = legalActions(s, side);
   const base = evaluate(s, side);
   const noise = NOISE[difficulty] ?? NOISE.normal;

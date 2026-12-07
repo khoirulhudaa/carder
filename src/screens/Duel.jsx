@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Card, { AbilityBadge } from '../components/Card.jsx';
+import BoonPicker, { BoonIcons, BoonList } from '../components/BoonPicker.jsx';
 import CutIns from '../components/CutIn.jsx';
 import DuelLog from '../components/duelLog.jsx';
 import CardBackFace from '../components/cardBackFace.jsx';
@@ -139,6 +140,8 @@ function Strip({ g, side, onInspect }) {
       >
         {fieldCard ? fieldCard.name : 'Field —'}
       </button>
+      {/* Boon aktif pada sisi ini (Blessing miliknya + Curse yang menimpanya) */}
+      <BoonIcons player={p} />
     </div>
   );
 }
@@ -204,7 +207,7 @@ function Slot({ g, side, slot, sel, mode, floats, flash, attacking, onClick, onH
         dropState === 'over' && 'scale-105 bg-green-300/25 ring-green-300',
       )}
       style={{ width: '9em', height: slot === ACTIVE ? '12.6em' : '11.5em', fontSize: slot === ACTIVE ? 'calc(var(--u, 12px) * 1.2)' : 'var(--u, 12px)' }}
-      >
+    >
       {/* occupied = HP number + short bar in the top-right corner; empty = slot name */}
       {m ? (
         <span
@@ -286,8 +289,8 @@ function InstanceInfo({ g, side, slot }) {
   return (
     <div className="space-y-1 rounded-md border border-white/25 bg-black/35 p-2 text-xs">
       <div className="flex justify-between font-bold">
-        <span className={st.atk > d.atk ? 'text-green-300' : 'text-white'}>ATK {st.atk}</span>
-        <span className={st.def > d.def ? 'text-green-300' : 'text-white'}>DEF {st.def}</span>
+        <span className={st.atk > d.atk ? 'text-green-300' : st.atk < d.atk ? 'text-red-300' : 'text-white'}>ATK {st.atk}</span>
+        <span className={st.def > d.def ? 'text-green-300' : st.def < d.def ? 'text-red-300' : 'text-white'}>DEF {st.def}</span>
         <span className="text-white">HP {m.hp}/{m.maxHp}</span>
       </div>
       {m.energy?.length > 0 && (
@@ -370,7 +373,7 @@ function EnemyHand({ count, width }) {
               transform: `translateY(${-Math.min(Math.abs(i - mid), 4) * 1.2}%) rotate(${Math.max(-6, Math.min(6, (mid - i) * 1.5))}deg)`,
             }}
           >
-          <CardBackFace />
+            <CardBackFace />
           </div>
         </div>
       ))}
@@ -403,7 +406,7 @@ function CardFit({ id, back, hideStats, className, children }) {
     <div ref={boxRef} className="pointer-events-none absolute inset-0 flex items-center justify-center">
       <div className={clsx('relative shrink-0 rounded-[0.5em]', className)} style={{ width: fit.w, height: fit.h }}>
         <div ref={innerRef} className="absolute left-0 top-0 w-max origin-top-left [&>*]:![transform:none] [&>*]:![translate:none]" style={{ transform: `scale(${fit.scale})` }}>
-        {back ? <CardBackFace id={id} /> : <Card id={id} dim={false} size="hand" hideStats={hideStats} />}
+          {back ? <CardBackFace id={id} /> : <Card id={id} dim={false} size="hand" hideStats={hideStats} />}
         </div>
         {children}
       </div>
@@ -445,9 +448,9 @@ function BoardCard({ inst, side, selected, targetable, flash, attack, onClick, o
       onMouseLeave={() => onHover(null)}
     >
       <CardFit
-          id={inst.id}
-          hideStats
-          className={clsx(
+        id={inst.id}
+        hideStats
+        className={clsx(
           'shadow-[0_4px_10px_rgba(0,0,0,.5)]',
           selected && 'outline outline-[3px] outline-yellow-300',
           targetable && 'animate-pulse outline outline-[3px] outline-red-500',
@@ -511,7 +514,7 @@ function Pile({ kind, side, count, topId, flash, onClick, disabled }) {
         !back && !topId && 'empty-slot border-2 border-dashed border-white bg-white/45 shadow-[inset_0_0_12px_rgba(255,255,255,.6),0_2px_6px_rgba(0,0,0,.25)]',
       )}
       style={{ aspectRatio: '10 / 16' }}
-      >
+    >
       {back && !empty && <CardFit back />}
       {hasCard && <CardFit id={topId} />}
       <span className="absolute left-0.5 top-0.5 z-10 rounded bg-black/65 px-1 text-[7px] font-extrabold uppercase leading-tight text-white">{label}</span>
@@ -654,6 +657,8 @@ export default function Duel({ config, onExit, onRematch }) {
             case 'swap': addFloat(`${e.side}:${e.a}`, '⇄', '#a5f3fc'); addFloat(`${e.side}:${e.b}`, '⇄', '#a5f3fc'); break;
             case 'draw': setFlashFor(`${e.side}:deck`, 'buff'); if (e.side === 'player') sfx.draw(); break;
             case 'turn': setBanner({ id: Math.random(), text: e.side === 'player' ? 'Your Turn' : "Opponent's Turn" }); sfx.turn(); break;
+            // Boon: nama boon melayang di bar LP sisi yang terkena (Blessing = emas, Curse = ungu)
+            case 'boon': addFloat(`${e.side}:lp`, e.name, e.kind === 'curse' ? '#f0abfc' : '#fde047'); setFlashFor(`${e.side}:lp`, 'buff'); sfx.buff(); break;
             default: break;
           }
         }, delay);
@@ -694,9 +699,9 @@ export default function Duel({ config, onExit, onRematch }) {
     [processFx],
   );
 
-  // Opponent AI (pauses while an Active replacement is pending)
+  // Opponent AI (pauses while an Active replacement or a Boon choice is pending)
   useEffect(() => {
-    if (g.winner || g.active !== 'enemy' || g.promote) return undefined;
+    if (g.winner || g.active !== 'enemy' || g.promote || g.boonOffer) return undefined;
     const t = setTimeout(() => {
       const a = chooseAction(gRef.current, 'enemy', config.difficulty);
       act(a);
@@ -706,12 +711,12 @@ export default function Duel({ config, onExit, onRematch }) {
 
   // AI picks its Active replacement, even when it is not its turn
   useEffect(() => {
-    if (g.winner || g.promote !== 'enemy') return undefined;
+    if (g.winner || g.promote !== 'enemy' || g.boonOffer) return undefined;
     const t = setTimeout(() => {
       act(chooseAction(gRef.current, 'enemy', config.difficulty));
     }, 700);
     return () => clearTimeout(t);
-  }, [g.promote, g.winner, act, config.difficulty]);
+  }, [g.promote, g.winner, g.boonOffer, act, config.difficulty]);
 
   // final result
   useEffect(() => {
@@ -729,8 +734,8 @@ export default function Duel({ config, onExit, onRematch }) {
 
   /* ---------- derived state ---------- */
   const me = g.players.player;
-  const myTurn = g.active === 'player' && !g.winner;
-  const promoting = g.promote === 'player' && !g.winner;
+  const myTurn = g.active === 'player' && !g.winner && !g.boonOffer;
+  const promoting = g.promote === 'player' && !g.winner && !g.boonOffer;
 
   // tutup popup aksi saat klik di luar / tekan Escape
   useEffect(() => {
@@ -826,6 +831,7 @@ export default function Duel({ config, onExit, onRematch }) {
   };
 
   const onTile = (side, slot) => {
+    if (g.boonOffer) return; // pilih Boon dulu
     if (mode && mode.valid.some((v) => v.side === side && v.slot === slot)) {
       if (mode.kind === 'moveFrom') {
         const valid = ALL_SLOTS.filter((s) => s !== slot && g.players.player.monsters[s]).map((s) => ({ side: 'player', slot: s }));
@@ -1059,15 +1065,17 @@ export default function Duel({ config, onExit, onRematch }) {
   const playable = myTurn ? me.hand.filter(usable).length : 0;
   const lines = shownId ? describeCard(CARDS[shownId]) : [];
 
-  const statusText = promoting
-    ? 'Pick a bench monster to become Active'
-    : mode?.kind === 'attach'
-      ? 'Pick a monster to attach energy to'
-      : mode
-        ? 'Pick a target…'
-        : myTurn && needsOpening(g, 'player')
-          ? (playable ? 'Place 1 monster in the Active spot (free)' : 'No monster can be placed. Press End Turn.')
-          : (() => { const l = [...detail].reverse().find((x) => x.kind !== 'giliran'); return l ? l.text : ''; })();
+  const statusText = g.boonOffer
+    ? 'Choose a Boon: Blessing or Curse'
+    : promoting
+      ? 'Pick a bench monster to become Active'
+      : mode?.kind === 'attach'
+        ? 'Pick a monster to attach energy to'
+        : mode
+          ? 'Pick a target…'
+          : myTurn && needsOpening(g, 'player')
+            ? (playable ? 'Place 1 monster in the Active spot (free)' : 'No monster can be placed. Press End Turn.')
+            : (() => { const l = [...detail].reverse().find((x) => x.kind !== 'giliran'); return l ? l.text : ''; })();
 
   // Drag & drop onto slots (desktop). Monster -> empty slot (Active/Bench),
   // evolution card -> its base monster, targeted card -> target monster, energy -> our monster.
@@ -1162,6 +1170,9 @@ export default function Duel({ config, onExit, onRematch }) {
             </div>
           </div>
 
+          {/* Boon aktif kedua sisi */}
+          <BoonList g={g} />
+
           {shownId ? (
             <>
               <FitWidth>
@@ -1202,7 +1213,7 @@ export default function Duel({ config, onExit, onRematch }) {
       </aside>
 
       {/* board */}
-      <main 
+      <main
         ref={mainRef}
         className="duel-main relative flex min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden pb-[max(0.25rem,env(safe-area-inset-bottom))]"
         style={{ '--u': isMobile ? BOARD_UNIT_MOBILE : boardUnit(showSide) }}
@@ -1295,12 +1306,12 @@ export default function Duel({ config, onExit, onRematch }) {
             cards={me.hand}
             selectedUid={sel?.kind === 'hand' ? sel.uid : null}
             canUse={(c) => myTurn && usable(c)}
-            canDrag={!promoting}
+            canDrag={!promoting && !g.boonOffer}
             onHover={setHover}
             onDragStart={(c) => { setSel(null); setMode(null); setDrag({ uid: c.uid, cardId: c.id }); }}
             onDragEnd={endDrag}
             onSelect={(c, on) => {
-              if (promoting) return;
+              if (promoting || g.boonOffer) return;
               sfx.click(); setMode(null); setSel(on ? null : { kind: 'hand', uid: c.uid });
             }}
           />
@@ -1327,7 +1338,7 @@ export default function Duel({ config, onExit, onRematch }) {
       <AnimatePresence>
         {selInfo && !mode && (
           <motion.div
-           data-action-popup
+            data-action-popup
             initial={{ y: 200, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 200, opacity: 0 }}
@@ -1542,6 +1553,12 @@ export default function Duel({ config, onExit, onRematch }) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Boon choice: 1 Blessing + 1 Curse, shown whenever an Active monster falls */}
+      <BoonPicker
+        offer={g.winner ? null : g.boonOffer}
+        onPick={(id) => { sfx.click(); act({ type: 'BOON', side: 'player', id }); }}
+      />
 
       {/* result */}
       <AnimatePresence>

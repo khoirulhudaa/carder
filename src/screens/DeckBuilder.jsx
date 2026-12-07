@@ -1,10 +1,9 @@
 import clsx from 'clsx';
-import { Eraser, Info, Plus, Save, SlidersHorizontal, Trash2, Wand2, X } from 'lucide-react';
+import { Eraser, Info, Plus, Save, Trash2, Wand2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CardGrid from '../components/CardGrid.jsx';
 import Header from '../components/Header.jsx';
 // import CardModal from '../components/CardModal.jsx';
-import { ChevronDown } from 'lucide-react';
 import CardDetailModal from '../components/cardDetailModal.jsx';
 import { FilterBar, useFilters } from '../components/Filters.jsx';
 import PageBg from '../components/HexField.jsx';
@@ -185,51 +184,6 @@ export default function DeckBuilder({ onBack }) {
           <div className="flex flex-wrap items-start gap-2">
           <div className="min-w-0 flex-1">
             <FilterBar f={f} />
-          </div>
-
-          <div ref={abRef} className="relative shrink-0">
-            <button
-              className={clsx('tcg-select flex items-center gap-1.5 !py-2', abCount > 0 && 'ring-2 ring-yellow-300')}
-              onClick={() => setShowAb((v) => !v)}
-              aria-haspopup="listbox"
-              aria-expanded={showAb}
-            >
-              <SlidersHorizontal size={14} />
-              Kemampuan{abCount > 0 && ` (${abCount})`}
-              <ChevronDown size={14} className={clsx('transition', showAb && 'rotate-180')} />
-            </button>
-
-            {showAb && (
-              <div className="panel absolute right-0 top-full z-30 mt-1 max-h-[60vh] w-72 space-y-3 overflow-y-auto p-3">
-                {GROUPS.map(({ key, title, opts }) => (
-                  <div key={key} className="space-y-1.5">
-                    <p className="text-[11px] font-extrabold uppercase tracking-wide text-white/70">{title}</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {opts.map((o) => (
-                        <button
-                          key={o.id}
-                          className={clsx('chip', abSel[key].includes(o.id) && 'chip-on')}
-                          onClick={() => toggleAb(key, o.id)}
-                        >
-                          {o.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-
-                <div className="flex items-center justify-between border-t border-white/20 pt-2 text-xs">
-                  <span className="text-white/80">{list.length} kartu</span>
-                  <button
-                    className="btn btn-sm"
-                    disabled={abCount === 0}
-                    onClick={() => setAbSel({ ability: [], kw: [], fx: [] })}
-                  >
-                    <X size={12} /> Reset
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
         </div>
           <div ref={scrollRef} className="tcg-paper min-h-0 flex-1 overflow-y-auto rounded-md">
