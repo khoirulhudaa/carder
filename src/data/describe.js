@@ -8,6 +8,8 @@ const TO = {
   trig: 'monster pemicu',
   allEnemy: 'semua monster lawan',
   allAlly: 'semua monster sekutu',
+  randBench: '1 monster Bench lawan acak',
+  allBench: 'semua monster Bench lawan', 
   randEnemy: '1 monster lawan acak',
 };
 
@@ -18,6 +20,8 @@ function one(e) {
       if (to === 'foe') return `Beri ${e.n} damage ke LP lawan`;
       if (to === 'me') return `Kamu menerima ${e.n} damage`;
       return `Beri ${e.n} damage elemen ke ${TO[to]}`;
+    case 'drainEnergy': return `Buang ${e.n} energi dari ${TO[to]}`;
+    case 'gainEnergy':  return `${TO[to]} mendapat +${e.n} energi`;
     case 'heal':
       if (to === 'me') return `Pulihkan ${e.n} LP-mu`;
       if (to === 'foe') return `Lawan pulih ${e.n} LP`;
@@ -69,6 +73,16 @@ const TRIGGER = {
 // Mengembalikan baris deskripsi [{k, text}] untuk ditampilkan di kartu
 export function describeCard(c) {
   const out = [];
+  
+    if (c.type === 'monster') {
+        if (c.onSummon) out.push({ k: 'Dipanggil', text: describeFx(c.onSummon) });
+        if (c.onStart)  out.push({ k: 'Awal giliran', text: describeFx(c.onStart) });
+        if (c.onAttack) out.push({ k: 'Saat menyerang', text: describeFx(c.onAttack) });
+        if (c.onDeath)  out.push({ k: 'Saat mati', text: describeFx(c.onDeath) });
+        (c.kw || []).forEach((k) =>
+          out.push({ k: KEYWORDS[k]?.name ?? k, text: KEYWORDS[k]?.desc ?? '' }));
+      }
+
     if (c.skill) {
     const cost = c.skill.energy?.length ?? c.skill.cost;
     out.push({ k: `Skill · ${c.skill.name} (${cost}⚡)`, text: describeFx(c.skill.fx), skill: true });

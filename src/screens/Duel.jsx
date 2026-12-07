@@ -321,6 +321,9 @@ function InstanceInfo({ g, side, slot }) {
   const d = CARDS[m.id];
   const flags = [];
   flags.push(slot === ACTIVE ? 'Active' : 'Bench');
+  flags.push(m.pos === 'atk'
+  ? 'Posisi Serang: membalas serangan'
+  : 'Posisi Bertahan: damage dikurangi DEF');
   if (m.pos === 'def') flags.push('Defending');
   if (m.shield) flags.push('Shield');
   if (m.asleep) flags.push('Asleep');

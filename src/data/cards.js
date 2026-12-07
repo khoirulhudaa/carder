@@ -1437,6 +1437,18 @@ const monsters = LIST.filter((c) => c.type === 'monster' && !c.token);
 const wc = (n) => n.trim().split(/\s+/).length;
 const ok2 = (n) => wc(n) <= 2;
 
+// ▼▼▼ TEMPEL DI SINI ▼▼▼
+const gainEn = (to, n) => ({ op: 'gainEnergy', to, n });
+const drainEn = (to, n) => ({ op: 'drainEnergy', to, n });
+
+const SKILL_OVERRIDE = {
+  ptr_zeus:   { name: 'Olympian Bolt', cost: 4, t: null, fx: [dmg('allEnemy', 1500), drainEn('randEnemy', 2)] },
+  glp_hades:  { name: 'Hades Gate',    cost: 4, t: null, fx: [dmg('allEnemy', 1000), revive(3)] },
+  agn_garuda: { name: 'Sky Talon',     cost: 3, t: null, fx: [dmg('randBench', 1500), draw(1)] },
+};
+monsters.forEach((c) => { if (SKILL_OVERRIDE[c.id]) c.skill = { ...SKILL_OVERRIDE[c.id] }; });
+// ▲▲▲ SAMPAI SINI ▲▲▲
+
 // 1) skill buatan tangan: nama dipertahankan, kalau bentrok dipendekkan jadi 2 kata dengan nama monsternya
 monsters.filter((c) => c.skill).forEach((c) => {
   const mw = c.name.split(' ');
@@ -1445,37 +1457,88 @@ monsters.filter((c) => c.skill).forEach((c) => {
   c.skill.name = [base, `${bw[0]} ${mw[mw.length - 1]}`, `${bw[bw.length - 1]} ${mw[0]}`, c.name].filter(ok2).find(claim) ?? c.id;
 });
 
-// 2) monster tanpa skill: buat skill baru dengan nama unik (maks. 2 kata)
+const R4 = (r, a) => byTier(r, a);
+
+// v = daftar nama skill, t = target, min = kelangkaan minimum (0=C, 1=R, 2=E, 3=L)
+const ARCH = {
+  api: [
+    { v: ['Scorch', 'Ember Strike', 'Cinder Claw'], t: 'enemyMonster', fx: (r, b) => [dmg('T', b), burn('T', R4(r, [200, 300, 400, 500]))] },
+    { v: ['Overheat', 'Fury Flame', 'Lava Smash'], t: 'enemyMonster', min: 1, fx: (r, b) => [dmg('T', Math.round((b * 1.6) / 50) * 50), dmg('src', R4(r, [0, 200, 300, 450]))] }, // hantam keras + luka balik
+    { v: ['Wildfire', 'Inferno Wave'], t: null, min: 1, fx: (r) => [burn('allEnemy', R4(r, [0, 150, 200, 300]))] },
+    { v: ['Kindle', 'War Fuel'], t: 'allyMonster', fx: (r) => [buff('T', { atk: R4(r, [200, 300, 400, 500]) }), burn('randEnemy', R4(r, [100, 150, 200, 300]))] },
+  ],
+  air: [
+    { v: ['Frost Bite', 'Ice Lance', 'Deep Freeze'], t: 'enemyMonster', min: 1, fx: (r, b) => [dmg('T', b), stun('T')] },
+    { v: ['Siphon Tide', 'Undertow', 'Ebb Drain'], t: 'enemyMonster', fx: (r, b) => [dmg('T', Math.round((b * 0.6) / 50) * 50), drainEn('T', 1)] },
+    { v: ['Mist Veil', 'Tidal Ward'], t: 'allyMonster', fx: () => [shield('T')] },
+    { v: ['Riptide', 'Whirlpool'], t: 'enemyMonster', min: 2, fx: () => [bounce('T')] },
+  ],
+  tanah: [
+    { v: ['Bulwark', 'Stone Skin', 'Iron Root'], t: null, fx: (r) => [shield('src'), buff('src', { def: R4(r, [100, 200, 300, 400]) })] },
+    { v: ['Crush', 'Boulder Fist'], t: 'enemyMonster', min: 1, fx: (r, b) => [dmg('T', b), stun('T')] },
+    { v: ['Tremor', 'Fissure'], t: null, fx: (r) => [dmg('allEnemy', R4(r, [150, 250, 400, 600]))] },
+    { v: ['Rampart', 'Stone Aegis'], t: 'allyMonster', fx: (r) => [shield('T'), buff('T', { def: R4(r, [100, 150, 250, 350]) })] },
+  ],
+  angin: [
+    { v: ['Tailwind', 'Rush Wind'], t: 'allyMonster', fx: (r) => [tbuff('T', R4(r, [500, 700, 900, 1200]))] },
+    { v: ['Scout Gust', 'Sky Scan'], t: null, fx: (r) => [draw(1), tbuff('src', R4(r, [300, 400, 500, 700]))] },
+    { v: ['Gale Cut', 'Dive Strike'], t: 'enemyMonster', fx: (r, b) => [dmg('T', b), draw(1)] },
+    { v: ['Snipe Gust', 'Pinpoint'], t: null, min: 1, fx: (r, b) => [dmg('randBench', Math.round((b * 1.1) / 50) * 50)] }, // incar Bench
+  ],
+  petir: [
+    { v: ['Chain Zap', 'Thunder Strike'], t: 'enemyMonster', fx: (r, b) => [dmg('T', b), dmg('foe', R4(r, [100, 200, 300, 450]))] },
+    { v: ['Short Circuit', 'Drain Volt'], t: 'enemyMonster', fx: (r, b) => [dmg('T', Math.round((b * 0.6) / 50) * 50), drainEn('T', 1)] },
+    { v: ['Overload', 'Surge'], t: null, min: 1, fx: (r) => [dmg('allEnemy', R4(r, [100, 250, 400, 600]))] },
+    { v: ['Charge Up', 'Capacitor'], t: null, min: 1, fx: (r) => [gainEn('src', 1), tbuff('src', R4(r, [0, 400, 600, 900]))] },
+  ],
+  alam: [
+    { v: ['Bloom', 'Root Tonic'], t: 'allyMonster', fx: (r) => [heal('T', R4(r, [500, 800, 1100, 1500]))] },
+    { v: ['Thorn Wall', 'Vine Snare'], t: 'enemyMonster', min: 1, fx: (r, b) => [dmg('T', b), token('tkn_sulur')] },
+    { v: ['Overgrow', 'Photosynth'], t: null, fx: (r) => [buff('src', { atk: R4(r, [200, 300, 400, 600]), hp: R4(r, [200, 300, 500, 700]) })] },
+    { v: ['Toxic Spores', 'Sleep Pollen'], t: 'enemyMonster', min: 2, fx: (r) => [burn('T', R4(r, [0, 0, 300, 400])), stun('T')] },
+  ],
+  cahaya: [
+    { v: ['Radiance', 'Rally Light'], t: null, fx: (r) => [buff('allAlly', { atk: R4(r, [100, 200, 300, 400]) })] },
+    { v: ['Aegis', 'Halo Guard'], t: 'allyMonster', fx: (r) => [shield('T'), buff('T', { def: R4(r, [100, 200, 300, 400]) })] },
+    { v: ['Holy Light', 'Mending Beam'], t: null, fx: (r) => [heal('allAlly', R4(r, [300, 500, 700, 1000]))] },
+    { v: ['Smite', 'Radiant Lance'], t: 'enemyMonster', fx: (r, b) => [dmg('T', b), drainEn('T', 1)] },
+  ],
+  gelap: [
+    { v: ['Soul Leech', 'Siphon'], t: 'enemyMonster', fx: (r, b) => [dmg('T', Math.round((b * 0.7) / 50) * 50), drainEn('T', 1)] },
+    { v: ['Plague', 'Rot Touch'], t: 'enemyMonster', fx: (r) => [burn('T', R4(r, [200, 300, 400, 500])), discard(1)] },
+    { v: ['Ravage', 'Night Claw'], t: 'enemyMonster', min: 1, fx: (r, b) => [dmg('T', Math.round((b * 1.3) / 50) * 50), discard(1)] },
+    { v: ['Dread Whisper', 'Mind Rend'], t: null, min: 1, fx: (r) => [discard(2)] },
+  ],
+  netral: [
+    { v: ['Rally', 'Battle Cry'], t: null, fx: (r) => [buff('allAlly', { atk: R4(r, [100, 200, 300, 400]) })] },
+    { v: ['Fortify', 'Brace'], t: null, fx: () => [shield('src'), draw(1)] },
+    { v: ['Quick Plan', 'Improvise'], t: null, fx: () => [draw(1), gainEn('src', 1)] },
+    { v: ['Heavy Blow', 'Power Kick'], t: 'enemyMonster', fx: (r, b) => [dmg('T', Math.round((b * 1.3) / 50) * 50)] },
+  ],
+};
+
+const archUse = {};
 monsters.filter((c) => !c.skill).forEach((c) => {
   const seed = seedOf(c.id);
   const n = COST_N[c.rarity] ?? 1;
+  const base = Math.min(byTier(c.rarity, [800, 1500, 2600, 3400]), Math.max(300, Math.round((c.atk * (1 + 0.15 * n)) / 50) * 50));
+  const pool = (ARCH[c.element] || ARCH.netral)
+    .map((a, i) => ({ a, i }))
+    .filter(({ a }) => (a.min || 0) <= (TIER[c.rarity] ?? 0));
+  const used = (i) => archUse[`${c.element}:${i}`] || 0;
+  pool.sort((x, y) => used(x.i) - used(y.i) || ((seed + x.i) % 7) - ((seed + y.i) % 7));
+  const { a, i } = pool[0];
+  archUse[`${c.element}:${i}`] = used(i) + 1;
+
   const mw = c.name.split(' ');
-  const verbs = SKILL_VERBS[c.element] || SKILL_VERBS.netral;
   let name = null;
-  for (let i = 0; i < verbs.length && !name; i++) {
-    const v = verbs[(seed + i) % verbs.length];
-    const vw = v.split(' ');
-    // verba 1 kata: "Verba NamaMonster"; verba 2 kata: dipakai apa adanya
-    const cands = vw.length === 1 ? [`${v} ${mw[mw.length - 1]}`, `${v} ${mw[0]}`] : [v, `${vw[0]} ${mw[mw.length - 1]}`];
+  for (let k = 0; k < a.v.length && !name; k++) {
+    const v = a.v[(seed + k) % a.v.length];
+    const cands = v.split(' ').length === 1 ? [v, `${v} ${mw[mw.length - 1]}`, `${v} ${mw[0]}`] : [v];
     name = cands.filter(ok2).find(claim) ?? null;
   }
   if (!name) name = [c.name, c.id].filter(ok2).find(claim) ?? c.id;
-  const capDmg = byTier(c.rarity, [800, 1500, 2600, 3400]);
-  const dmgOld = Math.min(capDmg, Math.max(300, Math.round((c.atk * (1 + 0.15 * n)) / 50) * 50));
-  c.skill = { name, cost: n, t: 'enemyMonster', fx: [dmg('T', dmgOld), ...(EXTRA[c.element]?.(c.rarity) ?? [])] };
-});
-
-const DRAIN_N = { E: 1, L: 2 }; // hanya kartu tingkat tinggi
-
-monsters.forEach((c) => {
-  const sk = c.skill;
-  const seed = seedOf(c.id);
-  const n = Math.max(1, Math.min(4, sk.cost || 1));
-  const drainN = Math.min(DRAIN_N[c.rarity] || 0, n);
-  const drain = drainN > 0 && seed % 2 === 0; // genap = konsumsi energi, ganjil = energi tetap
-  if (drain) sk.discard = { el: c.element === 'netral' ? 'any' : c.element, n: drainN };
-  else delete sk.discard;
-  sk.energy = makeEnergy(c.element, n, seed, drain && drainN >= 2);
+  c.skill = { name, cost: n, t: a.t, fx: a.fx(c.rarity, base) };
 });
 //  SKALA ANGKA — HP dasar maksimal 250, ditentukan oleh kelangkaan (level)
 //  dan kekuatan asli kartu. Angka serang/efek ikut diperkecil (1/16).

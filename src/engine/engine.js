@@ -4,6 +4,7 @@ import { elementMultiplier } from '../data/elements.js';
 import { BOONS, boonMods, rollOffer } from '../data/boons.js';
 import { ACTIVE, BENCH, HAND_LIMIT, MONSTER_SLOTS, SLOTS, START_LP } from './constants.js';
 import { canPay, deckEnergyTypes, discardEnergy, drawEnergy, pickEnergy, retreatCost, skillCost } from './energy.js';
+import { describeFx } from '../data/describe.js';
 import { createMechanics, extraFields, filterAttackTargets } from './integrasi.js';
 import { abilityActions, attachAmount, rollAttackMods, SWEEP_BENCH_RATIO, useAbility, wakeAtTurnEnd, FLIP_MULT } from './abilities.js';
 
@@ -291,6 +292,11 @@ function resolveTargets(s, ctx, to) {
     case 'trig': return ctx.trig ? [ctx.trig] : [];
     case 'allEnemy': return all(foe);
     case 'allAlly': return all(me);
+    case 'randBench': {
+      const a = all(foe).filter((t) => t.slot !== ACTIVE);
+      return a.length ? [a[rand(a.length)]] : [];
+    }
+    case 'allBench': return all(foe).filter((t) => t.slot !== ACTIVE);
     case 'randEnemy': {
       const a = all(foe);
       return a.length ? [a[rand(a.length)]] : [];
@@ -318,6 +324,25 @@ function applyOne(s, ctx, e) {
           damageMonster(s, t.side, t.slot, e.n, { element: ctx.element });
           mech.react(s, t.side, t.slot, ctx.element);
         }
+      }
+      break;
+    case 'drainEnergy':
+      for (const t of targets) {
+        const m = s.players[t.side].monsters[t.slot];
+        if (!m) continue;
+        if (discardEnergy(m, 'any', e.n)) {
+          emit(s, { type: 'reaction', side: t.side, slot: t.slot, name: `-${e.n} Energy` });
+          log(s, `${CARDS[m.id].name} kehilangan ${e.n} energi.`, t.side);
+        }
+      }
+      break;
+    case 'gainEnergy':
+      for (const t of targets) {
+        const m = s.players[t.side].monsters[t.slot];
+        if (!m) continue;
+        const el = e.el || ctx.element || 'netral';
+        (m.energy ||= []).push(...Array(e.n).fill(el));
+        emit(s, { type: 'attach', side: t.side, slot: t.slot, el });
       }
       break;
     case 'heal':
