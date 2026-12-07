@@ -554,7 +554,7 @@ function Pile({ kind, side, count, topId, flash, onClick, disabled }) {
       className={clsx(
         TILE_SIZE,
         'relative block shrink-0 overflow-hidden rounded-[0.5em] shadow-[0_3px_8px_rgba(0,0,0,.5)]',
-        'h-[8em] lg:h-[calc(var(--u,12px)*11.5)]',
+        'h-[calc(var(--u,12px)*12)] lg:h-[calc(var(--u,12px)*11.5)]',
         !disabled && 'cursor-pointer',
         flash && `fx-${flash}`,
         hasCard && 'hover:brightness-110',
@@ -577,7 +577,7 @@ function Pile({ kind, side, count, topId, flash, onClick, disabled }) {
 // Board: Active (largest) + bench per side; piles sit at the left/right edge.
 // The hand sits beside the bench, so the full screen height goes to duel cards; leave side room for the hand.
 const boardUnit = (side) => `clamp(6px, min(calc((100dvh - 48px) / 53.5), calc((100vw - ${side ? 600 : 310}px) / ${BENCH.length * 9 + 40})), 26px)`;
-const BOARD_UNIT_MOBILE = 'clamp(6px, min(calc((100dvh - 250px) / 52), calc((100vw - 8px) / 38)), 16px)';
+const BOARD_UNIT_MOBILE = 'clamp(6px, min(calc((100dvh - 270px) / 55), calc((100vw - 8px) / 38)), 16px)';
 
 function useIsMobile() {
   const query = '(max-width: 1023px)';
@@ -1182,12 +1182,21 @@ export default function Duel({ config, onExit, onRematch }) {
         onHover={(v) => setHover(v ? { ...v, cardId: g.players[side].monsters[s]?.id, side, slot: s } : null)}
       />
     );
-    const piles = (
-      <div className={clsx('absolute top-1/2 z-[3] flex -translate-y-1/2 flex-col gap-1.5 lg:gap-2', mine ? 'right-0 lg:flex-row' : 'left-0 lg:flex-row-reverse')}>
+
+   const piles = (
+    <div
+      className={clsx(
+        'absolute z-[3] flex gap-1 lg:gap-2',
+        mine
+          ? 'right-0 top-[calc(var(--u,12px)*7.56)] -translate-y-1/2 flex-row lg:top-1/2'
+          : 'left-0 bottom-[calc(var(--u,12px)*7.56)] translate-y-1/2 flex-row-reverse lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2',
+      )}
+    >
         <Pile kind="discard" side={side} count={p.grave.length} topId={p.grave[p.grave.length - 1]?.id} onClick={() => setGraveOf(side)} />
         <Pile kind="deck" side={side} count={p.deck.length} flash={flash[`${side}:deck`]} disabled />
       </div>
     );
+
     const active = (
       <div className="relative flex justify-center">
         {slotEl(ACTIVE)}
@@ -1280,7 +1289,7 @@ export default function Duel({ config, onExit, onRematch }) {
         {/* latar miring: hanya dekorasi, tidak membungkus isi */}
         <div className="duel-stage" aria-hidden><HexField /></div>
         {/* ===== opponent zone (red) ===== */}
-        <div className="duel-zone is-foe flex-1 lg:min-h-0 !items-stretch !justify-end gap-1 px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4">
+        <div className="duel-zone is-foe flex-1 min-h-0 !items-stretch !justify-end gap-1 px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4">
           <PlayerBar g={g} side="enemy" floats={floats.filter((f) => f.key === 'enemy:lp')} flash={flash['enemy:lp']} active={g.active === 'enemy' && !g.winner} />
           <Strip g={g} side="enemy" onInspect={inspect} />
           {renderSide('enemy')}
@@ -1294,14 +1303,14 @@ export default function Duel({ config, onExit, onRematch }) {
             <span className={clsx('tcg-hex-tag shrink-0 text-[11px] lg:hidden', g.active === 'player' ? 'is-me' : 'is-foe')}>
               Turn {g.turn} · {g.active === 'player' ? 'You' : 'Opponent'}
             </span>
-            <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/25 bg-[#0a1c4a]/75 p-1.5 shadow-[0_8px_24px_rgba(0,0,0,.45)] backdrop-blur-md">
+            <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/25 bg-[#0a1c4a]/75 p-1 shadow-[0_8px_24px_rgba(0,0,0,.45)] backdrop-blur-md lg:gap-1 lg:p-1.5">
               <button
-                className="grid h-9 w-9 place-items-center rounded-full text-white/85 transition hover:bg-white/15 active:scale-95 lg:hidden"
+                className="grid h-7 w-7 place-items-center rounded-full text-white/85 transition hover:bg-white/15 active:scale-95 lg:hidden"
                 onClick={() => setShowLog(true)}
                 aria-label="Log"
                 title="Duel log"
               >
-                <ScrollText size={16} />
+                <ScrollText size={14} />
               </button>
               <button
                 className={clsx('hidden h-9 w-9 place-items-center rounded-full transition hover:bg-white/15 active:scale-95 lg:grid', showSide ? 'bg-white/15 text-white' : 'text-white/85')}
@@ -1313,17 +1322,17 @@ export default function Duel({ config, onExit, onRematch }) {
                 {showSide ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
               </button>
               <button
-                className="grid h-9 w-9 place-items-center rounded-full text-red-200 transition hover:bg-red-500/30 active:scale-95"
+                className="grid h-7 w-7 place-items-center rounded-full text-red-200 transition hover:bg-red-500/30 active:scale-95 lg:h-9 lg:w-9"
                 onClick={() => setConfirmQuit(true)}
                 aria-label="Concede"
                 title="Concede"
               >
-                <Flag size={16} />
+                <Flag size={14} />
               </button>
-              <span className="mx-0.5 h-6 w-px bg-white/20" aria-hidden />
+              <span className="mx-0.5 h-5 w-px bg-white/20 lg:h-6" aria-hidden />
               <button
                 className={clsx(
-                  'h-10 rounded-full px-5 text-sm font-extrabold uppercase tracking-wide transition active:scale-95 disabled:cursor-not-allowed',
+                  'h-8 rounded-full px-3 text-xs font-extrabold uppercase tracking-wide transition active:scale-95 disabled:cursor-not-allowed lg:h-10 lg:px-5 lg:text-sm',
                   myTurn && !mode && !g.promote
                     ? 'bg-gradient-to-b from-yellow-200 to-yellow-400 text-slate-900 shadow-[0_0_18px_rgba(250,204,21,.6)] hover:brightness-110'
                     : 'bg-white/10 text-white/40',
@@ -1338,26 +1347,34 @@ export default function Duel({ config, onExit, onRematch }) {
         </div>
 
         {/* ===== your zone (blue) ===== */}
-        <div className="duel-zone is-me flex-1 !items-stretch !justify-start gap-1 px-2 pt-2 sm:px-4 lg:min-h-0 lg:pb-1">
+        <div className="duel-zone is-me flex-1 !items-stretch !justify-start gap-1 px-2 pt-2 sm:px-4 min-h-0 lg:pb-1">
           {renderSide('player')}
           <Strip g={g} side="player" onInspect={inspect} />
-          <PlayerBar g={g} side="player" floats={floats.filter((f) => f.key === 'player:lp')} flash={flash['player:lp']} active={myTurn} />
+          
+          <div className="flex items-center gap-2 lg:contents">
+            <PlayerBar
+              g={g}
+              side="player"
+              floats={floats.filter((f) => f.key === 'player:lp')}
+              flash={flash['player:lp']}
+              active={myTurn}
+            />
 
-          {/* Energy zone: new energy each turn, drag it or tap and then pick a monster */}
-          <EnergyZone
-            g={g}
-            side="player"
-            active={myTurn}
-            armed={mode?.kind === 'attach'}
-            onPick={() => {
-              if (mode?.kind === 'attach') { cancel(); return; }
-              if (!canAttachEnergy(g, 'player', null).ok) return;
-              setSel(null);
-              startTarget('attach', 'allyMonster', {});
-            }}
-            onDragStart={() => { setSel(null); setMode(null); setDrag({ energy: true }); }}
-            onDragEnd={endDrag}
-          />
+            <EnergyZone
+              g={g}
+              side="player"
+              active={myTurn}
+              armed={mode?.kind === 'attach'}
+              onPick={() => {
+                if (mode?.kind === 'attach') { cancel(); return; }
+                if (!canAttachEnergy(g, 'player', null).ok) return;
+                setSel(null);
+                startTarget('attach', 'allyMonster', {});
+              }}
+              onDragStart={() => { setSel(null); setMode(null); setDrag({ energy: true }); }}
+              onDragEnd={endDrag}
+            />
+          </div>
 
           {/* hand (desktop): to the left of the bench, overlapping */}
           <HandFan
