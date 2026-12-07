@@ -554,7 +554,7 @@ function Pile({ kind, side, count, topId, flash, onClick, disabled }) {
       className={clsx(
         TILE_SIZE,
         'relative block shrink-0 overflow-hidden rounded-[0.5em] shadow-[0_3px_8px_rgba(0,0,0,.5)]',
-        'h-[calc(var(--u,12px)*12)] lg:h-[calc(var(--u,12px)*11.5)]',
+        'h-[calc(var(--u,12px)*10)] lg:h-[calc(var(--u,12px)*11.5)]',
         !disabled && 'cursor-pointer',
         flash && `fx-${flash}`,
         hasCard && 'hover:brightness-110',
@@ -565,7 +565,7 @@ function Pile({ kind, side, count, topId, flash, onClick, disabled }) {
     >
       {back && !empty && <CardFit back />}
       {hasCard && <CardFit id={topId} />}
-      <span className="absolute left-0.5 top-0.5 z-10 rounded bg-black/65 px-1 text-[7px] font-extrabold uppercase leading-tight text-white">{label}</span>
+      {/* <span className="absolute left-0.5 top-0.5 z-10 rounded bg-black/65 px-1 text-[7px] font-extrabold uppercase leading-tight text-white">{label}</span> */}
       <span className="absolute bottom-0.5 right-0.5 z-10 rounded-full bg-black/75 px-1.5 text-[9px] font-extrabold tabular-nums text-white">{count}</span>
     </div>
   );
