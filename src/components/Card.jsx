@@ -329,20 +329,31 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   // baris non-skill (pasif, deathrattle, turn start, dll)
   const plainLines = otherLines.filter((l) => !l.skill);
 
-  const renderSkill = (sb, i) => (
+ const renderSkill = (sb, i) => {
+  const hasDmg = sb.dmg != null;
+  const w = hasDmg ? 'w-[33%]' : 'w-max';
+
+  return (
     <div key={i} className="shrink-0 pl-1">
       <div className="flex items-center w-full border-y border-white/30 py-1 gap-[0.6em]">
         {sb.cost && (
-          <span className="flex w-[33%] shrink-0 items-center gap-[0.1em] ml-[-2.5px] text-[1.6em] [&_*]:shrink-0"><EnergyCost cost={sb.cost} /></span>
+          <span className={clsx('flex shrink-0 items-center gap-[0.1em] ml-[-2.5px] text-[1.6em] [&_*]:shrink-0', w)}>
+            <EnergyCost cost={sb.cost} />
+          </span>
         )}
-        <b className="skill-name w-[33%] text-center min-w-0 truncate text-[1.1em] italic font-black leading-[1.1]">{sb.name}</b>
-        <div className="flex w-[33%] items-center gap-[0.1em]">
-          {sb.dmg != null && <span className="dmg-badge ml-auto shrink-0" style={{ zoom: 0.85, marginRight: '0.4em' }}>{sb.dmg}</span>}
-        </div>
+        <b className={clsx('skill-name min-w-0 truncate text-[1.1em] relative top-[0.3px] italic font-black leading-[1.1]', hasDmg ? 'w-[33%] text-center' : 'w-max')}>
+          {sb.name}
+        </b>
+        {hasDmg && (
+          <div className="flex w-[33%] items-center gap-[0.1em]">
+            <span className="dmg-badge ml-auto shrink-0" style={{ zoom: 0.85, marginRight: '0.4em' }}>{sb.dmg}</span>
+          </div>
+        )}
       </div>
       <p className="mt-[0.4em] line-clamp-4 ml-[1px] text-[#aab1c2]">{noDot(sb.text)}</p>
     </div>
   );
+};
 
   const big = size === 'lg' || size === 'xl';
   const artSrc = c.img && (big ? c.img : thumbOf(c.img));
