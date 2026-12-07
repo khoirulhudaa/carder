@@ -1,6 +1,7 @@
 import clsx from 'clsx';
+import { toPng } from 'html-to-image';
 import { AnimatePresence, motion } from 'framer-motion';
-import { RotateCcw, RotateCw, X } from 'lucide-react';
+import { RotateCcw, RotateCw, X, Download } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { CARDS } from '../data/cards.js';
 import { describeCard } from '../data/describe.js';
@@ -12,6 +13,22 @@ import { retreatCost } from '../engine/energy.js';
 import Card from './Card.jsx';
 import CardBackFace from './cardBackFace.jsx';
 import EnergyIcon, { EnergyCost } from './EnergyIcon.jsx';
+import { createPortal } from 'react-dom';
+
+// bikin tile noise (PNG) lewat canvas; rgb = '255,255,255' atau '0,0,0'
+const makeNoise = (rgb, maxAlpha, size = 160) => {
+  const cv = document.createElement('canvas');
+  cv.width = size; cv.height = size;
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  const [r, g, b] = rgb.split(',').map(Number);
+  for (let i = 0; i < img.data.length; i += 4) {
+    img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = b;
+    img.data[i + 3] = Math.random() * maxAlpha * 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return cv.toDataURL('image/png');
+};
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const isSummon = (l) => /dipanggil/i.test(l.k || '');
@@ -22,6 +39,19 @@ const LineBadge = ({ l }) => (
     {labelEN(l.k)}
   </b>
 );
+
+// tunggu semua gambar & font siap sebelum difoto
+const waitReady = async (root) => {
+  const imgs = [...root.querySelectorAll('img')];
+  imgs.forEach((i) => { i.loading = 'eager'; });
+  await Promise.all(
+    imgs.map((i) => (i.complete ? null : new Promise((r) => { i.onload = r; i.onerror = r; }))),
+  );
+  if (document.fonts?.ready) await document.fonts.ready;
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+};
+
+const safeName = (s) => (s || 'card').replace(/[^\p{L}\p{N}._-]+/gu, '_');
 
 // ukuran kartu (em) dan ketebalannya
 const W = 10;
@@ -123,6 +153,38 @@ export default function CardDetailModal({ id, onClose }) {
   const lines = c ? describeCard(c) : [];
   const showingBack = Math.abs(Math.round(rot.y / 180)) % 2 === 1;
 
+  const exportRef = useRef(null);
+  const [exporting, setExporting] = useState(null); // null | 'front' | 'back'
+  const gold = c?.skin === 'gold' || c?.foil === 'gold';
+
+  const [noise, setNoise] = useState({ l: '', d: '' });
+  const download = (side) => {
+    setNoise({ l: makeNoise('255,255,255', 0.14), d: makeNoise('0,0,0', 0.14) });
+    setExporting(side);
+  };
+
+  useEffect(() => {
+    if (!exporting || !exportRef.current) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const node = exportRef.current;
+        await waitReady(node);
+        const url = await toPng(node, { pixelRatio: 3, cacheBust: true, style: { transform: 'none', margin: 0 } });
+        if (cancelled) return;
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeName(c.name)}-${exporting}.png`;
+        a.click();
+      } catch (err) {
+        console.error('Gagal download kartu:', err);
+      } finally {
+        if (!cancelled) setExporting(null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [exporting, c]);
+
   return (
     <AnimatePresence>
       {c && (
@@ -143,9 +205,13 @@ export default function CardDetailModal({ id, onClose }) {
               <FlipStage id={id} rot={rot} setRot={setRot} />
               <div className="flex items-center gap-2">
                 <button className="btn btn-sm" onClick={() => setRot((r) => ({ x: 0, y: Math.round(r.y / 180) * 180 + 180 }))}>
-                  <RotateCw size={14} /> {showingBack ? 'Show front' : 'Show back'}
+                  <RotateCw size={14} /> 
                 </button>
-                <button className="btn btn-sm" onClick={() => setRot({ x: 0, y: 0 })}><RotateCcw size={14} /> Reset</button>
+                <button className="btn btn-sm" onClick={() => setRot({ x: 0, y: 0 })}><RotateCcw size={14} /> 
+                </button>
+                <button className="btn btn-sm active:scale-[0.98] duration-100" disabled={!!exporting} onClick={() => download(showingBack ? 'back' : 'front')}>
+                  <Download size={14} /> 
+                </button>
               </div>
             </div>
 
@@ -203,6 +269,25 @@ export default function CardDetailModal({ id, onClose }) {
 
               {c.flavor && !c.token && <p className="text-xs italic text-white/55">{c.flavor}</p>}
             </div>
+
+            {exporting && c && createPortal(
+              <div
+                ref={exportRef}
+                aria-hidden
+                className="export-card pointer-events-none fixed left-0 top-0 -z-10 w-max"
+                style={{
+                  fontSize: 27,
+                  '--noise-l': `url(${noise.l})`,
+                  '--noise-d': `url(${noise.d})`,
+                }}
+              >
+                {exporting === 'front'
+                  ? <Card id={id} size="xl" />
+                  : <CardBackFace id={id} gold={gold} className="!text-[1em]" />}
+              </div>,
+              document.body,
+            )}
+
           </motion.div>
         </motion.div>
       )}

@@ -253,6 +253,35 @@
   line-height: 1;
 }
 
+/* ===== MODE EXPORT (download PNG) ===== */
+.export-card * {
+  mix-blend-mode: normal !important;
+  background-blend-mode: normal !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+.export-card .card3d,
+.export-card .card-inner { transform: none !important; }
+
+/* warna elemen + tekstur kasar dari PNG, bukan SVG filter */
+.export-card .elem-face {
+  background-image:
+    var(--noise-l),
+    var(--noise-d),
+    linear-gradient(170deg, var(--e1), var(--e2)) !important;
+  background-size: 160px 160px, 160px 160px, auto !important;
+  background-repeat: repeat, repeat, no-repeat !important;
+}
+
+/* pseudo-element tidak kena selector "*" */
+.export-card .silver-frame::before { mix-blend-mode: normal !important; opacity: .35 !important; animation: none !important; }
+.export-card .silver-frame::after,
+.export-card .holo-soft::after { display: none !important; }
+.export-card .foil-sheen,
+.export-card .foil-glitter { display: none !important; }
+
 /* menang atas aturan teks putih milik .elem-face dan full-art */
 .elem-face .dmg-badge,
 .elem-face .weak-badge,
