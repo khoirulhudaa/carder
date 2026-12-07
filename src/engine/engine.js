@@ -8,6 +8,7 @@ import { createMechanics, extraFields, filterAttackTargets } from './integrasi.j
 import { abilityActions, attachAmount, rollAttackMods, SWEEP_BENCH_RATIO, useAbility, wakeAtTurnEnd } from './abilities.js';
 
 const OPENING_HAND = 6; // kartu awal tiap pemain
+const MAX_TURN = 40;
 
 // true = lawan (AI) juga mendapat 1 boon otomatis setiap pilihan boon muncul
 const ENEMY_GETS_BOONS = true;
@@ -125,6 +126,36 @@ function setWinner(s, w, reason) {
   s.winner = w;
   s.reason = reason;
   log(s, `${s.names[w]} memenangkan duel! (${reason})`, w);
+}
+
+// Batas giliran: LP tertinggi menang. Kalau seri, total HP monster. Kalau masih seri,
+// yang jalan kedua menang (kompensasi karena giliran pertama tidak menarik kartu).
+function endByTurnLimit(s) {
+  const lp = (x) => s.players[x].lp;
+  const hp = (x) => s.players[x].monsters.reduce((t, m) => t + (m ? m.hp : 0), 0);
+  let w;
+  if (lp('player') !== lp('enemy')) w = lp('player') > lp('enemy') ? 'player' : 'enemy';
+  else if (hp('player') !== hp('enemy')) w = hp('player') > hp('enemy') ? 'player' : 'enemy';
+  else w = opp(s.first);
+  setWinner(s, w, `Batas ${MAX_TURN} giliran`);
+}
+
+// Kalah kalau sudah pernah memasang monster pembuka tapi sekarang tidak punya monster
+// sama sekali (Active kosong DAN Bench kosong). Kalau Bench masih ada, belum kalah.
+function checkNoMonsters(s) {
+  if (s.winner) return;
+  const empty = (side) => {
+    const p = s.players[side];
+    return p.opened && !p.monsters.some(Boolean);
+  };
+  const pe = empty('player');
+  const ee = empty('enemy');
+  if (pe && ee) {
+    // keduanya habis bersamaan: LP tertinggi menang, seri -> yang sedang giliran kalah
+    const [pl, en] = [s.players.player.lp, s.players.enemy.lp];
+    setWinner(s, pl !== en ? (pl > en ? 'player' : 'enemy') : opp(s.active), 'Semua monster habis');
+  } else if (pe) setWinner(s, 'enemy', 'Tidak punya monster');
+  else if (ee) setWinner(s, 'player', 'Tidak punya monster');
 }
 
 function drawCards(s, side, n) {
@@ -409,11 +440,13 @@ function openBoon(s, deadSide) {
 }
 
 // Buka pilihan berikutnya dari antrean (tidak pernah dibuka saat simulasi AI)
+// Menunggu: pemenang sudah ada, pilihan lain terbuka, atau pemain masih harus memilih pengganti Active.
 function settleBoons(s, sim) {
-  if (sim || s.winner || s.boonOffer) return;
+  if (sim || s.winner || s.boonOffer || s.promote) return;
   const side = s.boonQueue?.shift();
   if (side) openBoon(s, side);
 }
+
 
 // Efek boon permanen yang jalan tiap awal giliran sebuah sisi
 function boonTurnStart(s, side) {
@@ -541,6 +574,13 @@ function endTurn(s, side) {
   s.players[side].monsters.forEach((m) => { if (m) m.tAtk = 0; });
   mech.onTurnEnd(s, side);
   wakeAtTurnEnd(s, side);
+  if (s.winner) return;
+  // batas giliran: cek sebelum giliran berikutnya dimulai (tanpa menarik kartu lagi)
+  if (s.turn >= MAX_TURN) {
+    endByTurnLimit(s);
+    return;
+  }
+  if (s.turn === MAX_TURN - 4) log(s, 'Duel berakhir dalam 4 giliran: LP tertinggi menang.', side);
   startTurn(s, opp(side));
 }
 
@@ -899,8 +939,9 @@ export function reduce(state, a, opts = {}) {
       break;
   }
   expireFields(s);
-  settlePromote(s, !!opts.sim);
-  settleBoons(s, !!opts.sim); // Boon: buka pilihan berikutnya bila ada Active yang baru mati
+  checkNoMonsters(s);            // 1) kalah kalau tidak punya monster (sebelum Boon)
+  settlePromote(s, !!opts.sim);  // 2) pilih pengganti Active dari Bench
+  settleBoons(s, !!opts.sim);    // 3) baru Boon, setelah promote selesai
   s.simNoTraps = false;
   return s;
 }

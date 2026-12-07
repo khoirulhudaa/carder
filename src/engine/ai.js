@@ -1,6 +1,6 @@
 // AI lawan: mensimulasikan tiap aksi 1 langkah ke depan dan memilih yang skornya terbaik.
 import { CARDS } from '../data/cards.js';
-import { reduce, legalActions, needsOpening, statsOf, opp, canAttachEnergy } from './engine.js';
+import { reduce, legalActions, needsOpening, statsOf, opp, canAttachEnergy, MAX_TURN } from './engine.js';
 import { skillCost, canPay } from './energy.js';
 import { aiMoveEnergy } from './abilities.js';
 
@@ -34,8 +34,10 @@ export function evaluate(s, side) {
   if (s.winner) return s.winner === side ? 1e6 : -1e6;
   const me = s.players[side];
   const fo = s.players[opp(side)];
+  // 8 giliran terakhir: LP jadi penentu kemenangan, jadi bobotnya dinaikkan
+  const lpWeight = s.turn >= MAX_TURN - 8 ? 1.8 : 0.85;
   return (
-    (me.lp - fo.lp) * 0.85 +
+    (me.lp - fo.lp) * lpWeight +
     boardValue(s, side) -
     boardValue(s, opp(side)) +
     (me.hand.length - fo.hand.length) * 14
