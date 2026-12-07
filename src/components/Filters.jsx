@@ -87,7 +87,7 @@ export function FilterBar({ f }) {
             value={f.q}
             onChange={(e) => f.setQ(e.target.value)}
             placeholder="Cari nama…"
-            className="w-full min-w-0 bg-transparent outline-none placeholder:text-slate-500"
+            className="w-full min-w-0 bg-transparent outline-none placeholder:text-slate-300"
           />
         </label>
       </div>
