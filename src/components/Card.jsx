@@ -198,6 +198,8 @@ export function AbilityBadge({ ability }) {
   );
 }
 
+const noDot = (s) => (typeof s === 'string' ? s.replace(/[.。]+\s*$/, '') : s);
+
 export default function Card({ id, size = 'md', selected, dim, glow, onClick, count, className, onMouseMove, hideStats, ...rest }) {
   const c = CARDS[id];
   if (!c) return null;
@@ -270,28 +272,28 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
     badgeLines ? (
       <div key={i} className="flex shrink-0 flex-col gap-y-1 text-[#aab1c2]">
         <b className="ability-badge w-max">{labelEN(l.k)}</b>
-        <p className="ml-[0.2em] line-clamp-4">{l.text}</p>
+        <p className="ml-[0.2em] line-clamp-4">{noDot(l.text)}</p>
       </div>
     ) : isDeath(l) ? (
       <div key={i} className="flex shrink-0 flex-col gap-y-1 text-[#aab1c2]">
         <b className="ability-badge w-max" style={{ background: 'linear-gradient(180deg,#9ca3af,#4b5563)', borderColor: '#d1d5db' }}>Deathrattle</b>
-        <p className="ml-[0.2em] line-clamp-3">{l.text}</p>
+        <p className="ml-[0.2em] line-clamp-3">{noDot(l.text)}</p>
       </div>
     ) : isTurnStart(l) ? (
       <div key={i} className="flex shrink-0 flex-col gap-y-1 text-[#aab1c2]">
         <b className="ability-badge w-max" style={{ background: 'linear-gradient(180deg,#38bdf8,#0369a1)', borderColor: '#bae6fd' }}>Turn Start</b>
-        <p className="ml-[0.2em] line-clamp-3">{l.text}</p>
+        <p className="ml-[0.2em] line-clamp-3">{noDot(l.text)}</p>
       </div>
     ) : isSummon(l) ? (
       <p key={i} className="flex flex-col mb-2 gap-y-1 text-[#aab1c2]">
         <b className="ability-badge w-max">Ability</b>
         <span className="ml-[0.2em] w-full truncate text-wrap">
-          {l.text}
+          {noDot(l.text)}
         </span>
       </p>
     ) : (
       <p key={i} className="line-clamp-5 text-[#aab1c2]">
-        <b className="font-bold">{l.k}</b>{' '}{l.text}
+        <b className="font-bold">{l.k}</b>{' '}{noDot(l.text)}
       </p>
     );
 
@@ -303,7 +305,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   const abilityBlock = summonLines.length > 0 && (
     <div className="flex shrink-0 flex-col gap-y-1 pl-1 text-[#aab1c2]">
       <b className="ability-badge w-max">Ability</b>
-      {summonLines.map((l, i) => <p key={i} className="ml-[0.1em]">{l.text}</p>)}
+      {summonLines.map((l, i) => <p key={i} className="ml-[0.1em]">{noDot(l.text)}</p>)}
     </div>
   );
 
@@ -312,18 +314,8 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
 
   // satu deskripsi: efek skill + Energy Shift digabung
   const skillText = hasSkill
-    ? [skillDesc(c), abilityIsSkill && abilityDef.desc].filter(Boolean).join(' ')
+    ? [skillDesc(c), abilityIsSkill && abilityDef.desc].filter(Boolean).map(noDot).join(', ')
     : null;
-
-  // fallback: kartu tanpa skill, Energy Shift tampil sebagai skill sendiri
-  const abilitySkillBlock = abilityIsSkill && !hasSkill && (
-    <div className="shrink-0 pl-1">
-      <div className="flex items-center gap-[0.6em]">
-        <b className="skill-name min-w-0 truncate text-[1.1em] font-black leading-[1.1]">{abilityDef.name}</b>
-      </div>
-      <p className="mt-[0.25em] line-clamp-4 text-[#aab1c2]">{abilityDef.desc}</p>
-    </div>
-  );
 
   // semua skill kartu dikumpulkan di sini, maksimal 2
   const skillBlocks = [
@@ -339,14 +331,16 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
 
   const renderSkill = (sb, i) => (
     <div key={i} className="shrink-0 pl-1">
-      <div className="flex items-center gap-[0.6em]">
+      <div className="flex items-center w-full border-y border-white/30 py-1 gap-[0.6em]">
         {sb.cost && (
-          <span className="flex shrink-0 items-center gap-[0.1em] ml-[-2.5px] text-[1.6em] [&_*]:shrink-0"><EnergyCost cost={sb.cost} /></span>
+          <span className="flex w-[33%] shrink-0 items-center gap-[0.1em] ml-[-2.5px] text-[1.6em] [&_*]:shrink-0"><EnergyCost cost={sb.cost} /></span>
         )}
-        <b className="skill-name min-w-0 truncate text-[1.1em] font-black leading-[1.1]">{sb.name}</b>
-        {sb.dmg != null && <span className="dmg-badge ml-auto shrink-0" style={{ zoom: 0.85, marginRight: '0.4em' }}>{sb.dmg}</span>}
+        <b className="skill-name w-[33%] text-center min-w-0 truncate text-[1.1em] italic font-black leading-[1.1]">{sb.name}</b>
+        <div className="flex w-[33%] items-center gap-[0.1em]">
+          {sb.dmg != null && <span className="dmg-badge ml-auto shrink-0" style={{ zoom: 0.85, marginRight: '0.4em' }}>{sb.dmg}</span>}
+        </div>
       </div>
-      <p className="mt-[0.4em] line-clamp-4 ml-[1px] text-[#aab1c2]">{sb.text}</p>
+      <p className="mt-[0.4em] line-clamp-4 ml-[1px] text-[#aab1c2]">{noDot(sb.text)}</p>
     </div>
   );
 
@@ -468,6 +462,8 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
               <div className={clsx('mx-[0.55em] flex min-h-0 flex-1 flex-col overflow-hidden px-1.5', hasSkill ? 'mt-[0.5em] gap-[0.2em] text-[0.44em] leading-[1.2]' : 'mt-[0.8em] gap-[0.25em] text-[0.47em] leading-[1.25]')}>
                 {abilityBlock}
                 {passiveBlock}
+
+                <div className='mb-1.5' />
 
                 {skillBlocks.map(renderSkill)}
 
@@ -591,6 +587,8 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
             {abilityBlock}
             {passiveBlock}
 
+            <div className='mb-1.5' />
+
             {skillBlocks.map(renderSkill)}
 
             <div className="flex flex-col gap-y-1 pl-1">
@@ -601,7 +599,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
 
           {/* 4. ATK / DEF: bar kecil di paling bawah */}
           {!hideStats ? (
-            <div className={clsx('mx-[0.6em] mb-[0.5em] mt-[0.2em] grid h-[1em] shrink-0 gap-[0.4em]', mon && weak ? 'grid-cols-2' : 'grid-cols-2')}>
+            <div className={clsx('mx-[0.3em] mb-[0.5em] mt-[0.2em] grid h-[1em] shrink-0 gap-[0.4em]', mon && weak ? 'grid-cols-2' : 'grid-cols-2')}>
               {mon ? (
                 <>
                   {/* <Bar label="ATK" value={c.atk} /> */}

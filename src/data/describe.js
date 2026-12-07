@@ -7,18 +7,18 @@ const TO = {
   trig: 'monster pemicu',
   allEnemy: 'semua monster lawan',
   allAlly: 'semua monster sekutu',
-  randBench: '1 monster Bench lawan acak',
+  randBench: 'monster Bench lawan acak',
   allBench: 'semua monster Bench lawan', 
-  randEnemy: '1 monster lawan acak',
+  randEnemy: 'monster lawan acak',
 };
 
 function one(e) {
   const to = e.to;
   switch (e.op) {
     case 'dmg':
-      if (to === 'foe') return `Beri ${e.n} damage ke LP lawan`;
-      if (to === 'me') return `Kamu menerima ${e.n} damage`;
-      return `Beri ${e.n} damage elemen ke ${TO[to]}`;
+      if (to === 'foe') return `Beri ${e.n} dmg ke LP lawan`;
+      if (to === 'me') return `Kamu menerima ${e.n} dmg`;
+      return `Beri ${e.n} dmg elemen ke ${TO[to]}`;
     case 'drainEnergy': return `Buang ${e.n} energi dari ${TO[to]}`;
     case 'gainEnergy':  return `${TO[to]} mendapat +${e.n} energi`;
     case 'heal':
@@ -43,7 +43,7 @@ function one(e) {
     case 'stun':
       return `${TO[to]} membeku (tak bisa beraksi 1 giliran)`;
     case 'burn':
-      return `Bakar ${TO[to]} (${e.n} damage/giliran, 3 giliran)`;
+      return `Bakar ${TO[to]} (${e.n} dmg, 3 giliran)`;
     case 'shield':
       return `Beri Perisai ke ${TO[to]}`;
     case 'token':
