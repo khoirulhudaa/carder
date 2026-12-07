@@ -203,7 +203,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   if (!c) return null;
   const el = ELEMENTS[c.element] || ELEMENTS.netral || { from: '#334155', to: '#64748b', color: '#94a3b8', icon: '✦' };
   const r = RARITY[c.rarity];
-  const lines = describeCard(c);
+  const lines = describeCard(c).filter((l) => !/^saat mati/i.test(l.k || ''));
   const mon = c.type === 'monster';
   const foil = c.foil || null;
   const trainer = c.skin === 'trainer';
