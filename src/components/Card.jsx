@@ -156,7 +156,7 @@ function HealBadge({ card }) {
           <span className="grid h-[0.65em] w-[0.65em] place-items-center rounded-full bg-gradient-to-b from-emerald-300 to-emerald-600 text-white">
             <Plus className="h-[75%] w-[75%]" strokeWidth={4} />
           </span>
-          <span className="px-[0.3em] text-[0.38em] font-black leading-none tabular-nums text-emerald-100">
+          <span className="heal-num px-[0.3em] text-[0.38em] leading-none">
             {list.map((e) => e.n).join('/')}
           </span>
           {repeat && <RotateCw className="mr-[0.1em] h-[0.32em] w-[0.32em] text-emerald-300" strokeWidth={3.5} />}

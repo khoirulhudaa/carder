@@ -98,6 +98,13 @@
   color: #fff !important;
 }
 
+/* angka badge heal: tetap putih di kartu netral/trainer */
+.trainer-face span.heal-num.heal-num,
+.neutral-face span.heal-num.heal-num {
+  color: #fff !important;
+  text-shadow: 0 0.05em 0.1em rgba(0, 0, 0, 0.6) !important;
+}
+
 /* garis pemisah */
 .trainer-face .border-white\/10,
 .neutral-face .border-white\/10 { border-color: rgba(0,0,0,.2) !important; }
