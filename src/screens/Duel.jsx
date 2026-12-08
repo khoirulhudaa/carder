@@ -98,7 +98,7 @@ function Flyer({ f }) {
 }
 
 // TCG Live-style player label: hexagon bar (blue = you, red = opponent) + LP + resources
-function PlayerBar({ g, side, floats, flash, active }) {
+function PlayerBar({ g, side, floats, flash, active, flyers }) {
   const p = g.players[side];
   const pct = Math.max(0, Math.min(100, (p.lp / START_LP) * 100));
   const me = side === 'player';
@@ -113,6 +113,9 @@ function PlayerBar({ g, side, floats, flash, active }) {
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-black/40">
           <motion.div className="h-full bg-gradient-to-r from-yellow-200 to-yellow-400" animate={{ width: `${pct}%` }} transition={{ duration: 0.5 }} />
+        </div>
+        <div className="mt-1.5">
+          <PrizeBar g={g} side={side} flyers={flyers} />
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2 rounded-full border border-white/30 bg-black/50 px-2.5 py-1 text-[10px] text-white sm:text-xs lg:justify-between">
@@ -607,6 +610,13 @@ export default function Duel({ config, onExit, onRematch }) {
       enemyAvatar: config.enemy.avatar,
     }),
   );
+  // tampilkan Boon setelah kartu yang mati selesai terbang ke slot hadiah
+  const [boonShown, setBoonShown] = useState(null);
+  useEffect(() => {
+    if (!g.boonOffer) { setBoonShown(null); return undefined; }
+    const t = setTimeout(() => setBoonShown(g.boonOffer), 1400);
+    return () => clearTimeout(t);
+  }, [g.boonOffer?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   const [intro, setIntro] = useState(null); // TEMPORARY
   const [flyers, setFlyers] = useState([]);
   const [trapDetail, setTrapDetail] = useState(null);
@@ -1298,7 +1308,7 @@ export default function Duel({ config, onExit, onRematch }) {
         <div className="duel-stage" aria-hidden><HexField /></div>
         {/* ===== opponent zone (red) ===== */}
         <div className="duel-zone is-foe flex-1 min-h-0 !items-stretch !justify-end gap-1 px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4">
-          <PlayerBar g={g} side="enemy" floats={floats.filter((f) => f.key === 'enemy:lp')} flash={flash['enemy:lp']} active={g.active === 'enemy' && !g.winner} />
+          <PlayerBar g={g} side="enemy" flyers={flyers} floats={floats.filter((f) => f.key === 'enemy:lp')} flash={flash['enemy:lp']} active={g.active === 'enemy' && !g.winner} />
           <Strip g={g} side="enemy" onInspect={inspect} />
           {renderSide('enemy')}
           <EnemyHand count={g.players.enemy.hand.length} width={sideWidth} />
@@ -1363,6 +1373,7 @@ export default function Duel({ config, onExit, onRematch }) {
             <PlayerBar
               g={g}
               side="player"
+              flyers={flyers}
               floats={floats.filter((f) => f.key === 'player:lp')}
               flash={flash['player:lp']}
               active={myTurn}
@@ -1677,15 +1688,14 @@ export default function Duel({ config, onExit, onRematch }) {
         )}
       </AnimatePresence>
 
-      {/* Boon choice: 1 Blessing + 1 Curse, shown whenever an Active monster falls */}
       {isMobile ? (
         <MobileBoon
-          offer={g.winner || flip ? null : g.boonOffer}
+          offer={g.winner || flip ? null : boonShown}
           onPick={(id) => { sfx.click(); act({ type: 'BOON', side: 'player', id }); }}
         />
       ) : (
         <BoonPicker
-          offer={g.winner || flip ? null : g.boonOffer}
+          offer={g.winner || flip ? null : boonShown}
           onPick={(id) => act({ type: 'BOON', side: 'player', id })}
         />
       )}
