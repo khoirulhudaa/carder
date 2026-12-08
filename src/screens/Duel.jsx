@@ -4,18 +4,18 @@ import {
   ArrowDown, ArrowUp, Flag, Flame, Hand, Hourglass, Layers, Moon, PanelRightClose,
   PanelRightOpen, ScrollText, Shield, ShieldPlus, Snowflake, Sparkles, Sword, Swords, X, Zap,
 } from 'lucide-react';
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import BoonPicker, { BoonIcons } from '../components/BoonPicker.jsx';
 import Card, { AbilityBadge } from '../components/Card.jsx';
-import BoonPicker, { BoonIcons, BoonList } from '../components/BoonPicker.jsx';
+import CardBackFace from '../components/cardBackFace.jsx';
+import CardDetailModal from '../components/cardDetailModal.jsx';
 import CutIns from '../components/CutIn.jsx';
 import DuelLog from '../components/duelLog.jsx';
-import CardBackFace from '../components/cardBackFace.jsx';
-import { HexField } from '../components/HexField.jsx';
 import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
 import FlipCard, { FLIP_MS } from '../components/FlipCard.jsx';
-import MobileBoon from '../components/mobileBoon.jsx';
-import CardDetailModal from '../components/cardDetailModal.jsx';
 import HandFan from '../components/handFan.jsx';
+import { HexField } from '../components/HexField.jsx';
+import MobileBoon from '../components/mobileBoon.jsx';
 import { Floats, TILE_SIZE } from '../components/MonsterTile.jsx';
 import { CARDS } from '../data/cards.js';
 import { describeCard } from '../data/describe.js';
@@ -29,6 +29,7 @@ import {
 } from '../engine/constants.js';
 import { canPay, retreatCost, skillCost } from '../engine/energy.js';
 import {
+  KO_TO_WIN,
   attackTargets,
   canAttachEnergy,
   canAttack,
@@ -36,7 +37,7 @@ import {
   canSkill,
   canUltimateNow,
   createGame, needsOpening, reduce,
-  statsOf, whyCannotAct, KO_TO_WIN
+  statsOf, whyCannotAct
 } from '../engine/engine.js';
 import { canEvolve } from '../engine/evolution.js';
 import { canSwap } from '../engine/lanes.js';
@@ -1259,9 +1260,6 @@ export default function Duel({ config, onExit, onRematch }) {
               {statusText || '—'}
             </div>
           </div>
-
-          {/* Boon aktif kedua sisi */}
-          <BoonList g={g} />
 
           {shownId ? (
             <>

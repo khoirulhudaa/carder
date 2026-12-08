@@ -269,7 +269,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
     if (isTurnStart(l)) return <EffectBlock key={i} label="Turn Start" style={BADGE_STYLE.turn} text={l.text} clamp={3} />;
     if (isSummon(l)) return <EffectBlock key={i} label="Ability" text={l.text} />;
     return (
-      <p key={i} className="card-desc line-clamp-5 pl-1 text-[#aab1c2]">
+      <p key={i} className="card-desc line-clamp-5 text-[#aab1c2]">
         <b className="font-bold">{l.k}</b> {noDot(l.text)}
       </p>
     );
