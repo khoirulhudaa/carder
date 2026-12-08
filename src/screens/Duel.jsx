@@ -4,17 +4,19 @@ import {
   ArrowDown, ArrowUp, Flag, Flame, Hand, Hourglass, Layers, Moon, PanelRightClose,
   PanelRightOpen, ScrollText, Shield, ShieldPlus, Snowflake, Sparkles, Sword, Swords, X, Zap,
 } from 'lucide-react';
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import Card, { AbilityBadge } from '../components/Card.jsx';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BoonPicker, { BoonIcons, BoonList } from '../components/BoonPicker.jsx';
+import Card, { AbilityBadge } from '../components/Card.jsx';
+import CardBackFace from '../components/cardBackFace.jsx';
+import CardDetailModal from '../components/cardDetailModal.jsx';
 import CutIns from '../components/CutIn.jsx';
 import DuelLog from '../components/duelLog.jsx';
-import CardBackFace from '../components/cardBackFace.jsx';
-import { HexField } from '../components/HexField.jsx';
 import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
 import FlipOverlay from '../components/flipOverlay.jsx';
-import CardDetailModal from '../components/cardDetailModal.jsx';
 import HandFan from '../components/handFan.jsx';
+import { HexField } from '../components/HexField.jsx';
+import MobileBoon from '../components/mobileBoon.jsx';
+import MobileFlip from '../components/mobileFlip.jsx';
 import { Floats, TILE_SIZE } from '../components/MonsterTile.jsx';
 import { CARDS } from '../data/cards.js';
 import { describeCard } from '../data/describe.js';
@@ -34,8 +36,10 @@ import {
   canPlayCard,
   canSkill,
   canUltimateNow,
-  createGame, needsOpening, reduce,
-  statsOf, whyCannotAct, KO_TO_WIN
+  createGame,
+  KO_TO_WIN,
+  needsOpening, reduce,
+  statsOf, whyCannotAct
 } from '../engine/engine.js';
 import { canEvolve } from '../engine/evolution.js';
 import { canSwap } from '../engine/lanes.js';
@@ -1569,7 +1573,7 @@ export default function Duel({ config, onExit, onRematch }) {
         )}
       </AnimatePresence>
 
-      <FlipOverlay item={flip} />
+      {isMobile ? <MobileFlip item={flip} /> : <FlipOverlay item={flip} />}
       <CardDetailModal id={trapDetail} onClose={() => setTrapDetail(null)} />
 
       {/* banner */}
@@ -1645,10 +1649,17 @@ export default function Duel({ config, onExit, onRematch }) {
       </AnimatePresence>
 
       {/* Boon choice: 1 Blessing + 1 Curse, shown whenever an Active monster falls */}
-      <BoonPicker
-        offer={g.winner ? null : g.boonOffer}
-        onPick={(id) => { sfx.click(); act({ type: 'BOON', side: 'player', id }); }}
-      />
+      {isMobile ? (
+        <MobileBoon
+          offer={g.winner ? null : g.boonOffer}
+          onPick={(id) => { sfx.click(); act({ type: 'BOON', side: 'player', id }); }}
+        />
+      ) : (
+        <BoonPicker
+          offer={g.winner ? null : g.boonOffer}
+          onPick={(id) => { sfx.click(); act({ type: 'BOON', side: 'player', id }); }}
+        />
+      )}
 
       {/* result */}
       <AnimatePresence>
