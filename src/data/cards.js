@@ -277,7 +277,7 @@ field('fd_api', 'Smoldering Volcano', 'api', 'R', 2, { el: 'api', atk: 300, def:
 field('fd_air', 'Deep Sea Basin', 'air', 'R', 2, { el: 'air', atk: 0, def: 300 }, [heal('me', 200)], '🌊', 'Monster Air +300 DEF.');
 field('fd_tanah', 'Boulder Valley', 'tanah', 'R', 2, { el: 'tanah', atk: 100, def: 400 }, null, '⛰️', 'Monster Tanah kokoh.');
 field('fd_angin', 'Skyward Plains', 'angin', 'R', 2, { el: 'angin', atk: 300, def: 0 }, null, '☁️', 'Monster Angin +300 ATK.');
-field('fd_petir', 'Tempest Fields', 'petir', 'R', 2, { el: 'petir', atk: 300, def: 0 }, null, '⛈️', 'Monster Petir +300 ATK.');
+field('fd_petir', 'Tempest Fields', 'petir', 'R', 2, { el: 'petir', atk: 300, def: 0 }, null, '⛈️', 'Monster Petir +300 ATK.', { img: '/listrik/ls50.jpg' });
 field('fd_alam', 'Ancient Woods', 'alam', 'R', 2, { el: 'alam', atk: 200, def: 200 }, null, '🌲', 'Monster Alam tumbuh kuat.');
 field('fd_gelap', 'Haunted Graveyard', 'gelap', 'R', 2, { el: 'gelap', atk: 300, def: 0 }, null, '🪦', 'Monster Gelap +300 ATK.');
 
@@ -910,6 +910,7 @@ const CAHAYA_IMG = {
   // ---------- medan ----------
   fd_surga: 34,       // Celestial Garden
   fd_menara: 35,      
+  alm_keramat: 36,
 };
 
 LIST.forEach((c) => {
@@ -1117,6 +1118,9 @@ const ALAM_IMG = {
   tr_alam:      27,   // Bramble Trap
   fd_alam:      28,   // Ancient Woods
   sp_pelukan:   29,   // Verdant Hug
+  rl_akar:      30,   // Lifeblood Root
+  sp_tumbuh:    31,   // Rapid Bloom
+  sp_duri:      32,   // Thornfall
 };
 
 LIST.forEach((c) => {
@@ -1145,6 +1149,11 @@ const API_IMG = {
   tr_api: 40,         // Flame Snare
   tr_ranjau: 41,      // Lava Mine
   tr_dinding: 42,     // Pyre Wall
+  
+  // tambahan
+  fd_api: 43,         // Smoldering Volcano
+  fd_kawah: 44,       // Everflame Crater
+  tr_letusan: 45,     // Hidden Eruption
 
   // belum ada gambar: tr_letusan, fd_api, fd_kawah
 };
