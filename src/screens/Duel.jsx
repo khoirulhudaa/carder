@@ -808,6 +808,16 @@ export default function Duel({ config, onExit, onRematch }) {
   const myTurn = g.active === 'player' && !g.winner && !g.boonOffer;
   const promoting = g.promote === 'player' && !g.winner && !g.boonOffer;
 
+  // Active pemain mati: masuk mode pilih pengganti dari Bench
+  useEffect(() => {
+    if (!promoting) return;
+    const valid = BENCH
+      .filter((s) => gRef.current.players.player.monsters[s])
+      .map((slot) => ({ side: 'player', slot }));
+    setSel(null);
+    setMode({ kind: 'promote', valid });
+  }, [promoting]);
+
   // tutup popup aksi saat klik di luar / tekan Escape
   useEffect(() => {
     if (!sel || promoting) return undefined;   // promote wajib pilih, jangan bisa ditutup

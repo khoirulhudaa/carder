@@ -241,9 +241,8 @@ function destroyMonster(s, side, slot) {
   if (!m) return;
   const d = CARDS[m.id];
   p.monsters[slot] = null;
-  // Boon: Active mati di kubu mana pun -> antre pilihan boon
-  if (slot === ACTIVE) (s.boonQueue ||= []).push(side);
-  if (!d.token) p.grave.push({ uid: m.uid, id: m.id });
+  // Boon: monster (bukan token) mati di slot mana pun -> antre pilihan boon
+  if (!d.token) (s.boonQueue ||= []).push(side);
   m.equips.forEach((r) => p.grave.push({ uid: nid(s), id: r }));
   emit(s, { type: 'destroy', side, slot, icon: d.icon });
   log(s, `${d.name} hancur.`, side);
@@ -555,7 +554,7 @@ function openBoon(s, deadSide) {
 // Buka pilihan berikutnya dari antrean (tidak pernah dibuka saat simulasi AI)
 // Menunggu: pemenang sudah ada, pilihan lain terbuka, atau pemain masih harus memilih pengganti Active.
 function settleBoons(s, sim) {
-  if (sim || s.winner || s.boonOffer || s.promote) return;
+  if (!sim) console.log('settleBoons', { queue: s.boonQueue, promote: s.promote, offer: s.boonOffer });
   const side = s.boonQueue?.shift();
   if (side) openBoon(s, side);
 }
