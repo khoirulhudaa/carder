@@ -1691,7 +1691,7 @@ export default function Duel({ config, onExit, onRematch }) {
       ) : (
         <BoonPicker
           offer={g.winner || flip ? null : g.boonOffer}
-          onPick={(id) => { sfx.click(); act({ type: 'BOON', side: 'player', id }); }}
+          onPick={(id) => act({ type: 'BOON', side: 'player', id })}
         />
       )}
 

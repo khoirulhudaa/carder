@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { AnimatePresence, motion, useAnimation } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
+import { sfx } from '../lib/sfx.js';
 import { BOONS } from '../data/boons.js';
 import './card-element.css';
 import './card-foil.css';
@@ -132,7 +133,7 @@ export function BoonCardFace({ boon, fontSize = 16, onClick, selected, className
   );
 }
 
-function BoonOption({ boon, onPick, index }) {
+const BoonOption = forwardRef(function BoonOption({ boon, onPick, index, chosen, locked }, ref) {
   const left = index === 0;
   const tilt = left ? 15 : -15; // kiri menghadap kanan, kanan menghadap kiri
   const restZ = left ? -3 : 3;
@@ -143,13 +144,20 @@ function BoonOption({ boon, onPick, index }) {
     let cancelled = false;
     const spring = { type: 'spring', stiffness: 110, damping: 18 };
 
+    // kartu terpilih: tegak, membesar, berhenti bergoyang
+    if (chosen) {
+      controls.start({
+        rotateY: 0, rotateZ: 0, scale: 1.15,
+        transition: { type: 'spring', stiffness: 160, damping: 14 },
+      });
+      return () => { cancelled = true; };
+    }
+
     if (hover) {
       controls.start({ rotateY: 0, rotateZ: 0, scale: 1.06, transition: spring });
       return () => { cancelled = true; };
     }
 
-    // 1) kembali ke pose istirahat dengan halus
-    // 2) setelah sampai, loop goyang dimulai dari pose itu (tanpa loncatan)
     (async () => {
       await controls.start({ rotateY: tilt, rotateZ: restZ, scale: 1, transition: spring });
       if (cancelled) return;
@@ -161,43 +169,82 @@ function BoonOption({ boon, onPick, index }) {
     })();
 
     return () => { cancelled = true; };
-  }, [hover, controls, tilt, restZ, left]);
+  }, [hover, chosen, controls, tilt, restZ, left]);
 
   return (
     <motion.button
+      ref={ref}
       type="button"
+      layout
+      disabled={locked}
       onClick={() => onPick(boon.id)}
-      onHoverStart={() => setHover(true)}
+      onHoverStart={() => !locked && setHover(true)}
       onHoverEnd={() => setHover(false)}
       initial={{ opacity: 0, y: 60, x: left ? -40 : 40 }}
       animate={{ opacity: 1, y: 0, x: 0 }}
-      whileTap={{ scale: 0.97 }}
-      transition={{ delay: 0.1 + index * 0.12, type: 'spring', damping: 18 }}
-      className="rounded-[0.8em] text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-yellow-300"
+      exit={{ opacity: 0, scale: 0.8, y: 80, transition: { duration: 0.35 } }}
+      whileTap={locked ? undefined : { scale: 0.97 }}
+      transition={{
+        delay: 0.1 + index * 0.12, type: 'spring', damping: 18,
+        layout: { duration: 0.45, ease: 'easeInOut' }, // geser ke tengah
+      }}
+      className="rounded-[0.8em] text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-yellow-300 disabled:cursor-default"
       style={{ perspective: 900 }}
       aria-label={`${STYLE[boon.kind].label}: ${boon.name}`}
     >
-      {/* Lapisan 1: melayang terus (y dan x), tidak pernah disentuh hover */}
+      {/* Lapisan 1: melayang terus */}
       <motion.div
         className="pointer-events-none"
         animate={{ y: [0, -14, 0], x: [0, left ? 4 : -4, 0] }}
         transition={{ duration: 3.6, ease: 'easeInOut', repeat: Infinity, delay: index * 0.5 }}
       >
-        {/* Lapisan 2: rotasi, dikendalikan lewat controls */}
+        {/* Lapisan 2: rotasi */}
         <motion.div
+          className="relative"
           style={{ transformStyle: 'preserve-3d' }}
           initial={{ rotateY: tilt * 2, rotateZ: left ? -6 : 6, scale: 1 }}
           animate={controls}
         >
-          <BoonCardFace boon={boon} fontSize={Math.min(24, Math.max(13, Math.round(window.innerWidth / 40)))} />
+          {/* cahaya kartu terpilih */}
+          {chosen && (
+            <motion.div
+              className="pointer-events-none absolute -inset-3 rounded-[1em]"
+              style={{ boxShadow: '0 0 40px 12px rgba(253,224,71,.75)' }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0, 1, 0.7] }}
+              transition={{ duration: CHOSEN_MS / 1000 }}
+            />
+          )}
+          <BoonCardFace
+            boon={boon}
+            selected={chosen}
+            fontSize={Math.min(24, Math.max(13, Math.round(window.innerWidth / 40)))}
+          />
         </motion.div>
       </motion.div>
     </motion.button>
   );
-}
+});
 
 // Modal pilih 1 dari 2 boon. offer = g.boonOffer ({ options: [blessingId, curseId], reason })
 export default function BoonPicker({ offer, onPick }) {
+  const [picked, setPicked] = useState(null);
+  const timer = useRef(null);
+
+  // tawaran baru -> reset pilihan
+  useEffect(() => {
+    setPicked(null);
+    return () => clearTimeout(timer.current);
+  }, [offer?.seq]);
+
+  const choose = (id) => {
+    if (picked) return; // cegah klik ganda selama animasi
+    sfx.click();
+    setPicked(id);
+    // animasi terpilih selesai, tunggu 1,5 detik, baru kirim pilihan (overlay tertutup)
+    timer.current = setTimeout(() => onPick(id), CHOSEN_MS + HOLD_MS);
+  };
+
   return (
     <AnimatePresence>
       {offer && (
@@ -209,9 +256,20 @@ export default function BoonPicker({ offer, onPick }) {
           exit={{ opacity: 0 }}
         >
           <div className="flex items-center justify-center gap-x-10">
-            {offer.options.map((id, i) => (
-              <BoonOption key={id} boon={BOONS[id]} index={i} onPick={onPick} />
-            ))}
+            <AnimatePresence mode="popLayout">
+              {offer.options
+                .filter((id) => !picked || id === picked)
+                .map((id) => (
+                  <BoonOption
+                    key={id}
+                    boon={BOONS[id]}
+                    index={offer.options.indexOf(id)}
+                    chosen={picked === id}
+                    locked={!!picked}
+                    onPick={choose}
+                  />
+                ))}
+            </AnimatePresence>
           </div>
         </motion.div>
       )}
