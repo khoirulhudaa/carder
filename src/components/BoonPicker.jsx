@@ -133,6 +133,9 @@ export function BoonCardFace({ boon, fontSize = 16, onClick, selected, className
   );
 }
 
+const CHOSEN_MS = 600; // durasi animasi kartu terpilih
+const HOLD_MS = 1500;  // jeda setelah animasi selesai, sebelum overlay ditutup
+
 const BoonOption = forwardRef(function BoonOption({ boon, onPick, index, chosen, locked }, ref) {
   const left = index === 0;
   const tilt = left ? 15 : -15; // kiri menghadap kanan, kanan menghadap kiri
