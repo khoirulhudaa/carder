@@ -27,6 +27,7 @@ function Hasil({ m, base }) {
             <span aria-hidden style={{ fontSize: 24, fontWeight: 900 }}>➜</span>
             <b className="ability-badge" style={{ ...ANGKA, fontSize: 36 }}>{r10(base * m)}</b>
           </div>
+          <div style={{ fontSize: 11, opacity: 0.75 }}>sebelum bonus elemen & pertahanan</div>
         </>
       )}
     </div>
@@ -50,7 +51,7 @@ export default function FlipCard({ item, mult }) {
       role="status"
       aria-label={coins ? `${item.value} koin aktif` : `Flip kartu: ${NAMA[item.color]}`}
       style={{
-        position: 'absolute', inset: 0, zIndex: 60, background: 'rgba(0,0,0,.65)',
+        position: 'absolute', inset: 0, zIndex: 60, background: 'rgba(0,0,0,.85)',
         display: 'flex', flexDirection: 'column', gap: 18, alignItems: 'center', justifyContent: 'center', animation: 'fc-fade .2s ease-out',
       }}
     >

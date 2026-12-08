@@ -40,6 +40,18 @@ const freeSlot = (arr) => arr.findIndex((x) => !x);
 const dominantEnergy = (p) =>
   (Array.isArray(p.energyTypes?.[0]) ? p.energyTypes[0][0] : pickEnergy(p.energyTypes, rand));
 
+// Pastikan tangan awal punya minimal 1 monster yang bisa dipasang; sisanya tetap acak.
+// Kalau belum ada, 1 kartu acak di tangan ditukar dengan 1 monster acak dari deck.
+function ensureOpeningMonster(p) {
+  const basic = (c) => CARDS[c.id].type === 'monster' && !CARDS[c.id].evolvesFrom;
+  if (p.hand.some(basic)) return;
+  const spots = p.deck.map((c, i) => (basic(c) ? i : -1)).filter((i) => i >= 0);
+  if (!spots.length) return; // deck tanpa monster
+  const d = spots[rand(spots.length)];
+  const h = rand(p.hand.length);
+  [p.hand[h], p.deck[d]] = [p.deck[d], p.hand[h]];
+}
+
 // ---------------------------------------------------------------------
 //  Pembuatan permainan
 // ---------------------------------------------------------------------
@@ -85,6 +97,8 @@ export function createGame({
   s.first = starter;
   drawCards(s, starter, OPENING_HAND);
   drawCards(s, opp(starter), OPENING_HAND);
+  ensureOpeningMonster(s.players.player);
+  ensureOpeningMonster(s.players.enemy);
   log(s, `Undian: ${s.names[starter]} mendapat giliran pertama.`, starter);
   ['player', 'enemy'].forEach((sd) => { s.players[sd].energyUpcoming = dominantEnergy(s.players[sd]); });
   startTurn(s, starter);
