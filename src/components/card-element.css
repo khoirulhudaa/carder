@@ -265,6 +265,12 @@
 .export-card .card3d,
 .export-card .card-inner { transform: none !important; }
 
+/* teks deskripsi efek: sama untuk monster, non-monster, dan Boon */
+.card3d .card-desc {
+  font-weight: 500 !important;
+  line-height: 1.25;
+}
+
 /* warna elemen + tekstur kasar dari PNG, bukan SVG filter */
 .export-card .elem-face {
   background-image:

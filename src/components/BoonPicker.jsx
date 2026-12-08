@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { BOONS } from '../data/boons.js';
 import './card-element.css';
 import './card-foil.css';
+import { BADGE_STYLE, EffectBlock } from './Card.jsx';
 import './card-silver.css';
 
 // Gaya kartu Boon mengikuti Card.jsx: bingkai foil, header, jendela gambar, badge efek, pill bawah.
@@ -16,6 +17,11 @@ const STYLE = {
 const TAG_GRADIENT = {
   gold: 'linear-gradient(90deg,#b07a00,#ffe27a,#fff8c9,#e0a200,#b07a00)',
   cosmic: 'linear-gradient(90deg,#8a5cff,#ff4fd8,#2cd8ff,#8a5cff)',
+};
+
+const FACE = {
+  blessing: { '--e1': '#2f8fd8', '--e2': '#0f4a8f', '--et': '#fff', '--es': '#e1f0ff', '--el': '#fff', '--eshade': 'rgba(0,20,70,.55)' },
+  curse: { '--e1': '#7b3fc4', '--e2': '#2c0d57', '--et': '#fff', '--es': '#f0e1ff', '--el': '#fff', '--eshade': 'rgba(30,0,60,.6)' },
 };
 
 const FONT = { fontFamily: 'var(--font-ui, Inter, system-ui, -apple-system, "Segoe UI", sans-serif)', fontFeatureSettings: '"tnum"' };
@@ -68,7 +74,10 @@ export function BoonCardFace({ boon, fontSize = 16, onClick, selected, className
         className="card-inner silver-frame absolute inset-0 rounded-[0.6em] p-[0.28em]"
         style={{ boxShadow: selected ? '0 0 0 0.12em #fff, 0 0 1.2em #fde04788' : 'none' }}
       >
-        <div className="neutral-face relative flex h-full w-full flex-col overflow-hidden rounded-[0.54em]">
+        <div 
+          className="elem-face relative flex h-full w-full flex-col overflow-hidden rounded-[0.54em]"
+          style={FACE[boon.kind]}
+        >
           {/* 1. header: [badge jenis] NAMA ........ ikon */}
           <div className="flex h-[1.5em] shrink-0 items-center gap-[0.35em] px-[0.25em]">
             <div className="flex min-w-0 flex-1 items-center gap-[0.25em]">
@@ -104,21 +113,11 @@ export function BoonCardFace({ boon, fontSize = 16, onClick, selected, className
           </div>
 
           {/* 3. efek: badge + deskripsi */}
-          <div className="mx-[0.25em] mt-[0.9em] flex min-h-0 flex-1 flex-col gap-[0.7em] overflow-hidden text-left text-[0.4em] leading-[1.25]">
-            {boon.instantText && (
-              <div className="flex shrink-0 flex-col gap-y-1 pl-1">
-                <b className="ability-badge w-max" style={{ background: 'linear-gradient(180deg,#fbbf24,#b45309)', borderColor: '#fde68a' }}>Instant</b>
-                <p className="ml-[0.2em] line-clamp-3">{boon.instantText}</p>
-              </div>
-            )}
-            {boon.passiveText && (
-              <div className="flex shrink-0 flex-col gap-y-1 pl-1">
-                <b className="ability-badge w-max" style={{ background: 'linear-gradient(180deg,#38bdf8,#0369a1)', borderColor: '#bae6fd' }}>Duel-long</b>
-                <p className="ml-[0.2em] line-clamp-4">{boon.passiveText}</p>
-              </div>
-            )}
+          <div className="mx-[0.25em] mt-[1em] flex min-h-0 flex-1 flex-col gap-[0.8em] overflow-hidden text-left text-[0.4em] leading-[1.25]">
+            {boon.instantText && <EffectBlock label="Instant" style={BADGE_STYLE.instant} text={boon.instantText} clamp={3} />}
+            {boon.passiveText && <EffectBlock label="Duel-long" style={BADGE_STYLE.turn} text={boon.passiveText} />}
             {boon.flavor && !boon.instantText !== !boon.passiveText && (
-              <p className="mt-auto line-clamp-2 pl-1 italic">{boon.flavor}</p>
+              <p className="card-desc mt-auto line-clamp-2 pl-1 italic">{boon.flavor}</p>
             )}
           </div>
 

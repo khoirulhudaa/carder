@@ -13,9 +13,6 @@ export const MAX_TURN = 40;
 export const KO_TO_WIN = 4; // mengalahkan 4 monster lawan = menang
 const BOON_AT_START = false;
 
-// true = lawan (AI) juga mendapat 1 boon otomatis setiap pilihan boon muncul
-const ENEMY_GETS_BOONS = true;
-
 export const opp = (side) => (side === 'player' ? 'enemy' : 'player');
 const round10 = (n) => Math.round(n / 10) * 10;
 const nid = (s) => ++s.seq;
@@ -534,31 +531,39 @@ function applyBoon(s, picker, id) {
   if (b.instant) runFx(s, { side: picker, src: null, element: null }, b.instant);
 }
 
-function openBoon(s, deadSide) {
-  const pl = s.players.player;
-  const en = s.players.enemy;
-  if (ENEMY_GETS_BOONS) {
-    const [blessing, curse] = rollOffer(en.boons || [], pl.curses || []);
-    // LP lebih rendah -> bertahan (Blessing), selain itu menyerang (Curse)
-    applyBoon(s, 'enemy', en.lp < pl.lp ? blessing : curse);
-  }
-  if (s.winner) return;
-  s.boonSeq = (s.boonSeq || 0) + 1;
-  s.boonOffer = {
-    seq: s.boonSeq,
-    reason: deadSide === 'player' ? 'Your Active monster was defeated' : 'The enemy Active monster was defeated',
-    options: rollOffer(pl.boons || [], en.curses || []),
-  };
+// AI memilih boon sendiri: LP lebih rendah -> Blessing (bertahan), selain itu Curse (menyerang)
+function aiPickBoon(s, side) {
+  const me = s.players[side];
+  const foe = s.players[opp(side)];
+  const [blessing, curse] = rollOffer(me.boons || [], foe.curses || []);
+  applyBoon(s, side, me.lp < foe.lp ? blessing : curse);
 }
 
-// Buka pilihan berikutnya dari antrean (tidak pernah dibuka saat simulasi AI)
-// Menunggu: pemenang sudah ada, pilihan lain terbuka, atau pemain masih harus memilih pengganti Active.
+// Proses antrean: hanya sisi yang kartunya mati yang memilih.
+// Kalau keduanya mati bersamaan, keduanya ada di antrean, jadi keduanya dapat giliran.
 function settleBoons(s, sim) {
-  if (!sim) console.log('settleBoons', { queue: s.boonQueue, promote: s.promote, offer: s.boonOffer });
-  const side = s.boonQueue?.shift();
-  if (side) openBoon(s, side);
+  if (sim || s.winner || s.boonOffer || s.promote) return;
+  while (s.boonQueue?.length && !s.winner) {
+    const side = s.boonQueue.shift();
+    if (side === 'enemy') {
+      aiPickBoon(s, 'enemy');
+      // efek instan Curse AI bisa membunuh Active pemain -> cek ulang sebelum lanjut
+      checkNoMonsters(s);
+      settlePromote(s, false);
+      if (s.promote) return;
+      continue;
+    }
+    const pl = s.players.player;
+    const en = s.players.enemy;
+    s.boonSeq = (s.boonSeq || 0) + 1;
+    s.boonOffer = {
+      seq: s.boonSeq,
+      reason: 'Your monster was defeated',
+      options: rollOffer(pl.boons || [], en.curses || []),
+    };
+    return; // tunggu pilihan pemain; sisa antrean diproses setelah aksi BOON
+  }
 }
-
 
 // Efek boon permanen yang jalan tiap awal giliran sebuah sisi
 function boonTurnStart(s, side) {

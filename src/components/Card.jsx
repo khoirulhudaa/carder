@@ -200,6 +200,22 @@ export function AbilityBadge({ ability }) {
 }
 
 const noDot = (s) => (typeof s === 'string' ? s.replace(/[.。]+\s*$/, '') : s);
+const CLAMP = { 3: 'line-clamp-3', 4: 'line-clamp-4', 5: 'line-clamp-5' };
+export const BADGE_STYLE = {
+  death: { background: 'linear-gradient(180deg,#9ca3af,#4b5563)', borderColor: '#d1d5db' },
+  turn: { background: 'linear-gradient(180deg,#38bdf8,#0369a1)', borderColor: '#bae6fd' },
+  instant: { background: 'linear-gradient(180deg,#fbbf24,#b45309)', borderColor: '#fde68a' },
+};
+
+// Satu blok efek (badge + deskripsi): dipakai monster, non-monster, dan Boon
+export function EffectBlock({ label, style, text, clamp = 4 }) {
+  return (
+    <div className="flex shrink-0 flex-col gap-y-1 pl-1 text-[#aab1c2]">
+      <b className="ability-badge w-max" style={style}>{label}</b>
+      <p className={clsx('card-desc ml-[0.1em]', CLAMP[clamp])}>{noDot(text)}</p>
+    </div>
+  );
+}
 
 export default function Card({ id, size = 'md', selected, dim, glow, onClick, count, className, onMouseMove, hideStats, ...rest }) {
   const c = CARDS[id];
@@ -247,45 +263,24 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   const fallbackLabel = DEFAULT_LABEL[c.type] || 'Effect';
 
   // efek dipanggil -> badge; selain itu (pasif dll) -> teks biasa
-  const renderLine = (l, i) =>
-    badgeLines ? (
-      <div key={i} className="flex shrink-0 flex-col gap-y-1 text-[#aab1c2]">
-        <b className="ability-badge w-max">{labelEN(l.k, fallbackLabel)}</b>
-        <p className="ml-[0.2em] line-clamp-4">{noDot(l.text)}</p>
-      </div>
-    ) : isDeath(l) ? (
-      <div key={i} className="flex shrink-0 flex-col gap-y-1 text-[#aab1c2]">
-        <b className="ability-badge w-max" style={{ background: 'linear-gradient(180deg,#9ca3af,#4b5563)', borderColor: '#d1d5db' }}>Deathrattle</b>
-        <p className="ml-[0.2em] line-clamp-3">{noDot(l.text)}</p>
-      </div>
-    ) : isTurnStart(l) ? (
-      <div key={i} className="flex shrink-0 flex-col gap-y-1 text-[#aab1c2]">
-        <b className="ability-badge w-max" style={{ background: 'linear-gradient(180deg,#38bdf8,#0369a1)', borderColor: '#bae6fd' }}>Turn Start</b>
-        <p className="ml-[0.2em] line-clamp-3">{noDot(l.text)}</p>
-      </div>
-    ) : isSummon(l) ? (
-      <p key={i} className="flex flex-col mb-2 gap-y-1 text-[#aab1c2]">
-        <b className="ability-badge w-max">Ability</b>
-        <span className="ml-[0.2em] w-full truncate text-wrap">
-          {noDot(l.text)}
-        </span>
-      </p>
-    ) : (
-      <p key={i} className="line-clamp-5 text-[#aab1c2]">
-        <b className="font-bold">{l.k}</b>{' '}{noDot(l.text)}
+  const renderLine = (l, i) => {
+    if (badgeLines) return <EffectBlock key={i} label={labelEN(l.k, fallbackLabel)} text={l.text} />;
+    if (isDeath(l)) return <EffectBlock key={i} label="Deathrattle" style={BADGE_STYLE.death} text={l.text} clamp={3} />;
+    if (isTurnStart(l)) return <EffectBlock key={i} label="Turn Start" style={BADGE_STYLE.turn} text={l.text} clamp={3} />;
+    if (isSummon(l)) return <EffectBlock key={i} label="Ability" text={l.text} />;
+    return (
+      <p key={i} className="card-desc line-clamp-5 pl-1 text-[#aab1c2]">
+        <b className="font-bold">{l.k}</b> {noDot(l.text)}
       </p>
     );
-
+  };
     
   const abilityDef = c.ability ? ABILITIES[c.ability] : null;
   // semua ability (Lullaby, Fate Flip, Wide Sweep, dll) digabung ke skill, bukan badge terpisah
   const abilityIsSkill = !!abilityDef && ['moveEnergy', 'sleep'].includes(c.ability);
 
   const abilityBlock = summonLines.length > 0 && (
-    <div className="flex shrink-0 flex-col gap-y-1 pl-1 text-[#aab1c2]">
-      <b className="ability-badge w-max">Ability</b>
-      {summonLines.map((l, i) => <p key={i} className="ml-[0.1em]">{noDot(l.text)}</p>)}
-    </div>
+    <EffectBlock label="Ability" text={summonLines.map((l) => noDot(l.text)).join('. ')} />
   );
 
   // ability pasif (Fate Flip, Wide Sweep, dll)
@@ -329,7 +324,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
           </div>
         )}
       </div>
-      <p className="mt-[0.4em] line-clamp-4 ml-[1px] text-[#aab1c2]">{noDot(sb.text)}</p>
+      <p className="card-desc mt-[0.4em] ml-[0.1em] line-clamp-4 text-[#aab1c2]">{noDot(sb.text)}</p>
     </div>
   );
 };
@@ -457,9 +452,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
 
                 {skillBlocks.map(renderSkill)}
 
-                <div className="flex flex-col gap-y-1 pl-1">
-                  {plainLines.map(renderLine)}
-                </div>
+                {plainLines.map(renderLine)}
                 {c.flavor && !hasSkill && lines.length <= 1 && !c.token && <p className="mt-auto line-clamp-2 text-[0.92em] italic text-[#6b7387]">{c.flavor}</p>}
               </div>
 
