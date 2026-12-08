@@ -1285,11 +1285,6 @@ export default function Duel({ config, onExit, onRematch }) {
               Hover or tap a card to see its details and actions.
             </p>
           )}
-
-          <div className="mt-auto flex shrink-0 items-center justify-between gap-2 rounded-md border border-white/25 bg-black/35 px-2.5 py-2 text-[11px] tabular-nums text-white/90">
-            {/* <span>LP <b className="text-white">{me.lp}</b></span> */}
-            <span>Mana <b className="text-white">{me.mana}/{me.maxMana}</b></span>
-          </div>
         </div>
       </aside>
 
