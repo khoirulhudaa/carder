@@ -8,6 +8,7 @@ export const HOLD_MS = 1500; // lama hasil ditahan di layar
 export const FLIP_MS = SPIN_MS + HOLD_MS;
 
 const r10 = (n) => Math.round(n / 10) * 10;
+const ANGKA = { marginRight: 0, minWidth: '2.4em', textAlign: 'center', fontVariantNumeric: 'tabular-nums' };
 
 // keterangan hasil: m = pengali, base = damage sebelum flip/koin
 function Hasil({ m, base }) {
@@ -20,8 +21,12 @@ function Hasil({ m, base }) {
       <div style={{ fontSize: 22, fontWeight: 900, color: warna }}>{judul}</div>
       {base > 0 && (
         <>
-          <div style={{ fontSize: 30, fontWeight: 900 }}>{base} → {r10(base * m)}</div>
-          <div style={{ fontSize: 11, opacity: 0.75 }}>sebelum bonus elemen & pertahanan</div>
+          {/* angka awal → angka akhir, memakai gaya .ability-badge milik kartu */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '10px 0 8px' }}>
+            <b className="ability-badge" style={{ ...ANGKA, fontSize: 24, opacity: 0.85 }}>{base}</b>
+            <span aria-hidden style={{ fontSize: 24, fontWeight: 900 }}>➜</span>
+            <b className="ability-badge" style={{ ...ANGKA, fontSize: 36 }}>{r10(base * m)}</b>
+          </div>
         </>
       )}
     </div>
