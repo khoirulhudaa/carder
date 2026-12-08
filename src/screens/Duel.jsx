@@ -184,7 +184,7 @@ function EnergyZone({ g, side, active, armed, onPick, onDragStart, onDragEnd }) 
   );
 }
 
-function Strip({ g, side, onInspect }) {
+function Strip({ g, side, onInspect, dropState, onDragOver, onDragLeave, onDrop }) {
   const p = g.players[side];
   const fieldCard = p.field ? CARDS[p.field.id] : null;
   return (
@@ -193,13 +193,21 @@ function Strip({ g, side, onInspect }) {
       side === 'player' ? 'lg:left-3 lg:top-[9.5rem]' : 'lg:bottom-10 lg:right-3',
     )}>
       <button
-        className={clsx('chip !px-3 !py-0.5', !fieldCard && 'opacity-40')}
+        data-field-drop={side}
+        onDragOver={onDragOver}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop}
+        className={clsx(
+          'chip !px-3 !py-0.5 transition',
+          !fieldCard && !dropState && 'opacity-40',
+          dropState === 'ok' && 'animate-pulse !opacity-100 ring-2 ring-yellow-300',
+          dropState === 'over' && 'scale-110 !opacity-100 ring-2 ring-green-300',
+        )}
         onClick={() => fieldCard && onInspect({ cardId: fieldCard.id })}
         onMouseEnter={() => fieldCard && onInspect({ cardId: fieldCard.id }, true)}
       >
-        {fieldCard ? fieldCard.name : 'Field —'}
+        {fieldCard ? fieldCard.name : dropState ? 'Drop Field here' : 'Field —'}
       </button>
-      {/* Boon aktif pada sisi ini (Blessing miliknya + Curse yang menimpanya) */}
       <BoonIcons player={p} />
     </div>
   );
@@ -592,6 +600,8 @@ function Pile({ kind, side, count, topId, flash, onClick, disabled }) {
 // The hand sits beside the bench, so the full screen height goes to duel cards; leave side room for the hand.
 const boardUnit = (side) => `clamp(6px, min(calc((100dvh - 48px) / 53.5), calc((100vw - ${side ? 600 : 310}px) / ${BENCH.length * 9 + 40})), 26px)`;
 const BOARD_UNIT_MOBILE = 'clamp(6px, min(calc((100dvh - 270px) / 55), calc((100vw - 8px) / 38)), 16px)';
+const KO_FLY_MS = 1300;    // lama kartu terbang ke slot hadiah
+const BOON_AFTER_MS = 500; // jeda setelah animasi selesai
 
 function useIsMobile() {
   const query = '(max-width: 1023px)';
@@ -616,11 +626,12 @@ export default function Duel({ config, onExit, onRematch }) {
       enemyAvatar: config.enemy.avatar,
     }),
   );
-  // tampilkan Boon setelah kartu yang mati selesai terbang ke slot hadiah
+  // Boon muncul setelah kartu yang mati selesai terbang ke slot hadiah, lalu jeda 500 ms
   const [boonShown, setBoonShown] = useState(null);
   useEffect(() => {
     if (!g.boonOffer) { setBoonShown(null); return undefined; }
-    const t = setTimeout(() => setBoonShown(g.boonOffer), 1400);
+    const waitFly = Math.max(0, fxBusyUntil.current - Date.now());
+    const t = setTimeout(() => setBoonShown(g.boonOffer), waitFly + BOON_AFTER_MS);
     return () => clearTimeout(t);
   }, [g.boonOffer?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
   const [intro, setIntro] = useState(null); // TEMPORARY
@@ -685,14 +696,16 @@ export default function Duel({ config, onExit, onRematch }) {
   }, []);
 
   const processFx = useCallback(
-    (list, prevState) => {
-      const runFx = makeFxRunner(() => gRef.current, prevState);
-      const monId = (side, slot) => gRef.current.players[side].monsters[slot]?.id ?? prevState?.players[side].monsters[slot]?.id;
-      let wait = 0;
-      list.forEach((e, i) => {
-        const delay = i * 150 + wait;
-        if (e.type === 'flip' || e.type === 'coins') wait += FLIP_MS;
-        setTimeout(() => {
+  (list, prevState) => {
+    const runFx = makeFxRunner(() => gRef.current, prevState);
+    const monId = (side, slot) => gRef.current.players[side].monsters[slot]?.id ?? prevState?.players[side].monsters[slot]?.id;
+    let wait = 0;
+    let koEnd = 0; // ms dari sekarang sampai kartu terbang terakhir mendarat
+    list.forEach((e, i) => {
+      const delay = i * 150 + wait;
+      if (e.type === 'flip' || e.type === 'coins') wait += FLIP_MS;
+      if (e.type === 'ko') koEnd = Math.max(koEnd, delay + KO_FLY_MS);
+      setTimeout(() => {
           try { runFx(e, i, list); } catch (err) { /* animations must never break the duel */ }
           const key = e.slot != null ? `${e.side}:${e.slot}` : `${e.side}:lp`;
           switch (e.type) {
@@ -751,6 +764,7 @@ export default function Duel({ config, onExit, onRematch }) {
           }
         }, delay);
       });
+      if (koEnd) fxBusyUntil.current = Math.max(fxBusyUntil.current, Date.now() + koEnd);
     },
     [addFloat, setFlashFor, pushCut],
   );
@@ -1185,6 +1199,7 @@ export default function Duel({ config, onExit, onRematch }) {
     if (d.evolvesFrom) return side === 'player' && !!m && canEvolve(g, 'player', slot, drag.uid).ok;
     const chk = canPlayCard(g, 'player', drag.uid);
     if (!chk.ok) return false;
+    if (d.type === 'field') return false;
     if (d.type === 'monster') return side === 'player' && !m && (!chk.opening || slot === ACTIVE);
     // Field menempel ke monster Active pemain
     if (d.type === 'field') return side === 'player' && slot === ACTIVE && !!m;
@@ -1203,6 +1218,18 @@ export default function Duel({ config, onExit, onRematch }) {
     if (d.evolvesFrom) act({ type: 'EVOLVE', side: 'player', uid, slot });
     else if (d.type === 'monster') act({ type: 'PLAY', side: 'player', uid, pos: 'atk', slot });
     else act({ type: 'PLAY', side: 'player', uid, target: slot });
+  };
+
+  // kartu Field yang sedang di-drag boleh dijatuhkan ke badge Field pemain
+  const fieldDropOk = !!drag && !drag.energy && myTurn && !promoting
+    && CARDS[drag.cardId]?.type === 'field'
+    && canPlayCard(g, 'player', drag.uid).ok;
+
+  const dropField = () => {
+    if (!fieldDropOk) { endDrag(); return; }
+    const uid = drag.uid;
+    endDrag();
+    act({ type: 'PLAY', side: 'player', uid });
   };
 
   // TCG Live-style layout. Opponent (top): bench, then active. You (bottom): active, then bench.
@@ -1377,7 +1404,20 @@ export default function Duel({ config, onExit, onRematch }) {
         {/* ===== your zone (blue) ===== */}
         <div className="duel-zone is-me flex-1 !items-stretch !justify-start gap-1 px-2 pt-2 sm:px-4 min-h-0 lg:pb-1">
           {renderSide('player')}
-          <Strip g={g} side="player" onInspect={inspect} />
+          <Strip
+            g={g}
+            side="player"
+            onInspect={inspect}
+            dropState={fieldDropOk ? (over === 'field' ? 'over' : 'ok') : null}
+            onDragOver={(e) => {
+              if (!fieldDropOk) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'move';
+              if (over !== 'field') setOver('field');
+            }}
+            onDragLeave={() => setOver((o) => (o === 'field' ? null : o))}
+            onDrop={(e) => { e.preventDefault(); dropField(); }}
+          />
           
           <div className="flex items-center gap-2 lg:contents">
             <PlayerBar
