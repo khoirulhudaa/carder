@@ -23,6 +23,21 @@ const silenced = (m) => m.silence > 0;
 export const abilityOf = (m) => (m && !silenced(m) ? CARDS[m.id].ability ?? null : null);
 export const hasOnField = (s, side, key) => s.players[side].monsters.some((m) => abilityOf(m) === key);
 
+// ---- Element Link: kartu damage tinggi diperkuat monster seelemen di Bench ----
+export const LINK_RARITY = ['E', 'L']; // kartu Gold termasuk di sini
+export const LINK_MULT = [1, 1, 1.25, 1.5]; // indeks = jumlah monster Bench seelemen
+
+export function elementLink(s, side, slot) {
+  const mons = s.players[side].monsters;
+  const m = mons[slot];
+  if (!m || silenced(m)) return 1;
+  const d = CARDS[m.id];
+  // netral tidak ikut; Pack Power sudah punya pengalinya sendiri
+  if (d.element === 'netral' || !LINK_RARITY.includes(d.rarity) || d.ability === 'benchSynergy') return 1;
+  const n = BENCH.filter((i) => i !== slot && mons[i] && CARDS[mons[i].id].element === d.element).length;
+  return LINK_MULT[n] ?? 1;
+}
+
 // ---- pengali damage serangan biasa ----
 // sim = true (dipakai AI): pakai nilai rata-rata supaya AI tidak "mengintip" hasil acak.
 export function rollAttackMods(s, side, slot, { sim = false, random = Math.random } = {}) {
@@ -30,7 +45,7 @@ export function rollAttackMods(s, side, slot, { sim = false, random = Math.rando
   const m = p.monsters[slot];
   const own = abilityOf(m);
   const events = [];
-  let mult = 1;
+  let mult = elementLink(s, side, slot);
 
   if (own === 'benchSynergy') {
     const el = CARDS[m.id].element;

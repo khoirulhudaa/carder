@@ -6,7 +6,7 @@ import { ACTIVE, BENCH, HAND_LIMIT, MONSTER_SLOTS, SLOTS, START_LP } from './con
 import { canPay, deckEnergyTypes, discardEnergy, drawEnergy, pickEnergy, retreatCost, skillCost } from './energy.js';
 import { describeFx } from '../data/describe.js';
 import { createMechanics, extraFields, filterAttackTargets } from './integrasi.js';
-import { abilityActions, attachAmount, rollAttackMods, SWEEP_BENCH_RATIO, useAbility, wakeAtTurnEnd, FLIP_MULT } from './abilities.js';
+import { abilityActions, attachAmount, rollAttackMods, SWEEP_BENCH_RATIO, useAbility, wakeAtTurnEnd, FLIP_MULT, elementLink } from './abilities.js';
 
 const OPENING_HAND = 6; // kartu awal tiap pemain
 export const MAX_TURN = 40;
@@ -963,7 +963,13 @@ function doSkill(s, side, a) {
   m.acted = true;
   emit(s, { type: 'skill', side, slot: a.slot, name: sk.name });
   log(s, `${d.name} memakai skill ${sk.name}!`, side);
-  runFx(s, { side, src: a.slot, T, element: d.element }, sk.fx);
+  // Element Link: perbesar damage ke lawan (damage ke diri sendiri tidak ikut)
+  const link = elementLink(s, side, a.slot);
+  const list = link === 1 ? sk.fx : sk.fx.map((e) => (
+    (e.op === 'dmg' && e.to !== 'src') || e.op === 'volley' ? { ...e, n: round10(e.n * link) } : e
+  ));
+  if (link !== 1) log(s, `Element Link ×${link}!`, side);
+  runFx(s, { side, src: a.slot, T, element: d.element }, list);
   if (sk.discard && p.monsters[a.slot] === m) {
     const gone = discardEnergy(m, sk.discard.el, sk.discard.n);
     if (gone) log(s, `${d.name} mengonsumsi ${gone} energi (sisa ${m.energy.length}).`, side);

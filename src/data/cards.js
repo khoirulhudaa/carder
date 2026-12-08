@@ -909,6 +909,7 @@ const CAHAYA_IMG = {
 
   // ---------- medan ----------
   fd_surga: 34,       // Celestial Garden
+  fd_menara: 35,      
 };
 
 LIST.forEach((c) => {
@@ -1751,3 +1752,7 @@ give(['alm_harimau'],        setSkill('Thorn Barrage', null, [volley(25, 4)]));
 // --- SKILL C: tarik energi dari Bench lalu damage besar
 give(['ptr_tesla'],       setSkill('Coil Surge', 'enemyMonster', [pullEnergy(2), dmg('T', 110)]));
 give(['api_salamander'],  setSkill('Lava Surge', 'enemyMonster', [pullEnergy(2), dmg('T', 110)]));
+
+// BALANCING — harus tetap paling bawah
+import { applyBalance } from './balance.js';
+applyBalance(ALL_CARDS, TOKENS);
