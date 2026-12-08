@@ -4,7 +4,7 @@ import CardBackFace from './cardBackFace.jsx';
 
 // ---- atur kecepatan di sini (milidetik) ----
 export const SPIN_MS = 2200; // lama kartu berputar
-export const HOLD_MS = 1800; // lama hasil ditahan di layar
+export const HOLD_MS = 1500; // lama hasil ditahan di layar
 export const FLIP_MS = SPIN_MS + HOLD_MS;
 
 const r10 = (n) => Math.round(n / 10) * 10;
