@@ -63,7 +63,10 @@ function PrizeBar({ g, side, flyers }) {
             key={i}
             data-prize={`${side}:${i}`}
             className="relative shrink-0 overflow-hidden rounded-[3px] border border-dashed border-white/70 bg-white/30"
-            style={{ width: 'calc(var(--u, 12px) * 2.4)', height: 'calc(var(--u, 12px) * 3.84)' }}
+            style={{
+              width: 'min(calc(var(--u, 12px) * 2.4), 28px)',
+              height: 'min(calc(var(--u, 12px) * 3.84), 44.8px)', // rasio 10:16
+            }}
           >
             {filled && <CardFit id={id} hideStats />}
           </div>
@@ -185,7 +188,10 @@ function Strip({ g, side, onInspect }) {
   const p = g.players[side];
   const fieldCard = p.field ? CARDS[p.field.id] : null;
   return (
-    <div className={clsx('flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-[10px] text-white lg:absolute lg:z-10 lg:w-56 lg:px-0 lg:text-xs', side === 'player' ? 'lg:left-3 lg:top-[6.25rem]' : 'lg:bottom-10 lg:right-3')}>
+    <div className={clsx(
+      'flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-[10px] text-white lg:absolute lg:z-10 lg:w-56 lg:px-0 lg:text-xs',
+      side === 'player' ? 'lg:left-3 lg:top-[9.5rem]' : 'lg:bottom-10 lg:right-3',
+    )}>
       <button
         className={clsx('chip !px-3 !py-0.5', !fieldCard && 'opacity-40')}
         onClick={() => fieldCard && onInspect({ cardId: fieldCard.id })}
@@ -1180,9 +1186,13 @@ export default function Duel({ config, onExit, onRematch }) {
     const chk = canPlayCard(g, 'player', drag.uid);
     if (!chk.ok) return false;
     if (d.type === 'monster') return side === 'player' && !m && (!chk.opening || slot === ACTIVE);
-    if (!chk.need) return false;
+    // Field menempel ke monster Active pemain
+    if (d.type === 'field') return side === 'player' && slot === ACTIVE && !!m;
+    // Trap / Spell tanpa target: boleh dijatuhkan ke slot mana pun di sisimu
+    if (!chk.need) return side === 'player';
     return !!m && side === (chk.need === 'allyMonster' ? 'player' : 'enemy');
   };
+
   const endDrag = () => { setDrag(null); setOver(null); };
   const dropCard = (side, slot) => {
     if (!dropOk(side, slot)) { endDrag(); return; }
