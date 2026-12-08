@@ -5,6 +5,40 @@ import { CARDS } from '../data/cards.js';
 // Punggung kartu: bingkai perak/emas, latar berputar, permata heksagonal di tengah,
 // dan permukaan kasar (noise). Ukuran mengikuti font-size induk (10em × 16em).
 const PALETTE = {
+  // warna hasil flip kartu
+  green: {
+    frame: 'linear-gradient(145deg,#d9ffe4,#1fa855 40%,#9af0b8 60%,#0f6b35)',
+    bg: ['#6ee79a', '#16a34a', '#064e22'],
+    swirl: '#d1fadf',
+    glow: '#86efac',
+    top: ['#bbf7d0', '#34d370'],
+    bottom: ['#15803d', '#052e16'],
+    ring: '#ecfdf3',
+    dot: '#052e16',
+    btn: ['#ffffff', '#86efac'],
+  },
+  yellow: {
+    frame: 'linear-gradient(145deg,#fffbd1,#e3c100 40%,#fff08a 60%,#a68a00)',
+    bg: ['#fff59d', '#facc15', '#8a6d00'],
+    swirl: '#fffbe0',
+    glow: '#fef08a',
+    top: ['#fef9c3', '#fde047'],
+    bottom: ['#ca8a04', '#713f12'],
+    ring: '#fffde7',
+    dot: '#5c4400',
+    btn: ['#ffffff', '#fde047'],
+  },
+  red: {
+    frame: 'linear-gradient(145deg,#ffe0e0,#d62828 40%,#ff9d9d 60%,#8a1111)',
+    bg: ['#ff7b7b', '#dc2626', '#5f0a0a'],
+    swirl: '#ffd5d5',
+    glow: '#fca5a5',
+    top: ['#fecaca', '#f05252'],
+    bottom: ['#b91c1c', '#450a0a'],
+    ring: '#fff0f0',
+    dot: '#450a0a',
+    btn: ['#ffffff', '#fca5a5'],
+  },
   blue: {
     frame: 'linear-gradient(145deg,#f4f6fa,#a9b2c0 40%,#e8ecf2 60%,#8d97a8)',
     bg: ['#2fa8ff', '#1456d6', '#0a1f7a'],
@@ -32,13 +66,13 @@ const PALETTE = {
 // heksagon permata, pusat (50,82), radius 24
 const HEX = '50,58 70.8,70 70.8,94 50,106 29.2,94 29.2,70';
 
-export default function CardBackFace({ className, gold = false, id }) {
+export default function CardBackFace({ className, gold = false, id, tone }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const u = (n) => `${uid}${n}`;
   const url = (n) => `url(#${u(n)})`;
   const card = id != null ? CARDS[id] : null;
-  const isGold = gold || card?.skin === 'gold' || card?.foil === 'gold';
-  const P = isGold ? PALETTE.gold : PALETTE.blue;
+  const isGold = !tone && (gold || card?.skin === 'gold' || card?.foil === 'gold');
+  const P = PALETTE[tone] || (isGold ? PALETTE.gold : PALETTE.blue);
 
   return (
     <div className={clsx('relative shrink-0 select-none', className)} style={{ width: '10em', height: '16em' }}>

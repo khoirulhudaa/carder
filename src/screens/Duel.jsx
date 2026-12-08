@@ -12,9 +12,8 @@ import DuelLog from '../components/duelLog.jsx';
 import CardBackFace from '../components/cardBackFace.jsx';
 import { HexField } from '../components/HexField.jsx';
 import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
-import FlipOverlay from '../components/flipOverlay.jsx';
-import MobileBoon from '../components/mobileBoon.jsx';
-import MobileFlip from '../components/mobileFlip.jsx';
+import FlipCard from '../components/FlipCard.jsx';
+import MobileBoon from '../components/MobileBoon.jsx';
 import CardDetailModal from '../components/cardDetailModal.jsx';
 import HandFan from '../components/handFan.jsx';
 import { Floats, TILE_SIZE } from '../components/MonsterTile.jsx';
@@ -1427,6 +1426,9 @@ export default function Duel({ config, onExit, onRematch }) {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* flip kartu / koin: di tengah area duel */}
+        <FlipCard item={flip} />
       </main>
 
       {/* right panel (desktop): details & duel log */}
@@ -1597,7 +1599,6 @@ export default function Duel({ config, onExit, onRematch }) {
         )}
       </AnimatePresence>
 
-      {isMobile ? <MobileFlip item={flip} /> : <FlipOverlay item={flip} />}
       <CardDetailModal id={trapDetail} onClose={() => setTrapDetail(null)} />
 
       {/* banner */}
