@@ -12,8 +12,8 @@ import DuelLog from '../components/duelLog.jsx';
 import CardBackFace from '../components/cardBackFace.jsx';
 import { HexField } from '../components/HexField.jsx';
 import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
-import FlipCard from '../components/FlipCard.jsx';
-import MobileBoon from '../components/MobileBoon.jsx';
+import FlipCard, { FLIP_MS } from '../components/FlipCard.jsx';
+import MobileBoon from '../components/mobileBoon.jsx';
 import CardDetailModal from '../components/cardDetailModal.jsx';
 import HandFan from '../components/handFan.jsx';
 import { Floats, TILE_SIZE } from '../components/MonsterTile.jsx';
@@ -21,7 +21,7 @@ import { CARDS } from '../data/cards.js';
 import { describeCard } from '../data/describe.js';
 import { KEYWORDS } from '../data/effects.js';
 import { ELEMENTS } from '../data/elements.js';
-import { ABILITIES, abilityOf, canUseAbility } from '../engine/abilities.js';
+import { ABILITIES, FLIP_MULT, abilityOf, canUseAbility } from '../engine/abilities.js';
 import { chooseAction } from '../engine/ai.js';
 import {
   ACTIVE, ALL_SLOTS, BENCH,
@@ -674,7 +674,7 @@ export default function Duel({ config, onExit, onRematch }) {
       let wait = 0;
       list.forEach((e, i) => {
         const delay = i * 150 + wait;
-        if (e.type === 'flip' || e.type === 'coins') wait += 1300;
+        if (e.type === 'flip' || e.type === 'coins') wait += FLIP_MS;
         setTimeout(() => {
           try { runFx(e, i, list); } catch (err) { /* animations must never break the duel */ }
           const key = e.slot != null ? `${e.side}:${e.slot}` : `${e.side}:lp`;
@@ -682,8 +682,16 @@ export default function Duel({ config, onExit, onRematch }) {
             case 'flip':
             case 'coins': {
               const id = ++idRef.current;
-              setFlip({ ...e, id });
-              setTimeout(() => setFlip((f) => (f?.id === id ? null : f)), 1250);
+              // damage sebelum flip: ATK penyerang, atau damage kartu sihirnya
+              let base = 0;
+              if (e.slot != null) {
+                if (prevState?.players[e.side].monsters[e.slot]) base = statsOf(prevState, e.side, e.slot).atk;
+              } else {
+                const cast = list.slice(0, i).reverse().find((x) => x.type === 'cast');
+                base = Math.max(0, ...(CARDS[cast?.id]?.fx || []).filter((f) => f.op === 'dmg').map((f) => f.n));
+              }
+              setFlip({ ...e, id, base });
+              setTimeout(() => setFlip((f) => (f?.id === id ? null : f)), FLIP_MS - 50);
               break;
             }
             case 'sleep': addFloat(key, 'Asleep', '#c4b5fd'); break;
@@ -764,22 +772,22 @@ export default function Duel({ config, onExit, onRematch }) {
 
   // Opponent AI (pauses while an Active replacement or a Boon choice is pending)
   useEffect(() => {
-    if (g.winner || g.active !== 'enemy' || g.promote || g.boonOffer || intro) return undefined;
+    if (g.winner || g.active !== 'enemy' || g.promote || g.boonOffer || intro || flip) return undefined;
     const t = setTimeout(() => {
       const a = chooseAction(gRef.current, 'enemy', config.difficulty);
       act(a);
     }, 900);
     return () => clearTimeout(t);
-  }, [g, act, config.difficulty]);
+  }, [g, flip, act, config.difficulty]);
 
   // AI picks its Active replacement, even when it is not its turn
   useEffect(() => {
-    if (g.winner || g.promote !== 'enemy' || g.boonOffer) return undefined;
+    if (g.winner || g.promote !== 'enemy' || g.boonOffer || flip) return undefined;
     const t = setTimeout(() => {
       act(chooseAction(gRef.current, 'enemy', config.difficulty));
     }, 700);
     return () => clearTimeout(t);
-  }, [g.promote, g.winner, g.boonOffer, act, config.difficulty]);
+  }, [g.promote, g.winner, g.boonOffer, flip, act, config.difficulty]);
 
   // final result
   useEffect(() => {
@@ -1428,7 +1436,7 @@ export default function Duel({ config, onExit, onRematch }) {
         </AnimatePresence>
 
         {/* flip kartu / koin: di tengah area duel */}
-        <FlipCard item={flip} />
+        <FlipCard item={flip} mult={FLIP_MULT[flip?.color]} />
       </main>
 
       {/* right panel (desktop): details & duel log */}
@@ -1669,19 +1677,19 @@ export default function Duel({ config, onExit, onRematch }) {
       {/* Boon choice: 1 Blessing + 1 Curse, shown whenever an Active monster falls */}
       {isMobile ? (
         <MobileBoon
-          offer={g.winner ? null : g.boonOffer}
+          offer={g.winner || flip ? null : g.boonOffer}
           onPick={(id) => { sfx.click(); act({ type: 'BOON', side: 'player', id }); }}
         />
       ) : (
         <BoonPicker
-          offer={g.winner ? null : g.boonOffer}
+          offer={g.winner || flip ? null : g.boonOffer}
           onPick={(id) => { sfx.click(); act({ type: 'BOON', side: 'player', id }); }}
         />
       )}
 
       {/* result */}
       <AnimatePresence>
-        {g.winner && (
+        {g.winner && !flip && (
           <motion.div className="fixed inset-0 z-[56] flex items-center justify-center bg-[#031634]/85 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1 }}>
             <motion.div initial={{ scale: 0.8 }} animate={{ scale: 1 }} transition={{ delay: 1, type: 'spring' }} className="panel w-full max-w-sm space-y-4 p-6 text-center">
               <h2
