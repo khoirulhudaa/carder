@@ -668,6 +668,7 @@ export default function Duel({ config, onExit, onRematch }) {
   const [drag, setDrag] = useState(null); // hand card / energy currently being dragged
   const [over, setOver] = useState(null); // slot highlighted while dragging
   const [flip, setFlip] = useState(null); // animasi flip kartu / koin
+  const fxBusyUntil = useRef(0);          // <- di sini, bukan di dalam fungsi lain
   // right sidebar (desktop): the choice is saved so it stays the same in the next duel
   const [showSide, setShowSide] = useState(() => {
     try { return localStorage.getItem('duel:sidePanel') === '1'; } catch { return false; }
