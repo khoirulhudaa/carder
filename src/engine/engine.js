@@ -181,8 +181,7 @@ function drawCards(s, side, n) {
   const p = s.players[side];
   for (let i = 0; i < n; i++) {
     if (p.deck.length === 0) {
-      setWinner(s, opp(side), 'Deck lawan habis');
-      return;
+      return; // deck habis: tidak menarik, tidak kalah
     }
     const c = p.deck.pop();
     if (p.hand.length < HAND_LIMIT) {
@@ -744,13 +743,23 @@ export function whyCannotAct(s, side, slot) {
 // true = serangan biasa juga harus membayar biaya energi yang tertera di kartu (biaya skill)
 export const ATTACK_NEEDS_ENERGY = true;
 
+// true = hanya monster Aktif yang boleh menyerang & memakai skill
+export const ONLY_ACTIVE_ACTS = false;
+
+// serangan biasa lebih murah 1 energi daripada skill (minimal 1)
+export function attackCost(d) {
+  const c = skillCost(d);
+  return c.slice(0, Math.max(1, c.length - 1));
+}
+
 export function canAttack(s, side, slot) {
+  if (ONLY_ACTIVE_ACTS && slot !== ACTIVE) return false;
   if (s.turn <= 1) return false;
   if (!actorReady(s, side, slot)) return false;
   const m = s.players[side].monsters[slot];
   if (m.pos !== 'atk') return false;
   if (m.asleep) return false;
-  return !ATTACK_NEEDS_ENERGY || canPay(m.energy, skillCost(CARDS[m.id]));
+  return !ATTACK_NEEDS_ENERGY || canPay(m.energy, attackCost(CARDS[m.id]));
 }
 
 export function attackTargets(s, side, slot) {
@@ -761,9 +770,12 @@ export function attackTargets(s, side, slot) {
 }
 
 export function canSkill(s, side, slot) {
+  if (ONLY_ACTIVE_ACTS && slot !== ACTIVE) return { ok: false, reason: 'Hanya monster Aktif' };
   if (!actorReady(s, side, slot)) return { ok: false, reason: whyCannotAct(s, side, slot) || 'Tidak bisa' };
   const m = s.players[side].monsters[slot];
   const sk = CARDS[m.id].skill;
+  if (s.turn <= 1) return { ok: false, reason: 'Belum bisa di giliran pertama' };
+  if (m.asleep) return { ok: false, reason: 'Monster sedang tidur' };
   if (!sk) return { ok: false, reason: 'Tidak punya skill' };
   // biaya skill dibayar dari energi yang menempel pada monster (bukan mana)
   if (!canPay(m.energy, skillCost(CARDS[m.id]))) return { ok: false, reason: 'Energi belum cukup' };

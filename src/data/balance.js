@@ -1,3 +1,4 @@
+import { TUNE } from './tune.js';
 // src/data/balance.js — SATU-SATUNYA tempat mengatur angka balancing.
 // Dipanggil paling akhir di cards.js:  applyBalance(ALL_CARDS, TOKENS);
 //
@@ -212,6 +213,35 @@ function balanceSpell(c) {
   c.fx = mergeDraw(fx, 2);
 }
 
+// ---------- setelan per kartu (hasil simulasi, lihat tune.js) ----------
+// level +1..+4 = diperkuat, -1..-4 = dilemahkan
+const SKILL_CEIL = { C: 60, R: 80, E: 100, L: 150, G: 200 };
+function applyTune(monsters) {
+  monsters.forEach((c) => {
+    const lv = TUNE[c.id];
+    if (!lv) return;
+    const t = tierOf(c);
+    c.hp = Math.max(50, c.hp + lv * 10);
+    if (Math.abs(lv) >= 2) c.atk = Math.min(t === 'G' ? 110 : 100, Math.max(20, c.atk + Math.trunc(lv / 2) * 10));
+    if (!c.skill) return;
+    c.skill = {
+      ...c.skill,
+      fx: c.skill.fx.map((e) => (e.op === 'dmg' && (e.to === 'T' || e.to === 'randBench')
+        ? { ...e, n: Math.min(SKILL_CEIL[t], Math.max(20, e.n + Math.trunc(lv / 2) * 10)) } : e)),
+    };
+  });
+}
+
+// ---------- koreksi kartu pendukung yang menyimpang di simulasi ----------
+const SUPPORT_FIX = {
+  tr_arus: (c) => { c.fx = [{ op: 'negate' }, { op: 'drainEnergy', to: 'trig', n: 1 }]; },
+  sp_gerhana: (c) => { c.fx = [d('T', 60), d('allEnemy', 20)]; },
+  sp_inferno: (c) => { c.fx = c.fx.map((e) => (e.op === 'dmg' ? { ...e, n: 20 } : e)); },
+  rl_trisula: (c) => { c.kw = c.kw.filter((k) => k !== 'shield'); },
+  rl_mutiara: (c) => { c.kw = c.kw.filter((k) => k !== 'shield'); },
+  sp_bangkit: (c) => { c.fx = [{ op: 'revive', max: 10 }, { op: 'draw', n: 1 }]; },
+};
+
 export function applyBalance(cards, tokens = {}) {
   const monsters = cards.filter((c) => c.type === 'monster');
   remap(monsters, 'atk', ATK);
@@ -231,6 +261,8 @@ export function applyBalance(cards, tokens = {}) {
     if (!helped && c.atk <= 60) (SUPPORT[c.element] || SUPPORT.netral)(c);
   });
 
+  applyTune(monsters);
+
   cards.forEach((c) => {
     if (c.type === 'spell' || c.type === 'trap') {
       if (c.fx) balanceSpell(c);
@@ -249,6 +281,8 @@ export function applyBalance(cards, tokens = {}) {
       c.onStart = passive(c.onStart, 'field');
     }
   });
+
+  cards.forEach((c) => SUPPORT_FIX[c.id]?.(c));
 
   Object.values(tokens).forEach((c) => {
     c.atk = Math.min(c.atk, 30);
