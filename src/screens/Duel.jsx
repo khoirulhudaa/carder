@@ -4,19 +4,19 @@ import {
   ArrowDown, ArrowUp, Flag, Flame, Hand, Hourglass, Layers, Moon, PanelRightClose,
   PanelRightOpen, ScrollText, Shield, ShieldPlus, Snowflake, Sparkles, Sword, Swords, X, Zap,
 } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import BoonPicker, { BoonIcons, BoonList } from '../components/BoonPicker.jsx';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Card, { AbilityBadge } from '../components/Card.jsx';
-import CardBackFace from '../components/cardBackFace.jsx';
-import CardDetailModal from '../components/cardDetailModal.jsx';
+import BoonPicker, { BoonIcons, BoonList } from '../components/BoonPicker.jsx';
 import CutIns from '../components/CutIn.jsx';
 import DuelLog from '../components/duelLog.jsx';
+import CardBackFace from '../components/cardBackFace.jsx';
+import { HexField } from '../components/HexField.jsx';
 import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
 import FlipOverlay from '../components/flipOverlay.jsx';
+import MobileBoon from '../components/MobileBoon.jsx';
+import MobileFlip from '../components/MobileFlip.jsx';
+import CardDetailModal from '../components/cardDetailModal.jsx';
 import HandFan from '../components/handFan.jsx';
-import { HexField } from '../components/HexField.jsx';
-import MobileBoon from '../components/mobileBoon.jsx';
-import MobileFlip from '../components/mobileFlip.jsx';
 import { Floats, TILE_SIZE } from '../components/MonsterTile.jsx';
 import { CARDS } from '../data/cards.js';
 import { describeCard } from '../data/describe.js';
@@ -36,10 +36,8 @@ import {
   canPlayCard,
   canSkill,
   canUltimateNow,
-  createGame,
-  KO_TO_WIN,
-  needsOpening, reduce,
-  statsOf, whyCannotAct
+  createGame, needsOpening, reduce,
+  statsOf, whyCannotAct, KO_TO_WIN
 } from '../engine/engine.js';
 import { canEvolve } from '../engine/evolution.js';
 import { canSwap } from '../engine/lanes.js';
@@ -1403,6 +1401,32 @@ export default function Duel({ config, onExit, onRematch }) {
             </button>
           </div>
         </div>
+
+        {/* teks giliran: di tengah area duel saja, sidebar tidak dihitung */}
+        <AnimatePresence>
+          {banner && !banner.cardId && (
+            // lapisan gelap hanya memudar; yang membesar cuma teksnya
+            <motion.div
+              key={banner.id}
+              className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-black/60"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25 }}
+            >
+              <motion.div
+                className="max-w-full px-4 py-4 text-center text-3xl font-black uppercase tracking-wider text-white sm:text-5xl"
+                style={{ WebkitTextStroke: '4px #0b2160', paintOrder: 'stroke fill', textShadow: '0 5px 0 #0b2160, 0 10px 18px rgba(0,0,0,.6)' }}
+                initial={{ scale: 0.7 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 1.1 }}
+                transition={{ duration: 0.25 }}
+              >
+                {banner.text}
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
 
       {/* right panel (desktop): details & duel log */}
@@ -1578,7 +1602,7 @@ export default function Duel({ config, onExit, onRematch }) {
 
       {/* banner */}
       <AnimatePresence>
-        {banner && (
+        {banner?.cardId && (
           <motion.div
             key={banner.id}
             className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center"
@@ -1595,19 +1619,12 @@ export default function Duel({ config, onExit, onRematch }) {
                 </span>
                 <b className="truncate text-white">{CARDS[banner.cardId]?.name}</b>
               </div>
-            ) : banner.cardId ? (
+            ) : (
               <div className="flex flex-col items-center gap-2">
                 <span className={clsx('tcg-hex-tag text-xs', banner.side === 'player' ? 'is-me' : 'is-foe')}>
                   {banner.trap ? 'Trap triggered · ' : banner.side === 'player' ? 'You played' : `${g.names.enemy} played`}
                 </span>
                 <Card id={banner.cardId} size="lg" glow />
-              </div>
-            ) : (
-              <div
-                className="px-10 py-4 text-3xl font-black uppercase tracking-wider text-white sm:text-5xl"
-                style={{ WebkitTextStroke: '4px #0b2160', paintOrder: 'stroke fill', textShadow: '0 5px 0 #0b2160, 0 10px 18px rgba(0,0,0,.6)' }}
-              >
-                {banner.text}
               </div>
             )}
           </motion.div>
