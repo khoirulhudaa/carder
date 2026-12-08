@@ -27,7 +27,6 @@ function Hasil({ m, base }) {
             <span aria-hidden style={{ fontSize: 24, fontWeight: 900 }}>➜</span>
             <b className="ability-badge" style={{ ...ANGKA, fontSize: 36 }}>{r10(base * m)}</b>
           </div>
-          <div style={{ fontSize: 11, opacity: 0.75 }}>sebelum bonus elemen & pertahanan</div>
         </>
       )}
     </div>
