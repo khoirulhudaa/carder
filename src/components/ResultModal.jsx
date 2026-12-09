@@ -28,8 +28,8 @@ function Side({ g, side, CardThumb }) {
   return (
     <section
       className={clsx(
-        'space-y-3 rounded-xl border p-3 text-left',
-        winner ? 'border-yellow-300/80 bg-yellow-300/10' : 'border-white/15 bg-black/30',
+        'space-y-3 rounded-lg border p-3 text-left',
+        winner ? 'border-yellow-300/80 bg-yellow-300/10' : 'border-red-300/80 bg-black/30',
       )}
     >
 
@@ -112,7 +112,7 @@ export default function ResultModal({ g, reward, CardThumb, onRematch, onExit })
       >
         <header
           className={clsx(
-            'shrink-0 bg-gradient-to-b px-4 py-4 text-center',
+            'shrink-0 bg-gradient-to-b px-3 py-4 text-center',
             won ? 'from-yellow-500/50 to-transparent' : 'from-red-600/50 to-transparent',
           )}
         >
@@ -125,9 +125,9 @@ export default function ResultModal({ g, reward, CardThumb, onRematch, onExit })
           <p className="text-sm text-white/90">{reasonText(g.reason, won)}</p>
           <br />
           <div className="mt-2 w-full flex items-center justify-center gap-2 text-xs font-bold text-white">
-            <div className="w-1/2 rounded-lg bg-yellow-400 text-center px-3 py-3 text-slate-900">{g.turn} turns</div>
+            <div className="w-1/2 rounded-lg bg-transparent text-center px-3 py-3 text-white border border-white">{g.turn} turns</div>
             {reward != null && (
-              <span className="w-1/2 flex items-center gap-1 text-center justify-center rounded-lg bg-yellow-400 px-3 py-3 text-slate-900">
+              <span className="w-1/2 flex items-center gap-1 text-center justify-center rounded-lg bg-transparent px-3 py-3 text-white border border-white">
                 <Coins size={13} /> +{reward} coins
               </span>
             )}
@@ -139,7 +139,7 @@ export default function ResultModal({ g, reward, CardThumb, onRematch, onExit })
           <Side g={g} side="enemy" CardThumb={CardThumb} />
         </div>
 
-        <footer className="grid shrink-0 grid-cols-2 gap-2 border-t border-white/10 p-3">
+        <footer className="grid shrink-0 grid-cols-2 gap-2 border-t border-white/10 px-3 py-1 pb-4">
           <button className="btn" onClick={onExit}><Home size={15} /> Menu</button>
           <button className="btn btn-primary" onClick={onRematch}><RotateCcw size={15} /> Rematch</button>
         </footer>

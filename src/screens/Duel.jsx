@@ -623,37 +623,6 @@ function useIsMobile() {
   return m;
 }
 
-// ===== TEST: hapus setelah selesai =====
-function dummyResult(g, won) {
-  const mon = (hp) => ({ hp });
-  return {
-    ...g,
-    winner: won ? 'player' : 'enemy',
-    reason: 'Mengalahkan 4 kartu',
-    turn: 17,
-    players: {
-      player: {
-        ...g.players.player,
-        lp: Math.round(START_LP * (won ? 0.65 : 0.1)),
-        monsters: won ? [mon(120), mon(80), mon(60)] : [],
-        prizes: won
-          ? ['api_naga', 'air_leviathan', 'tnh_titan', 'ntr_penjaga']
-          : ['api_naga', 'air_kura'],
-        picks: ['b_fury', 'c_ruin'],
-      },
-      enemy: {
-        ...g.players.enemy,
-        lp: Math.round(START_LP * (won ? 0.1 : 0.65)),
-        monsters: won ? [] : [mon(150), mon(90)],
-        prizes: won
-          ? ['ptr_raja', 'glp_raja']
-          : ['ptr_raja', 'glp_raja', 'chy_serafim', 'alm_dewi'],
-        picks: ['b_spring', 'c_weaken', 'b_might'],
-      },
-    },
-  };
-}
-
 export default function Duel({ config, onExit, onRematch }) {
   const [g, setG] = useState(() =>
     createGame({
@@ -664,7 +633,6 @@ export default function Duel({ config, onExit, onRematch }) {
       enemyAvatar: config.enemy.avatar,
     }),
   );
-  const [preview, setPreview] = useState('win'); // TEST: 'win' | 'lose' | null
   // Boon muncul setelah kartu yang mati selesai terbang ke slot hadiah, lalu jeda 500 ms
   const [boonShown, setBoonShown] = useState(null);
   useEffect(() => {
@@ -1797,25 +1765,19 @@ export default function Duel({ config, onExit, onRematch }) {
         />
       )}
 
-      {/* TEST: pratinjau modal hasil */}
-      {preview && (
-        <>
+      {/* result */}
+      <AnimatePresence>
+        {g.winner && !flip && (
           <ResultModal
-            key={preview}
-            g={dummyResult(g, preview === 'win')}
-            reward={preview === 'win' ? 120 : 30}
+            key="result"
+            g={g}
+            reward={reward}
             CardThumb={CardFit}
-            onRematch={() => setPreview(null)}
-            onExit={() => setPreview(null)}
+            onRematch={onRematch}
+            onExit={onExit}
           />
-          <button
-            className="btn btn-sm fixed right-3 top-3 z-[70]"
-            onClick={() => setPreview(preview === 'win' ? 'lose' : 'win')}
-          >
-            Lihat {preview === 'win' ? 'Defeat' : 'Victory'}
-          </button>
-        </>
-      )}
+        )}
+      </AnimatePresence>
     </div>
   );
 }
