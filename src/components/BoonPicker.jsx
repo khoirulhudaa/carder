@@ -282,11 +282,14 @@ const BoonOption = forwardRef(function BoonOption({ boon, onPick, index, chosen,
 // Modal pilih 1 dari 2 boon. offer = g.boonOffer ({ options: [blessingId, curseId], reason })
 export default function BoonPicker({ offer, onPick }) {
   const [picked, setPicked] = useState(null);
+  const [closedSeq, setClosedSeq] = useState(null); // tawaran yang overlay-nya sudah ditutup
   const timer = useRef(null);
+  const pending = useRef(null); // pilihan yang menunggu overlay hilang
 
   // tawaran baru -> reset pilihan
   useEffect(() => {
     setPicked(null);
+    pending.current = null;
     return () => clearTimeout(timer.current);
   }, [offer?.seq]);
 
@@ -294,19 +297,30 @@ export default function BoonPicker({ offer, onPick }) {
     if (picked) return; // cegah klik ganda selama animasi
     sfx.click();
     setPicked(id);
-    // animasi terpilih selesai, tunggu 1,5 detik, baru kirim pilihan (overlay tertutup)
-    timer.current = setTimeout(() => onPick(id), CHOSEN_MS + HOLD_MS);
+    // tahap 1: tampilkan kartu terpilih, lalu tutup overlay (aksi BELUM dikirim)
+    timer.current = setTimeout(() => {
+      pending.current = id;
+      setClosedSeq(offer.seq);
+    }, CHOSEN_MS + HOLD_MS);
+  };
+
+  // tahap 2: overlay sudah benar-benar hilang -> baru jalankan efek Boon
+  const afterClose = () => {
+    const id = pending.current;
+    if (!id) return;
+    pending.current = null;
+    onPick(id);
   };
 
   return (
-    <AnimatePresence>
-      {offer && (
+    <AnimatePresence onExitComplete={afterClose}>
+      {offer && offer.seq !== closedSeq && (
         <motion.div
           key={offer.seq}
           className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-6 bg-[#031634]/90 p-4 backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          exit={{ opacity: 0, transition: { duration: 0.35 } }}
         >
           <div className="flex items-center justify-center gap-x-24">
             <AnimatePresence mode="popLayout">

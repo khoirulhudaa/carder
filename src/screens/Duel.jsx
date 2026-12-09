@@ -271,12 +271,9 @@ function Slot({ g, side, slot, sel, mode, floats, flash, attacking, onClick, onH
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       className={clsx(
-        // force the monster card to fill the slot's height and width
-        'relative [&>:nth-child(2)]:!h-full [&>:nth-child(2)]:!w-full',
+        'relative transition-transform [&>:nth-child(2)]:!h-full [&>:nth-child(2)]:!w-full',
         TILE_SIZE,
-        dropState && 'rounded-[0.7em] ring-4 transition',
-        dropState === 'ok' && 'ring-yellow-300/80',
-        dropState === 'over' && 'scale-105 bg-green-300/25 ring-green-300',
+        dropState === 'over' && 'scale-105',
       )}
       style={{ width: '9em', height: slot === ACTIVE ? '12.6em' : '11.5em', fontSize: slot === ACTIVE ? 'calc(var(--u, 12px) * 1.2)' : 'var(--u, 12px)' }}
     >
@@ -321,15 +318,22 @@ function Slot({ g, side, slot, sel, mode, floats, flash, attacking, onClick, onH
           onHover={(v) => onHover(v ? { ...v, slot } : null)}
         />
       ) : (
-        <div className="absolute inset-y-0 left-1/2 aspect-[10/16] -translate-x-1/2 rounded-[0.5em] border-2 border-dashed border-white bg-white/45 shadow-[inset_0_0_12px_rgba(255,255,255,.6),0_2px_6px_rgba(0,0,0,.25)]" />
-      )}
-
-      {dropState && (
         <div
           className={clsx(
-            'pointer-events-none absolute inset-y-0 left-1/2 z-20 aspect-[10/16] -translate-x-1/2 rounded-[0.5em] ring-4 transition',
-            dropState === 'ok' && 'ring-yellow-300/80',
-            dropState === 'over' && 'scale-105 bg-green-300/25 ring-green-300',
+            'absolute inset-y-0 left-1/2 aspect-[10/16] -translate-x-1/2 rounded-[0.5em] border-2 transition-colors',
+            !dropState && 'border-dashed border-white bg-white/45 shadow-[inset_0_0_12px_rgba(255,255,255,.6),0_2px_6px_rgba(0,0,0,.25)]',
+            dropState === 'ok' && 'border-yellow-300 bg-white/45',
+            dropState === 'over' && 'border-green-300 bg-green-300/35',
+          )}
+        />
+      )}
+
+      {m && dropState && (
+        <div
+          className={clsx(
+            'pointer-events-none absolute inset-0 z-20 rounded-[0.5em] border-2',
+            dropState === 'ok' && 'border-yellow-300',
+            dropState === 'over' && 'border-green-300 bg-green-300/25',
           )}
         />
       )}
