@@ -160,9 +160,12 @@ function endByTurnLimit(s) {
   setWinner(s, w, `Batas ${MAX_TURN} giliran`);
 }
 
-// Flip kartu: mengalikan semua damage efek sihir. Simulasi AI tidak melempar (pakai x1).
-function flipFx(s, side, list) {
+// Flip HANYA terjadi kalau minimal satu efek dmg benar-benar punya target.
+function flipFx(s, side, list, ctx) {
   if (s.simNoTraps) return list;
+  const hasHit = list.some((e) => e.op === 'dmg' && resolveTargets(s, ctx, e.to)
+    .some((t) => t.player || s.players[t.side].monsters[t.slot]));
+  if (!hasHit) return list;
   const colors = Object.keys(FLIP_MULT);
   const color = colors[rand(colors.length)];
   const mult = FLIP_MULT[color];
@@ -871,7 +874,10 @@ function doPlay(s, side, a) {
     if (r.negated) log(s, `${d.name} dibatalkan!`, side);
     else if (!s.winner) {
       if (d.effect) mech.spell(s, side, d.id, a.target);
-      else runFx(s, { side, src: null, T, element: d.element }, d.ability === 'flip' ? flipFx(s, side, d.fx) : d.fx);
+      else {
+        const ctx = { side, src: null, T, element: d.element };
+        runFx(s, ctx, d.ability === 'flip' ? flipFx(s, side, d.fx, ctx) : d.fx);
+      }
     }
     p.grave.push(card);
   } else if (d.type === 'relic') {
