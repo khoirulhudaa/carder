@@ -171,20 +171,20 @@ function HealBadge({ card }) {
 // info di pojok kiri bawah thumbnail: ATK, DEF, dan pasif (keyword)
 function StatBadge({ atk, def }) {
   if (atk == null && def == null) return null;
-  const chip = 'flex items-center gap-[0.2em] rounded-full border border-white/70 bg-slate-950/80 px-[0.3em] py-[2px] leading-none text-white';
+  const chip = 'flex items-center gap-[0.2em] rounded-md skew-x-[-9deg] transform border border-white/70 bg-slate-950/80 px-[0.18em] pb-[3px] pt-[3.1px] leading-none text-white';
   return (
-    <div className="pointer-events-none absolute bottom-[0.15em] left-[0.15em] z-10 flex flex-col items-start gap-[0.1em]">
+    <div className="pointer-events-none absolute bottom-[0.35em] left-[0.2em] z-10 flex flex-col items-start gap-[0.1em]">
       <div className="flex items-center gap-[0.1em]">
         {atk != null && (
           <span className={chip}>
             <span className="text-[0.3em] font-bold opacity-80">ATK</span>
-            <span className="text-[0.42em] font-bold tabular-nums">{atk}</span>
+            <span className="text-[0.3em] font-bold tabular-nums">{atk}</span>
           </span>
         )}
         {def != null && (
           <span className={chip}>
             <span className="text-[0.3em] font-bold opacity-80">DEF</span>
-            <span className="text-[0.42em] font-bold tabular-nums">{def}</span>
+            <span className="text-[0.3em] font-bold tabular-nums">{def}</span>
           </span>
         )}
       </div>
@@ -586,7 +586,7 @@ const renderSkill = (sb, i) => {
                 {/* 2. jendela gambar: full lebar, tanpa bingkai/padding */}
                 <div
                   className={clsx(
-                    'art-window relative shrink-0 overflow-hidden',
+                    'art-window relative pb-1 shrink-0 overflow-hidden',
                     fullArt && 'pointer-events-none bg-transparent',
                   )}
                 >
