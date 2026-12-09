@@ -35,7 +35,7 @@ function shuffle(a) {
 const freeSlot = (arr) => arr.findIndex((x) => !x);
 
 // ---------- Kartu energi bonus ----------
-const BONUS_BASE_CHANCE = 0.3;   // normal: 30% tiap awal giliran
+const BONUS_BASE_CHANCE = 0.4;   // normal: 30% tiap awal giliran
 const BONUS_TRAIL_CHANCE = 0.8;  // tertinggal >= 2 poin: 60%
 const BONUS_TRAIL_GAP = 2;
 const BONUS_MAX_PER_DUEL = 2;
