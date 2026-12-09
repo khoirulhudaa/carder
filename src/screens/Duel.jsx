@@ -5,7 +5,7 @@ import {
   PanelRightOpen, ScrollText, Shield, ShieldPlus, Snowflake, Sparkles, Sword, Swords, X, Zap,
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import BoonPicker, { BoonIcons } from '../components/BoonPicker.jsx';
+import BoonPicker, { BoonCardFace, BoonIcons } from '../components/BoonPicker.jsx';
 import Card, { AbilityBadge } from '../components/Card.jsx';
 import CardBackFace from '../components/cardBackFace.jsx';
 import CardDetailModal from '../components/cardDetailModal.jsx';
@@ -14,9 +14,11 @@ import DuelLog from '../components/duelLog.jsx';
 import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
 import FlipCard, { FLIP_MS } from '../components/FlipCard.jsx';
 import HandFan from '../components/handFan.jsx';
+import ResultModal from '../components/ResultModal.jsx';
 import { HexField } from '../components/HexField.jsx';
 import MobileBoon from '../components/mobileBoon.jsx';
 import { Floats, TILE_SIZE } from '../components/MonsterTile.jsx';
+import { BOONS } from '../data/boons.js';
 import { CARDS } from '../data/cards.js';
 import { describeCard } from '../data/describe.js';
 import { KEYWORDS } from '../data/effects.js';
@@ -29,8 +31,7 @@ import {
 } from '../engine/constants.js';
 import { canPay, retreatCost, skillCost } from '../engine/energy.js';
 import {
-  KO_TO_WIN,
-  attackTargets,
+  KO_TO_WIN, MAX_BOONS, attackTargets,
   canAttachEnergy,
   canAttack,
   canPlayCard,
@@ -62,7 +63,10 @@ function PrizeBar({ g, side, flyers }) {
           <div
             key={i}
             data-prize={`${side}:${i}`}
-            className="relative shrink-0 overflow-hidden rounded-[3px] border border-dashed border-white/70 bg-white/30"
+            className={clsx(
+              'relative shrink-0 overflow-hidden rounded-[3px] border border-dashed',
+              !filled && 'empty-slot',
+            )}
             style={{
               width: 'min(calc(var(--u, 12px) * 2.4), 28px)',
               height: 'min(calc(var(--u, 12px) * 3.84), 44.8px)', // rasio 10:16
@@ -184,7 +188,7 @@ function EnergyZone({ g, side, active, armed, onPick, onDragStart, onDragEnd }) 
   );
 }
 
-function Strip({ g, side, onInspect, dropState, onDragOver, onDragLeave, onDrop }) {
+function Strip({ g, side, onInspect, onTrapDetail, dropState, onDragOver, onDragLeave, onDrop }) {
   const p = g.players[side];
   const fieldCard = p.field ? CARDS[p.field.id] : null;
   return (
@@ -208,15 +212,20 @@ function Strip({ g, side, onInspect, dropState, onDragOver, onDragLeave, onDrop 
       >
         {fieldCard ? fieldCard.name : dropState ? 'Drop Field here' : 'Field —'}
       </button>
+      {p.traps.map((t, i) => t && (side === 'player'
+        ? <button key={i} className="chip !px-2 !py-0.5" onClick={() => onTrapDetail(t.id)}>🪤 {CARDS[t.id].name}</button>
+        : <span key={i} className="chip !px-2 !py-0.5" title="Face-down trap">🪤 ?</span>
+      ))}
       <BoonIcons player={p} />
     </div>
   );
 }
 
-// Trap kecil, berjajar horizontal di samping spot Active: pemain di kiri, lawan di kanan.
-function TrapColumn({ g, side, onDetail }) {
-  const p = g.players[side];
+// Boon yang sudah dipilih, di samping spot Active: pemain di kiri, lawan di kanan.
+function BoonColumn({ g, side, onDetail }) {
+  const picks = g.players[side].picks || [];
   const u = 'var(--u, 12px)';
+  const box = { width: `calc(${u} * 3)`, height: `calc(${u} * 4.8)` };
   return (
     <div
       className="absolute top-1/2 z-[4] flex -translate-y-1/2 flex-row"
@@ -227,27 +236,23 @@ function TrapColumn({ g, side, onDetail }) {
           : { left: `calc(50% + ${u} * 6.2)` }),
       }}
     >
-      {p.traps.map((t, i) => {
-        const box = { width: `calc(${u} * 3)`, height: `calc(${u} * 4.8)` };
-        if (!t) {
-          return <div key={i} style={box} className="empty-slot shrink-0 rounded-[3px] border border-dashed border-white/70 bg-white/30" title="Empty trap slot" />;
-        }
-        if (side === 'enemy') {
-          return (
-            <div key={i} style={box} className="relative shrink-0 overflow-hidden rounded-[3px] shadow-[0_2px_4px_rgba(0,0,0,.5)]" title="Face-down trap">
-              <CardFit back />
-            </div>
-          );
+      {Array.from({ length: MAX_BOONS }, (_, i) => {
+        const boon = BOONS[picks[i]];
+        if (!boon) {
+          return <div key={i} style={box} className="empty-slot shrink-0 rounded-[3px] border border-dashed border-white/70 bg-white/30" title="Empty boon slot" />;
         }
         return (
           <button
             key={i}
             style={box}
-            onClick={() => onDetail(t.id)}
-            className="relative shrink-0 overflow-hidden rounded-[3px] shadow-[0_2px_4px_rgba(0,0,0,.5)] outline outline-1 outline-yellow-300 transition hover:-translate-y-0.5 hover:brightness-110"
-            title={`${CARDS[t.id].name} (click for details)`}
+            onClick={() => onDetail(boon.id)}
+            className={clsx(
+              'relative shrink-0 overflow-hidden rounded-[3px] shadow-[0_2px_4px_rgba(0,0,0,.5)] outline outline-1 transition hover:-translate-y-0.5 hover:brightness-110',
+              boon.kind === 'blessing' ? 'outline-yellow-300' : 'outline-fuchsia-400',
+            )}
+            title={`${boon.name}: ${boon.desc}`}
           >
-            <CardFit id={t.id} hideStats />
+            <CardFit boon={boon} />
           </button>
         );
       })}
@@ -453,7 +458,7 @@ function EnemyHand({ count, width }) {
 
 // Full card (same design as in hand) scaled to fit its container.
 // children = info layer that follows the card's size.
-function CardFit({ id, back, hideStats, className, children }) {
+function CardFit({ id, back, boon, hideStats, className, children }) {
   const boxRef = useRef(null);
   const innerRef = useRef(null);
   const [fit, setFit] = useState({ scale: 0, w: 0, h: 0 });
@@ -471,12 +476,14 @@ function CardFit({ id, back, hideStats, className, children }) {
     ro.observe(box);
     ro.observe(inner);
     return () => ro.disconnect();
-  }, [id, back]);
+  }, [id, back, boon]);
   return (
     <div ref={boxRef} className="pointer-events-none absolute inset-0 flex items-center justify-center">
       <div className={clsx('relative shrink-0 rounded-[0.5em]', className)} style={{ width: fit.w, height: fit.h }}>
         <div ref={innerRef} className="absolute left-0 top-0 w-max origin-top-left [&>*]:![transform:none] [&>*]:![translate:none]" style={{ transform: `scale(${fit.scale})` }}>
-          {back ? <CardBackFace id={id} /> : <Card id={id} dim={false} size="hand" hideStats={hideStats} />}
+          {boon
+            ? <BoonCardFace boon={boon} />
+            : back ? <CardBackFace id={id} /> : <Card id={id} dim={false} size="hand" hideStats={hideStats} />}
         </div>
         {children}
       </div>
@@ -616,6 +623,37 @@ function useIsMobile() {
   return m;
 }
 
+// ===== TEST: hapus setelah selesai =====
+function dummyResult(g, won) {
+  const mon = (hp) => ({ hp });
+  return {
+    ...g,
+    winner: won ? 'player' : 'enemy',
+    reason: 'Mengalahkan 4 kartu',
+    turn: 17,
+    players: {
+      player: {
+        ...g.players.player,
+        lp: Math.round(START_LP * (won ? 0.65 : 0.1)),
+        monsters: won ? [mon(120), mon(80), mon(60)] : [],
+        prizes: won
+          ? ['api_naga', 'air_leviathan', 'tnh_titan', 'ntr_penjaga']
+          : ['api_naga', 'air_kura'],
+        picks: ['b_fury', 'c_ruin'],
+      },
+      enemy: {
+        ...g.players.enemy,
+        lp: Math.round(START_LP * (won ? 0.1 : 0.65)),
+        monsters: won ? [] : [mon(150), mon(90)],
+        prizes: won
+          ? ['ptr_raja', 'glp_raja']
+          : ['ptr_raja', 'glp_raja', 'chy_serafim', 'alm_dewi'],
+        picks: ['b_spring', 'c_weaken', 'b_might'],
+      },
+    },
+  };
+}
+
 export default function Duel({ config, onExit, onRematch }) {
   const [g, setG] = useState(() =>
     createGame({
@@ -626,6 +664,7 @@ export default function Duel({ config, onExit, onRematch }) {
       enemyAvatar: config.enemy.avatar,
     }),
   );
+  const [preview, setPreview] = useState('win'); // TEST: 'win' | 'lose' | null
   // Boon muncul setelah kartu yang mati selesai terbang ke slot hadiah, lalu jeda 500 ms
   const [boonShown, setBoonShown] = useState(null);
   useEffect(() => {
@@ -637,6 +676,7 @@ export default function Duel({ config, onExit, onRematch }) {
   const [intro, setIntro] = useState(null); // TEMPORARY
   const [flyers, setFlyers] = useState([]);
   const [trapDetail, setTrapDetail] = useState(null);
+  const [boonDetail, setBoonDetail] = useState(null);
   const gRef = useRef(g);
   const [detail, setDetail] = useState(() => startEntries(g));
   const detailId = useRef(0);
@@ -1271,7 +1311,7 @@ export default function Duel({ config, onExit, onRematch }) {
     const active = (
       <div className="relative flex justify-center">
         {slotEl(ACTIVE)}
-        <TrapColumn g={g} side={side} onDetail={setTrapDetail} />
+        <BoonColumn g={g} side={side} onDetail={setBoonDetail} />
       </div>
     );
     // bench slightly fanned (opponent mirrored); spacing stays fixed
@@ -1409,6 +1449,7 @@ export default function Duel({ config, onExit, onRematch }) {
             g={g}
             side="player"
             onInspect={inspect}
+            onTrapDetail={setTrapDetail}
             dropState={fieldDropOk ? (over === 'field' ? 'over' : 'ok') : null}
             onDragOver={(e) => {
               if (!fieldDropOk) return;
@@ -1673,6 +1714,11 @@ export default function Duel({ config, onExit, onRematch }) {
       </AnimatePresence>
 
       <CardDetailModal id={trapDetail} onClose={() => setTrapDetail(null)} />
+      {boonDetail && (
+        <div className="fixed inset-0 z-[57] flex items-center justify-center bg-black/70 p-4" onClick={() => setBoonDetail(null)}>
+          <BoonCardFace boon={BOONS[boonDetail]} fontSize={24} />
+        </div>
+      )}
 
       {/* banner */}
       <AnimatePresence>
@@ -1751,29 +1797,25 @@ export default function Duel({ config, onExit, onRematch }) {
         />
       )}
 
-      {/* result */}
-      <AnimatePresence>
-        {g.winner && !flip && (
-          <motion.div className="fixed inset-0 z-[56] flex items-center justify-center bg-[#031634]/85 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1 }}>
-            <motion.div initial={{ scale: 0.8 }} animate={{ scale: 1 }} transition={{ delay: 1, type: 'spring' }} className="panel w-full max-w-sm space-y-4 p-6 text-center">
-              <h2
-                className={clsx('text-4xl font-black uppercase tracking-wider', g.winner === 'player' ? 'text-yellow-200' : 'text-red-300')}
-                style={{ textShadow: '0 3px 0 rgba(0,0,0,.5)' }}
-              >
-                {g.winner === 'player' ? 'Victory!' : 'Defeat'}
-              </h2>
-              <p className="text-sm text-white/85">{g.reason} · {g.turn} turns</p>
-              {reward != null && (
-                <p className="tcg-currency mx-auto !px-4 !py-1 text-base">+{reward} coins</p>
-              )}
-              <div className="grid gap-2">
-                <button className="btn btn-primary" onClick={onRematch}>Rematch</button>
-                <button className="btn" onClick={onExit}>Back to Menu</button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* TEST: pratinjau modal hasil */}
+      {preview && (
+        <>
+          <ResultModal
+            key={preview}
+            g={dummyResult(g, preview === 'win')}
+            reward={preview === 'win' ? 120 : 30}
+            CardThumb={CardFit}
+            onRematch={() => setPreview(null)}
+            onExit={() => setPreview(null)}
+          />
+          <button
+            className="btn btn-sm fixed right-3 top-3 z-[70]"
+            onClick={() => setPreview(preview === 'win' ? 'lose' : 'win')}
+          >
+            Lihat {preview === 'win' ? 'Defeat' : 'Victory'}
+          </button>
+        </>
+      )}
     </div>
   );
 }

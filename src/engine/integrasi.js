@@ -35,14 +35,37 @@ export function createMechanics({ emit, destroyMonster, actorReady }) {
 
   /** Salin hasil modul ke state. Kematian dialihkan ke destroyMonster
    *  supaya kuburan, relik, dan onDeath tetap diproses. */
+    /** Salin hasil modul ke state. Semua kematian dialihkan ke destroyMonster
+   *  supaya poin, animasi, relik, dan onDeath tetap diproses. */
   function apply(s, res) {
     if (res.error) return false;
     const events = res.events || [];
-    const dead = events.filter((e) => e.type === 'destroy');
-    // monster yang mati dibiarkan di slotnya sampai destroyMonster memprosesnya
-    const keep = dead.map((e) => ({ ...e, m: s.players[e.side].monsters[e.slot] }));
-    ['player', 'enemy'].forEach((side) => sync(s.players[side], res.g.players[side]));
-    keep.forEach(({ side, slot, m }) => { s.players[side].monsters[slot] = m; });
+    const sides = ['player', 'enemy'];
+    const has = (type, side, slot) =>
+      events.some((e) => e.type === type && e.side === side && e.slot === slot);
+
+    // catat monster yang ada SEBELUM hasil modul disalin
+    const before = [];
+    sides.forEach((side) => s.players[side].monsters.forEach((m, slot) => {
+      if (m) before.push({ side, slot, m, uid: m.uid });
+    }));
+
+    sides.forEach((side) => sync(s.players[side], res.g.players[side]));
+
+    // mati = ada event destroy, HP habis, atau hilang bukan karena bounce/evolve
+    const dead = [];
+    before.forEach(({ side, slot, m, uid }) => {
+      const now = s.players[side].monsters.findIndex((x) => x?.uid === uid);
+      if (has('destroy', side, slot)) dead.push({ side, slot, m });
+      else if (now >= 0) {
+        if (s.players[side].monsters[now].hp <= 0) dead.push({ side, slot: now, m });
+      } else if (!has('bounce', side, slot) && !has('evolve', side, slot)) {
+        dead.push({ side, slot, m });
+      }
+    });
+
+    // kembalikan dulu ke slotnya, baru diproses destroyMonster
+    dead.forEach(({ side, slot, m }) => { s.players[side].monsters[slot] = m; });
     events.filter((e) => e.type !== 'destroy').forEach((e) => emit(s, e));
     dead.forEach(({ side, slot }) => destroyMonster(s, side, slot));
     return true;
@@ -58,12 +81,13 @@ export function createMechanics({ emit, destroyMonster, actorReady }) {
   function strike(s, aSide, aSlot, dSide, dSlot, base, element, mult) {
     const target = s.players[dSide].monsters[dSlot];
     const hpBefore = target.hp;
+    const targetUid = target.uid; 
     const attackerUid = s.players[aSide].monsters[aSlot].uid;
     const res = resolveStrike(s, aSide, aSlot, dSide, dSlot, base);
     const hit = res.events.find((e) => e.type === 'dmg' && e.side === dSide && e.slot === dSlot);
     if (hit) hit.mult = mult;
-    const killed = res.events.some((e) => e.type === 'destroy' && e.side === dSide && e.slot === dSlot);
     apply(s, res);
+    const killed = s.players[dSide].monsters[dSlot]?.uid !== targetUid;
 
     react(s, dSide, dSlot, element);
     charge(s, dSide, dSlot);

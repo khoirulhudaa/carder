@@ -1,12 +1,12 @@
 import clsx from 'clsx';
-import { AnimatePresence, motion, useAnimation } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { forwardRef, useEffect, useRef, useState } from 'react';
-import { sfx } from '../lib/sfx.js';
 import { BOONS } from '../data/boons.js';
+import { sfx } from '../lib/sfx.js';
 import './card-element.css';
 import './card-foil.css';
-import { BADGE_STYLE, EffectBlock } from './Card.jsx';
 import './card-silver.css';
+import { BADGE_STYLE, EffectBlock } from './Card.jsx';
 
 // Gaya kartu Boon mengikuti Card.jsx: bingkai foil, header, jendela gambar, badge efek, pill bawah.
 // Blessing = foil emas + muka biru terang, Curse = foil cosmic + muka ungu gelap.
@@ -114,7 +114,7 @@ export function BoonCardFace({ boon, fontSize = 16, onClick, selected, className
           </div>
 
           {/* 3. efek: badge + deskripsi */}
-          <div className="mx-[0.25em] mt-[1em] flex min-h-0 flex-1 flex-col gap-[0.8em] overflow-hidden text-left text-[0.4em] leading-[1.25]">
+          <div className="mx-[0.6em] mt-[1em] flex min-h-0 flex-1 flex-col gap-[0.8em] overflow-hidden text-left text-[0.4em] leading-[1.25]">
             {boon.instantText && <EffectBlock label="Instant" style={BADGE_STYLE.instant} text={boon.instantText} clamp={3} />}
             {boon.passiveText && <EffectBlock label="Duel-long" style={BADGE_STYLE.turn} text={boon.passiveText} />}
             {boon.flavor && !boon.instantText !== !boon.passiveText && (
@@ -136,44 +136,106 @@ export function BoonCardFace({ boon, fontSize = 16, onClick, selected, className
 const CHOSEN_MS = 600; // durasi animasi kartu terpilih
 const HOLD_MS = 1500;  // jeda setelah animasi selesai, sebelum overlay ditutup
 
-const BoonOption = forwardRef(function BoonOption({ boon, onPick, index, chosen, locked }, ref) {
-  const left = index === 0;
-  const tilt = left ? 15 : -15; // kiri menghadap kanan, kanan menghadap kiri
-  const restZ = left ? -3 : 3;
-  const [hover, setHover] = useState(false);
-  const controls = useAnimation();
+const DUST_COUNT = 120; // jumlah serbuk emas per kartu
+const TILT = -0.22;     // kemiringan cincin galaksi (radian)
+
+// satu butir cahaya emas, digambar sekali lalu dipakai berulang
+function makeSprite() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const x = c.getContext('2d');
+  const grad = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  grad.addColorStop(0, 'rgba(255,255,235,1)');
+  grad.addColorStop(0.25, 'rgba(255,217,90,.9)');
+  grad.addColorStop(1, 'rgba(255,170,0,0)');
+  x.fillStyle = grad;
+  x.fillRect(0, 0, 32, 32);
+  return c;
+}
+
+// Serbuk emas mengelilingi kartu: kanvas belakang + depan supaya terasa 3D
+function GalaxyDust({ boost }) {
+  const backRef = useRef(null);
+  const frontRef = useRef(null);
+  const boostRef = useRef(boost);
+  boostRef.current = boost;
 
   useEffect(() => {
-    let cancelled = false;
-    const spring = { type: 'spring', stiffness: 110, damping: 18 };
+    const back = backRef.current;
+    const front = frontRef.current;
+    const bctx = back.getContext('2d');
+    const fctx = front.getContext('2d');
+    const sprite = makeSprite();
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dust = Array.from({ length: DUST_COUNT }, (_, i) => ({
+      ring: i % 5 < 3, // 60% cincin galaksi, sisanya halo di sekeliling kartu
+      a: Math.random() * Math.PI * 2,
+      r: 0.85 + Math.random() * 0.3,
+      jitter: Math.random() - 0.5,
+      speed: 0.25 + Math.random() * 0.4,
+      size: 3 + Math.random() * Math.random() * 8,
+      phase: Math.random() * Math.PI * 2,
+    }));
+    let raf = 0;
+    let last = performance.now();
 
-    // kartu terpilih: tegak, membesar, berhenti bergoyang
-    if (chosen) {
-      controls.start({
-        rotateY: 0, rotateZ: 0, scale: 1.15,
-        transition: { type: 'spring', stiffness: 160, damping: 14 },
+    const draw = (now) => {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      const W = back.offsetWidth;
+      const H = back.offsetHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      [[back, bctx], [front, fctx]].forEach(([cv, ctx]) => {
+        if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+          cv.width = Math.round(W * dpr);
+          cv.height = Math.round(H * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        ctx.globalCompositeOperation = 'lighter';
       });
-      return () => { cancelled = true; };
-    }
 
-    if (hover) {
-      controls.start({ rotateY: 0, rotateZ: 0, scale: 1.06, transition: spring });
-      return () => { cancelled = true; };
-    }
+      const cardW = W / 1.9;
+      const cardH = H / 1.4;
+      const fast = boostRef.current ? 2.8 : 1;
 
-    (async () => {
-      await controls.start({ rotateY: tilt, rotateZ: restZ, scale: 1, transition: spring });
-      if (cancelled) return;
-      controls.start({
-        rotateY: [tilt, tilt * 0.6, tilt],
-        rotateZ: left ? [-3, -1, -3] : [3, 1, 3],
-        transition: { duration: 3.6, ease: 'easeInOut', repeat: Infinity },
+      dust.forEach((p) => {
+        p.a += p.speed * dt * fast;
+        const sin = Math.sin(p.a);
+        let x = Math.cos(p.a) * cardW * (p.ring ? 0.8 : 0.66) * p.r;
+        let y = sin * cardH * (p.ring ? 0.17 : 0.6) * p.r;
+        let size = p.size;
+        let ctx = bctx;
+        if (p.ring) {
+          y += p.jitter * cardH * 0.06;
+          [x, y] = [
+            x * Math.cos(TILT) - y * Math.sin(TILT),
+            x * Math.sin(TILT) + y * Math.cos(TILT),
+          ];
+          size *= 1 + 0.35 * sin; // yang di depan tampak lebih besar
+          if (sin > 0) ctx = fctx;
+        }
+        ctx.globalAlpha = 0.3 + 0.7 * Math.abs(Math.sin(now / 500 + p.phase)); // kelap-kelip
+        ctx.drawImage(sprite, W / 2 + x - size / 2, H / 2 + y - size / 2, size, size);
       });
-    })();
 
-    return () => { cancelled = true; };
-  }, [hover, chosen, controls, tilt, restZ, left]);
+      if (!still) raf = requestAnimationFrame(draw);
+    };
 
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const box = { left: '-45%', top: '-20%', width: '190%', height: '140%' };
+  return (
+    <>
+      <canvas ref={backRef} className="pointer-events-none absolute z-0" style={box} aria-hidden />
+      <canvas ref={frontRef} className="pointer-events-none absolute z-20" style={box} aria-hidden />
+    </>
+  );
+}
+
+const BoonOption = forwardRef(function BoonOption({ boon, onPick, index, chosen, locked }, ref) {
   return (
     <motion.button
       ref={ref}
@@ -181,49 +243,37 @@ const BoonOption = forwardRef(function BoonOption({ boon, onPick, index, chosen,
       layout
       disabled={locked}
       onClick={() => onPick(boon.id)}
-      onHoverStart={() => !locked && setHover(true)}
-      onHoverEnd={() => setHover(false)}
-      initial={{ opacity: 0, y: 60, x: left ? -40 : 40 }}
-      animate={{ opacity: 1, y: 0, x: 0 }}
-      exit={{ opacity: 0, scale: 0.8, y: 80, transition: { duration: 0.35 } }}
-      whileTap={locked ? undefined : { scale: 0.97 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, }} // delay hanya saat muncul
+      exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.35 } }}
+      whileHover={locked ? undefined : { scale: 1.05, transition: { duration: 0.12 } }}
+      whileTap={locked ? undefined : { scale: 0.97, transition: { duration: 0.08 } }}
       transition={{
-        delay: 0.1 + index * 0.12, type: 'spring', damping: 18,
+        duration: 0.12, // kembali ke ukuran semula
         layout: { duration: 0.45, ease: 'easeInOut' }, // geser ke tengah
       }}
       className="rounded-[0.8em] text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-yellow-300 disabled:cursor-default"
-      style={{ perspective: 900 }}
       aria-label={`${STYLE[boon.kind].label}: ${boon.name}`}
     >
-      {/* Lapisan 1: melayang terus */}
-      <motion.div
-        className="pointer-events-none"
-        animate={{ y: [0, -14, 0], x: [0, left ? 4 : -4, 0] }}
-        transition={{ duration: 3.6, ease: 'easeInOut', repeat: Infinity, delay: index * 0.5 }}
-      >
-        {/* Lapisan 2: rotasi */}
-        <motion.div
-          className="relative"
-          style={{ transformStyle: 'preserve-3d' }}
-          initial={{ rotateY: tilt * 2, rotateZ: left ? -6 : 6, scale: 1 }}
-          animate={controls}
-        >
-          {/* cahaya kartu terpilih */}
-          {chosen && (
-            <motion.div
-              className="pointer-events-none absolute -inset-3 rounded-[1em]"
-              style={{ boxShadow: '0 0 40px 12px rgba(253,224,71,.75)' }}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: [0, 1, 0.7] }}
-              transition={{ duration: CHOSEN_MS / 1000 }}
-            />
-          )}
+      <motion.div className="pointer-events-none relative" animate={{ scale: chosen ? 1.12 : 1 }}>
+        <GalaxyDust boost={chosen} />
+        {/* cahaya kartu terpilih */}
+        {chosen && (
+          <motion.div
+            className="absolute -inset-3 rounded-[1em]"
+            style={{ boxShadow: '0 0 40px 12px rgba(253,224,71,.75)' }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0, 1, 0.7] }}
+            transition={{ duration: CHOSEN_MS / 1000 }}
+          />
+        )}
+        <div className="relative z-10">
           <BoonCardFace
             boon={boon}
             selected={chosen}
             fontSize={Math.min(24, Math.max(13, Math.round(window.innerWidth / 40)))}
           />
-        </motion.div>
+        </div>
       </motion.div>
     </motion.button>
   );
@@ -258,7 +308,7 @@ export default function BoonPicker({ offer, onPick }) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         >
-          <div className="flex items-center justify-center gap-x-10">
+          <div className="flex items-center justify-center gap-x-24">
             <AnimatePresence mode="popLayout">
               {offer.options
                 .filter((id) => !picked || id === picked)

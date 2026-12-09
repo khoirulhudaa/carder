@@ -2,14 +2,41 @@ import { fx } from './effects.js';
 
 const { dmg, heal, draw, discard } = fx;
 
-const boon = (b, index) => ({
-  mods: {},
-  instantText: null,
-  passiveText: null,
-  ...b,
-  img: `/boon/boon${index + 1}.png`,
-  desc: [b.instantText, b.passiveText].filter(Boolean).join(' '),
-});
+// teks singkat: [efek instan, efek sepanjang duel]
+const SHORT = {
+  b_fury:     [null, 'ATK +10.'],
+  b_bulwark:  ['Monster pulih 20.', 'DEF +15.'],
+  b_spring:   ['+50 LP.', 'Active pulih 15/giliran.'],
+  b_insight:  ['Tarik 2 kartu.', null],
+  b_vigor:    [null, 'ATK & DEF +5. Active pulih 5/giliran.'],
+  b_aegis:    ['+15 LP.', 'DEF +10. Active pulih 5/giliran.'],
+  b_surge:    ['Tarik 1 kartu.', 'ATK +8.'],
+  b_vitality: ['+35 LP.', 'Active pulih 10/giliran.'],
+  b_might:    [null, 'ATK +15, DEF +5.'],
+  b_grace:    ['Monster pulih 15, +25 LP.', 'DEF +5.'],
+  c_weaken:   [null, 'ATK lawan -10.'],
+  c_rust:     [null, 'DEF lawan -15.'],
+  c_wither:   [null, 'Active lawan kena 15/giliran.'],
+  c_ruin:     ['LP lawan -40, monsternya kena 15.', null],
+  c_thief:    ['Lawan buang 2 kartu.', 'ATK lawan -5.'],
+  c_dread:    ['LP lawan -25.', 'ATK lawan -5.'],
+  c_decay:    [null, 'Active lawan kena 10/giliran. DEF lawan -5.'],
+  c_shatter:  ['Monster lawan kena 15.', 'DEF lawan -10.'],
+  c_tax:      ['Lawan buang 1 kartu.', 'ATK lawan -8.'],
+  c_doom:     ['LP lawan -30, monsternya kena 10.', 'Active lawan kena 8/giliran.'],
+};
+
+const boon = (b, index) => {
+  const [instantText, passiveText] = SHORT[b.id];
+  return {
+    mods: {},
+    ...b,
+    instantText,
+    passiveText,
+    img: `/boon/boon${index + 1}.png`,
+    desc: [instantText, passiveText].filter(Boolean).join(' '),
+  };
+};
 
 export const BOONS = Object.fromEntries([
   // ============================ BERKAT ============================

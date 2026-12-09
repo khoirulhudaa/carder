@@ -1,16 +1,16 @@
 // Engine duel Elementra — murni (tanpa React), state berupa objek biasa.
+import { BOONS, boonMods, rollOffer } from '../data/boons.js';
 import { CARDS } from '../data/cards.js';
 import { elementMultiplier } from '../data/elements.js';
-import { BOONS, boonMods, rollOffer } from '../data/boons.js';
+import { FLIP_MULT, SWEEP_BENCH_RATIO, abilityActions, attachAmount, elementLink, rollAttackMods, useAbility, wakeAtTurnEnd } from './abilities.js';
 import { ACTIVE, BENCH, HAND_LIMIT, MONSTER_SLOTS, SLOTS, START_LP } from './constants.js';
 import { canPay, deckEnergyTypes, discardEnergy, drawEnergy, pickEnergy, retreatCost, skillCost } from './energy.js';
-import { describeFx } from '../data/describe.js';
 import { createMechanics, extraFields, filterAttackTargets } from './integrasi.js';
-import { abilityActions, attachAmount, rollAttackMods, SWEEP_BENCH_RATIO, useAbility, wakeAtTurnEnd, FLIP_MULT, elementLink } from './abilities.js';
 
 const OPENING_HAND = 6; // kartu awal tiap pemain
 export const MAX_TURN = 40;
 export const KO_TO_WIN = 4; // mengalahkan 4 monster lawan = menang
+export const MAX_BOONS = 3; // maksimal Boon yang bisa dipilih tiap pemain
 const BOON_AT_START = false;
 
 export const opp = (side) => (side === 'player' ? 'enemy' : 'player');
@@ -86,6 +86,7 @@ export function createGame({
     boons: [], // Blessing milik sisi ini
     curses: [], // Curse yang menimpa sisi ini (dipilih lawan)'
     prizes: [], // id kartu lawan yang sudah dikalahkan sisi ini
+    picks: [], // Boon yang DIPILIH sisi ini (Blessing maupun Curse)
   });
   s.players.player = mk(playerDeck);
   s.players.enemy = mk(enemyDeck);
@@ -244,7 +245,7 @@ function destroyMonster(s, side, slot) {
   emit(s, { type: 'destroy', side, slot, icon: d.icon });
   log(s, `${d.name} hancur.`, side);
   // poin: lawan mendapat 1 slot hadiah (token tidak dihitung)
-  if (!d.token) {
+  if (d.type === 'monster' && d.hp > 0 && !d.token) {
     const scorer = opp(side);
     const sp = s.players[scorer];
     (sp.prizes ||= []).push(m.id);
@@ -523,6 +524,7 @@ function applyOne(s, ctx, e) {
 function applyBoon(s, picker, id) {
   const b = BOONS[id];
   if (!b) return;
+  (s.players[picker].picks ||= []).push(id);
   const target = b.kind === 'blessing' ? picker : opp(picker);
   const tp = s.players[target];
   (b.kind === 'blessing' ? (tp.boons ||= []) : (tp.curses ||= [])).push(id);
@@ -545,6 +547,7 @@ function settleBoons(s, sim) {
   if (sim || s.winner || s.boonOffer || s.promote) return;
   while (s.boonQueue?.length && !s.winner) {
     const side = s.boonQueue.shift();
+    if ((s.players[side].picks?.length || 0) >= MAX_BOONS) continue; // sudah penuh
     if (side === 'enemy') {
       aiPickBoon(s, 'enemy');
       // efek instan Curse AI bisa membunuh Active pemain -> cek ulang sebelum lanjut
