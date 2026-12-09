@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { Plus, RotateCw } from 'lucide-react';
 import { CARDS } from '../data/cards.js';
 import { describeCard } from '../data/describe.js';
+import { KEYWORDS } from '../data/effects.js';
 import { ELEMENTS, elementMultiplier } from '../data/elements.js';
 import { labelEN } from '../data/labels.js';
 import { skillDamage, skillDesc } from '../data/skillText.js';
@@ -9,7 +10,6 @@ import { ABILITIES, FLIP_MULT } from '../engine/abilities.js';
 import { RARITY, TYPE_NAMES } from '../engine/constants.js';
 import { retreatCost, skillCost } from '../engine/energy.js';
 import './card-element.css';
-import { KEYWORDS } from '../data/effects.js';
 import './card-foil.css';
 import './card-gold.css';
 import './card-silver.css';
@@ -169,21 +169,11 @@ function HealBadge({ card }) {
 }
 
 // info di pojok kiri bawah thumbnail: ATK, DEF, dan pasif (keyword)
-function StatBadge({ atk, def, kw }) {
-  const kws = (kw || []).filter((k) => KEYWORDS[k]);
-  if (atk == null && def == null && !kws.length) return null;
+function StatBadge({ atk, def }) {
+  if (atk == null && def == null) return null;
   const chip = 'flex items-center gap-[0.2em] rounded-full border border-white/70 bg-slate-950/80 px-[0.3em] py-[2px] leading-none text-white';
   return (
     <div className="pointer-events-none absolute bottom-[0.15em] left-[0.15em] z-10 flex flex-col items-start gap-[0.1em]">
-      {kws.length > 0 && (
-        <div className="flex flex-wrap items-center gap-[0.1em]">
-          {kws.map((k) => (
-            <span key={k} className={chip}>
-              <span className="text-[0.3em] font-bold uppercase">{KEYWORDS[k].name ?? k}</span>
-            </span>
-          ))}
-        </div>
-      )}
       <div className="flex items-center gap-[0.1em]">
         {atk != null && (
           <span className={chip}>
@@ -612,7 +602,7 @@ const renderSkill = (sb, i) => {
                     </div>
                   )}
                   <HealBadge card={c} />
-                  {thumbStats && <StatBadge atk={c.atk} def={c.def} kw={c.kw} />}
+                  {thumbStats && <StatBadge atk={c.atk} def={c.def} />}
                 </div>
               </div>
           
