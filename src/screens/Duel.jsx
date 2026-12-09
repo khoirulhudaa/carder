@@ -954,6 +954,8 @@ export default function Duel({ config, onExit, onRematch }) {
     } else if (kind === 'retreat') {
       BENCH.forEach((s) => canSwap(g, 'player', extra.slot, s).ok && valid.push({ side: 'player', slot: s }));
     } else {
+      // 'attach' (attach energy) uses need 'allyMonster' -> all of our monsters are targets
+      const side = need === 'allyMonster' ? 'player' : 'enemy';
       const fillEl = kind === 'play' ? CARDS[me.hand.find((c) => c.uid === extra.uid)?.id]?.energyFill : null;
       g.players[side].monsters.forEach((m, slot) => m && (!fillEl || fillPlan(m, fillEl).length) && valid.push({ side, slot }));
     }
