@@ -168,29 +168,33 @@ function HealBadge({ card }) {
   );
 }
 
-// info skill di pojok kiri bawah thumbnail: biaya energi, DEF, damage
-function StatBadge({ cost, def, dmg }) {
-  const hasCost = cost && cost.length > 0;
-  if (!hasCost && def == null && dmg == null) return null;
+// info di pojok kiri bawah thumbnail: ATK, DEF, dan pasif (keyword)
+function StatBadge({ atk, def, kw }) {
+  const kws = (kw || []).filter((k) => KEYWORDS[k]);
+  if (atk == null && def == null && !kws.length) return null;
   const chip = 'flex items-center gap-[0.2em] rounded-full border border-white/70 bg-slate-950/80 px-[0.3em] py-[2px] leading-none text-white';
   return (
     <div className="pointer-events-none absolute bottom-[0.15em] left-[0.15em] z-10 flex flex-col items-start gap-[0.1em]">
-      {hasCost && (
-        <div className={chip}>
-          <EnergyCost cost={cost} size="pill" className="!ml-0" />
+      {kws.length > 0 && (
+        <div className="flex flex-wrap items-center gap-[0.1em]">
+          {kws.map((k) => (
+            <span key={k} className={chip}>
+              <span className="text-[0.3em] font-bold uppercase">{KEYWORDS[k].name ?? k}</span>
+            </span>
+          ))}
         </div>
       )}
       <div className="flex items-center gap-[0.1em]">
+        {atk != null && (
+          <span className={chip}>
+            <span className="text-[0.3em] font-bold opacity-80">ATK</span>
+            <span className="text-[0.42em] font-bold tabular-nums">{atk}</span>
+          </span>
+        )}
         {def != null && (
           <span className={chip}>
             <span className="text-[0.3em] font-bold opacity-80">DEF</span>
             <span className="text-[0.42em] font-bold tabular-nums">{def}</span>
-          </span>
-        )}
-        {dmg != null && (
-          <span className={chip}>
-            <span className="text-[0.3em] font-bold opacity-80">DMG</span>
-            <span className="text-[0.42em] font-bold tabular-nums">{dmg}</span>
           </span>
         )}
       </div>
@@ -350,8 +354,8 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
     : null;
 
 const renderSkill = (sb, i) => {
-  const showCost = sb.cost && !thumbStats;
-  const hasDmg = sb.dmg != null && !thumbStats;
+  const showCost = !!sb.cost;
+  const hasDmg = sb.dmg != null;
   const w = hasDmg ? 'w-[33%]' : 'w-max';
   return (
     <div key={i} className="shrink-0">
@@ -608,9 +612,7 @@ const renderSkill = (sb, i) => {
                     </div>
                   )}
                   <HealBadge card={c} />
-                  {thumbStats && (
-                    <StatBadge cost={primary?.cost} def={c.def} dmg={primary?.dmg ?? c.atk} />
-                  )}
+                  {thumbStats && <StatBadge atk={c.atk} def={c.def} kw={c.kw} />}
                 </div>
               </div>
           

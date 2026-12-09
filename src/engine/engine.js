@@ -36,8 +36,9 @@ const freeSlot = (arr) => arr.findIndex((x) => !x);
 
 // ---------- Kartu energi bonus ----------
 const BONUS_BASE_CHANCE = 0.3;   // normal: 30% tiap awal giliran
-const BONUS_TRAIL_CHANCE = 0.6;  // tertinggal >= 2 poin: 60%
+const BONUS_TRAIL_CHANCE = 0.8;  // tertinggal >= 2 poin: 60%
 const BONUS_TRAIL_GAP = 2;
+const BONUS_MAX_PER_DUEL = 2;
 
 // energi yang akan ditambahkan ke monster m oleh kartu energyFill = el ([] = tidak berguna)
 export function fillPlan(m, el) {
@@ -82,6 +83,7 @@ function applyFill(s, side, slot, el) {
 function maybeBonusCard(s, side) {
   if (s.simNoTraps) return;
   const p = s.players[side];
+  if ((p.bonusCount || 0) >= BONUS_MAX_PER_DUEL) return;
   if (p.hand.length >= HAND_LIMIT) return;
   const gap = (s.players[opp(side)].prizes?.length || 0) - (p.prizes?.length || 0);
   const chance = gap >= BONUS_TRAIL_GAP ? BONUS_TRAIL_CHANCE : BONUS_BASE_CHANCE;
@@ -91,6 +93,7 @@ function maybeBonusCard(s, side) {
   if (!pool.length) return;
   const c = pool[rand(pool.length)];
   p.hand.push({ uid: nid(s), id: c.id });
+  p.bonusCount = (p.bonusCount || 0) + 1;
   emit(s, { type: 'draw', side });
   log(s, `Kartu energi ${c.name} muncul di tangan.`, side);
 }
