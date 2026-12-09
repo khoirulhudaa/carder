@@ -177,7 +177,7 @@ export function AbilityBadge({ ability }) {
   const def = ABILITIES[ability];
   if (!def) return null;
   return (
-    <div className="flex shrink-0 items-center gap-[0.35em] pl-1">
+    <div className="flex shrink-0 items-center gap-[0.35em] pl-[1.5px]">
       <b
         className="ability-badge w-max"
         style={{ background: 'linear-gradient(180deg,#a78bfa,#6d28d9)', borderColor: '#ddd6fe' }}
@@ -308,7 +308,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   const w = hasDmg ? 'w-[33%]' : 'w-max';
 
   return (
-    <div key={i} className="shrink-0 pl-1">
+    <div key={i} className="shrink-0">
       <div className="flex items-center w-full border-y border-white/30 py-1 gap-[0.6em]">
         {sb.cost && (
           <span className={clsx('flex shrink-0 items-center gap-[0.1em] ml-[-2.5px] text-[1.6em] [&_*]:shrink-0', w)}>
@@ -324,7 +324,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
           </div>
         )}
       </div>
-      <p className="card-desc mt-[0.4em] ml-[0.1em] line-clamp-4 text-[#aab1c2]">{noDot(sb.text)}</p>
+      <p className="card-desc mt-[0.4em] ml-[0.15em] line-clamp-4 text-[#aab1c2]">{noDot(sb.text)}</p>
     </div>
   );
 };
@@ -565,7 +565,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                 </div>
               </div>
 
-            <div className="mx-[0.25em] mt-[1em] flex min-h-0 flex-1 flex-col gap-[0.8em] overflow-hidden text-[0.4em] leading-[1.25]">
+          <div className="mx-[0.15em] mt-[1em] flex min-h-0 flex-1 flex-col gap-[0.8em] overflow-hidden px-1.5 text-[0.4em] leading-[1.25]">
             {/* efek "dipanggil" selalu paling atas */}
             {abilityBlock}
             {passiveBlock}
@@ -574,7 +574,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
 
             {skillBlocks.map(renderSkill)}
 
-            <div className="flex flex-col gap-y-1 pl-1">
+            <div className="flex flex-col gap-y-1">
               {plainLines.map(renderLine)}
             </div>
 
