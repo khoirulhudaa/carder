@@ -9,6 +9,7 @@ import { ABILITIES, FLIP_MULT } from '../engine/abilities.js';
 import { RARITY, TYPE_NAMES } from '../engine/constants.js';
 import { retreatCost, skillCost } from '../engine/energy.js';
 import './card-element.css';
+import { KEYWORDS } from '../data/effects.js';
 import './card-foil.css';
 import './card-gold.css';
 import './card-silver.css';
@@ -167,6 +168,36 @@ function HealBadge({ card }) {
   );
 }
 
+// info skill di pojok kiri bawah thumbnail: biaya energi, DEF, damage
+function StatBadge({ cost, def, dmg }) {
+  const hasCost = cost && cost.length > 0;
+  if (!hasCost && def == null && dmg == null) return null;
+  const chip = 'flex items-center gap-[0.2em] rounded-full border border-white/70 bg-slate-950/80 px-[0.3em] py-[2px] leading-none text-white';
+  return (
+    <div className="pointer-events-none absolute bottom-[0.15em] left-[0.15em] z-10 flex flex-col items-start gap-[0.1em]">
+      {hasCost && (
+        <div className={chip}>
+          <EnergyCost cost={cost} size="pill" className="!ml-0" />
+        </div>
+      )}
+      <div className="flex items-center gap-[0.1em]">
+        {def != null && (
+          <span className={chip}>
+            <span className="text-[0.3em] font-bold opacity-80">DEF</span>
+            <span className="text-[0.42em] font-bold tabular-nums">{def}</span>
+          </span>
+        )}
+        {dmg != null && (
+          <span className={chip}>
+            <span className="text-[0.3em] font-bold opacity-80">DMG</span>
+            <span className="text-[0.42em] font-bold tabular-nums">{dmg}</span>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const FLIP_CHIPS = [
   { key: 'green', bg: 'bg-emerald-500' },
   { key: 'yellow', bg: 'bg-amber-400 !text-slate-900' },
@@ -300,17 +331,31 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
       : []),
   ].filter(Boolean).slice(0, 2);
 
+  const thumbStats = mon && !gold; // monster non-gold: info skill pindah ke thumbnail
+  const primary = skillBlocks[0];
+
   // baris non-skill (pasif, deathrattle, turn start, dll)
   const plainLines = otherLines.filter((l) => !l.skill);
+  // kartu TOKEN: tampilkan keyword (Taunt, Haste, dll) + flavor sebagai deskripsi
+  const tokenBlocks = c.token
+    ? [
+        ...(c.kw || [])
+          .filter((k) => KEYWORDS[k]?.desc)
+          .map((k) => <EffectBlock key={k} label={KEYWORDS[k].name ?? k} text={KEYWORDS[k].desc} clamp={3} />),
+        c.flavor && (
+          <p key="flavor" className="card-desc line-clamp-3 italic text-[#aab1c2]">{c.flavor}</p>
+        ),
+      ].filter(Boolean)
+    : null;
 
- const renderSkill = (sb, i) => {
-  const hasDmg = sb.dmg != null;
+const renderSkill = (sb, i) => {
+  const showCost = sb.cost && !thumbStats;
+  const hasDmg = sb.dmg != null && !thumbStats;
   const w = hasDmg ? 'w-[33%]' : 'w-max';
-
   return (
     <div key={i} className="shrink-0">
       <div className="flex items-center w-full border-y border-white/30 py-1 gap-[0.6em]">
-        {sb.cost && (
+        {showCost && (
           <span className={clsx('flex shrink-0 items-center gap-[0.1em] ml-[-2.5px] text-[1.6em] [&_*]:shrink-0', w)}>
             <EnergyCost cost={sb.cost} />
           </span>
@@ -562,6 +607,9 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
                     </div>
                   )}
                   <HealBadge card={c} />
+                  {thumbStats && (
+                    <StatBadge cost={primary?.cost} def={c.def} dmg={primary?.dmg ?? c.atk} />
+                  )}
                 </div>
               </div>
 
@@ -577,6 +625,8 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
             <div className="flex flex-col gap-y-1">
               {plainLines.map(renderLine)}
             </div>
+
+            {tokenBlocks}
 
           </div>
 

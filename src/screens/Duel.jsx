@@ -378,7 +378,7 @@ function InstanceInfo({ g, side, slot }) {
           {m.energy.map((t, i) => <EnergyIcon key={i} type={t} size="sm" />)}
         </div>
       )}
-      {flags.length > 0 && <p className="text-white/80">{flags.join(' · ')}</p>}
+      {/* {flags.length > 0 && <p className="text-white/80">{flags.join(' · ')}</p>} */}
     </div>
   );
 }
@@ -1336,10 +1336,10 @@ export default function Duel({ config, onExit, onRematch }) {
 
               {shown?.side != null && shown.slot != null && <InstanceInfo g={g} side={shown.side} slot={shown.slot} />}
 
-              {lines.length > 0 && (
+              {lines.filter((l) => !l.skill).length > 0 && (
                 <div className="space-y-1.5 rounded-md border border-white/25 bg-black/35 p-2.5 text-xs leading-snug">
-                  {lines.map((l, i) => (
-                    <p key={i}><b className={l.skill ? 'text-violet-300' : 'text-yellow-200'}>{l.k}:</b> <span className="text-white/90">{l.text}</span></p>
+                  {lines.filter((l) => !l.skill).map((l, i) => (
+                    <p key={i}><b className="text-yellow-200">{l.k}:</b> <span className="text-white/90">{l.text}</span></p>
                   ))}
                 </div>
               )}
