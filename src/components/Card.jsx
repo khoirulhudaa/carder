@@ -210,7 +210,7 @@ export const BADGE_STYLE = {
 // Satu blok efek (badge + deskripsi): dipakai monster, non-monster, dan Boon
 export function EffectBlock({ label, style, text, clamp = 4 }) {
   return (
-    <div className="flex shrink-0 flex-col gap-y-1 pl-1 text-[#aab1c2]">
+    <div className="flex shrink-0 flex-col gap-y-1 pl-[1px] text-[#aab1c2]">
       <b className="ability-badge w-max" style={style}>{label}</b>
       <p className={clsx('card-desc ml-[0.1em]', CLAMP[clamp])}>{noDot(text)}</p>
     </div>
