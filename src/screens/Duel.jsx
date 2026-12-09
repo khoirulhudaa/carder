@@ -50,7 +50,7 @@ import { useStore } from '../store/useStore.js';
 
 const BADGE_BLUE = 'inline-flex items-center gap-1 rounded-md border border-sky-200/80 bg-gradient-to-b from-[#3aa7ea] via-[#1b73c4] to-[#125aa3] px-2 py-0.5 font-extrabold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.5),0_2px_0_#0a3d73,0_3px_6px_rgba(0,0,0,.3)] [text-shadow:0_1px_0_rgba(0,0,0,.4)]';
 
-// 4 slot hadiah: terisi saat kartu yang terbang sudah mendarat
+// 4 slot trofi: terisi saat kartu yang terbang sudah mendarat
 function PrizeBar({ g, side, flyers }) {
   const list = g.players[side].prizes || [];
   const pending = new Set(flyers.filter((f) => f.scorer === side).map((f) => f.index));
@@ -80,7 +80,7 @@ function PrizeBar({ g, side, flyers }) {
   );
 }
 
-// kartu terbang dari slot tempat ia mati ke slot hadiah
+// kartu terbang dari slot tempat ia mati ke slot trofi
 function Flyer({ f }) {
   const to = document.querySelector(`[data-prize="${f.scorer}:${f.index}"]`)?.getBoundingClientRect();
   if (!to) return null;
@@ -136,8 +136,8 @@ function PlayerBar({ g, side, floats, flash, active, flyers }) {
 
 // Energy zone: big orb = energy you can attach now, small circle = next turn's energy.
 // Drag it onto a monster, or tap it and then pick a monster.
-const ENERGY_SIZE = 'calc(var(--u, 12px) * 4.5)'; // big orb
-const NEXT_SIZE = 'calc(var(--u, 12px) * 2)'; // small circle
+const ENERGY_SIZE = 'max(40px, calc(var(--u, 12px) * 4.5))'; // big orb (min 40px di HP)
+const NEXT_SIZE = 'max(18px, calc(var(--u, 12px) * 2))'; // small circle
 
 function EnergyZone({ g, side, active, armed, onPick, onDragStart, onDragEnd }) {
   const p = g.players[side];
@@ -598,7 +598,6 @@ function Pile({ kind, side, count, topId, flash, onClick, disabled }) {
     >
       {back && !empty && <CardFit back />}
       {hasCard && <CardFit id={topId} />}
-      {/* <span className="absolute left-0.5 top-0.5 z-10 rounded bg-black/65 px-1 text-[7px] font-extrabold uppercase leading-tight text-white">{label}</span> */}
       <span className="absolute bottom-0.5 right-0.5 z-10 rounded-full bg-black/75 px-1.5 text-[9px] font-extrabold tabular-nums text-white">{count}</span>
     </div>
   );
@@ -610,8 +609,10 @@ function Pile({ kind, side, count, topId, flash, onClick, disabled }) {
 // Board: Active (largest) + bench per side; piles sit at the left/right edge.
 // The hand sits beside the bench, so the full screen height goes to duel cards; leave side room for the hand.
 const boardUnit = (side) => `clamp(6px, min(calc((100dvh - 48px) / 53.5), calc((100vw - ${side ? 600 : 310}px) / ${BENCH.length * 9 + 40})), 26px)`;
-const BOARD_UNIT_MOBILE = 'clamp(6px, min(calc((100dvh - 270px) / 55), calc((100vw - 8px) / 38)), 16px)';
-const KO_FLY_MS = 1300;    // lama kartu terbang ke slot hadiah
+// HP: tinggi disisakan untuk 2 bar pemain, 2 strip, footer tombol kartu, dan safe-area.
+// Lebar: semua slot Bench (9em per slot) + celah harus muat di layar.
+const BOARD_UNIT_MOBILE = `clamp(6px, min(calc((100dvh - 300px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 55), calc((100vw - 12px) / ${BENCH.length * 9 + 11})), 16px)`;
+const KO_FLY_MS = 1300;    // lama kartu terbang ke slot trofi
 const BOON_AFTER_MS = 500; // jeda setelah animasi selesai
 
 function useIsMobile() {
@@ -637,8 +638,9 @@ export default function Duel({ config, onExit, onRematch }) {
       enemyAvatar: config.enemy.avatar,
     }),
   );
-  // Boon muncul setelah kartu yang mati selesai terbang ke slot hadiah, lalu jeda 500 ms
+  // Boon muncul setelah kartu yang mati selesai terbang ke slot trofi, lalu jeda 500 ms
   const [boonShown, setBoonShown] = useState(null);
+  const fxBusyUntil = useRef(0);
   useEffect(() => {
     if (!g.boonOffer) { setBoonShown(null); return undefined; }
     const waitFly = Math.max(0, fxBusyUntil.current - Date.now());
@@ -680,7 +682,6 @@ export default function Duel({ config, onExit, onRematch }) {
   const [drag, setDrag] = useState(null); // hand card / energy currently being dragged
   const [over, setOver] = useState(null); // slot highlighted while dragging
   const [flip, setFlip] = useState(null); // animasi flip kartu / koin
-  const fxBusyUntil = useRef(0);          // <- di sini, bukan di dalam fungsi lain
   // right sidebar (desktop): the choice is saved so it stays the same in the next duel
   const [showSide, setShowSide] = useState(() => {
     try { return localStorage.getItem('duel:sidePanel') === '1'; } catch { return false; }
@@ -689,6 +690,8 @@ export default function Duel({ config, onExit, onRematch }) {
     try { localStorage.setItem('duel:sidePanel', showSide ? '1' : '0'); } catch { /* ignore */ }
   }, [showSide]);
 
+  // sheet kartu tangan ikut tertutup kalau layar membesar ke ukuran desktop
+  useEffect(() => { if (!isMobile) setShowHand(false); }, [isMobile]);
 
   /* ---------- visual effects ---------- */
   const pushCut = useCallback((item) => {
@@ -740,7 +743,7 @@ export default function Duel({ config, onExit, onRematch }) {
             case 'sleep': addFloat(key, 'Asleep', '#c4b5fd'); break;
             case 'ko': {
               const r = document.querySelector(`[data-fx="${e.side}:${e.slot}"]`)?.getBoundingClientRect();
-              addFloat(`${e.scorer}:lp`, '+1 Point', '#fde047');
+              addFloat(`${e.scorer}:lp`, '+1 Trofi', '#fde047');
               if (!r) break;
               const id = ++idRef.current;
               setFlyers((l) => [...l, { id, cardId: e.id, scorer: e.scorer, index: e.index, from: r }]);
@@ -859,6 +862,7 @@ export default function Duel({ config, onExit, onRematch }) {
       .filter((s) => gRef.current.players.player.monsters[s])
       .map((slot) => ({ side: 'player', slot }));
     setSel(null);
+    setShowHand(false);
     setMode({ kind: 'promote', valid });
   }, [promoting]);
 
@@ -869,6 +873,7 @@ export default function Duel({ config, onExit, onRematch }) {
       if (e.target.closest('[data-action-popup]')) return;
       if (e.target.closest('[data-card-uid]')) return;
       if (e.target.closest('[data-board-card]')) return; // biar onTile yang urus
+      if (e.target.closest('[data-hand-open]')) return;  // tombol View cards (HP)
       setSel(null);
       setMode(null);
     };
@@ -1064,7 +1069,9 @@ export default function Duel({ config, onExit, onRematch }) {
       const sc = d.skill ? canSkill(g, 'player', slot) : null;
       const targets = atkOk ? attackTargets(g, 'player', slot) : [];
       const ult = d.ult ? canUltimateNow(g, 'player', slot) : null;
-      const icon = '!flex !min-w-0 flex-1 items-center justify-center !px-0 !py-2';
+      const icon = '!flex !min-w-0 flex-1 flex-col items-center justify-center gap-0.5 !px-0 !py-2';
+      // label kecil di bawah ikon, hanya tampil di HP (di desktop cukup ikon + tooltip)
+      const lbl = (t) => <span className="text-[9px] font-bold leading-none lg:hidden">{t}</span>;
       const direct = targets[0] === 'direct';
       const toAtk = inst.pos !== 'atk';
       return (
@@ -1081,7 +1088,7 @@ export default function Duel({ config, onExit, onRematch }) {
                 else startTarget('attack', 'enemyMonster', { slot });
               }}
             >
-              <Swords size={18} />
+              <Swords size={18} />{lbl(direct ? 'Direct' : 'Attack')}
             </Btn>
             {d.skill && (
               <Btn
@@ -1090,7 +1097,7 @@ export default function Duel({ config, onExit, onRematch }) {
                 title={`Skill: ${d.skill.name}`}
                 onClick={() => (sc.need ? startTarget('skill', sc.need, { slot }) : act({ type: 'SKILL', side: 'player', slot }))}
               >
-                <Sparkles size={18} />
+                <Sparkles size={18} />{lbl('Skill')}
               </Btn>
             )}
             {d.ult && (
@@ -1101,7 +1108,7 @@ export default function Duel({ config, onExit, onRematch }) {
                 title={`Ultimate: ${d.ult.name}`}
                 onClick={() => act({ type: 'ULTIMATE', side: 'player', slot })}
               >
-                <Zap size={18} />
+                <Zap size={18} />{lbl('Ultimate')}
               </Btn>
             )}
             <Btn
@@ -1110,7 +1117,7 @@ export default function Duel({ config, onExit, onRematch }) {
               title={toAtk ? 'Switch to attack' : 'Switch to defense'}
               onClick={() => act({ type: 'TOGGLE', side: 'player', slot })}
             >
-              {toAtk ? <Sword size={18} /> : <Shield size={18} />}
+              {toAtk ? <Sword size={18} /> : <Shield size={18} />}{lbl(toAtk ? 'Attack pos' : 'Defend')}
             </Btn>
             {slot === ACTIVE ? (
               <Btn
@@ -1118,14 +1125,14 @@ export default function Duel({ config, onExit, onRematch }) {
                 className={icon}
                 title={`Retreat: swap with bench (${rc.length || 'free'} ★)`}
                 onClick={() => startTarget('retreat', null, { slot })}
-              ><ArrowDown size={18} /></Btn>
+              ><ArrowDown size={18} />{lbl('Retreat')}</Btn>
             ) : (
               <Btn
                 disabled={!canPayRetreat || !canSwap(g, 'player', slot, ACTIVE).ok}
                 className={icon}
                 title={`Make Active (Active pays ${rc.length || 0} ★)`}
                 onClick={() => act({ type: 'SWAP', side: 'player', a: slot, b: ACTIVE })}
-              ><ArrowUp size={18} /></Btn>
+              ><ArrowUp size={18} />{lbl('Active')}</Btn>
             )}
           </div>
           {abilityOf(inst) && (() => {
@@ -1214,8 +1221,6 @@ export default function Duel({ config, onExit, onRematch }) {
     if (!chk.ok) return false;
     if (d.type === 'field') return false;
     if (d.type === 'monster') return side === 'player' && !m && (!chk.opening || slot === ACTIVE);
-    // Field menempel ke monster Active pemain
-    if (d.type === 'field') return side === 'player' && slot === ACTIVE && !!m;
     // Trap / Spell tanpa target: boleh dijatuhkan ke slot mana pun di sisimu
     if (!chk.need) return side === 'player';
     return !!m && side === (chk.need === 'allyMonster' ? 'player' : 'enemy');
@@ -1266,15 +1271,15 @@ export default function Duel({ config, onExit, onRematch }) {
       />
     );
 
-   const piles = (
-    <div
-      className={clsx(
-        'absolute z-[3] flex gap-1 lg:gap-2',
-        mine
-          ? 'right-0 top-[calc(var(--u,12px)*7.56)] -translate-y-1/2 flex-row lg:top-1/2'
-          : 'left-0 bottom-[calc(var(--u,12px)*7.56)] translate-y-1/2 flex-row-reverse lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2',
-      )}
-    >
+    const piles = (
+      <div
+        className={clsx(
+          'absolute z-[3] flex gap-1 lg:gap-2',
+          mine
+            ? 'right-0 top-[calc(var(--u,12px)*7.56)] -translate-y-1/2 flex-row lg:top-1/2'
+            : 'left-0 bottom-[calc(var(--u,12px)*7.56)] translate-y-1/2 flex-row-reverse lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2',
+        )}
+      >
         <Pile kind="discard" side={side} count={p.grave.length} topId={p.grave[p.grave.length - 1]?.id} onClick={() => setGraveOf(side)} />
         <Pile kind="deck" side={side} count={p.deck.length} flash={flash[`${side}:deck`]} disabled />
       </div>
@@ -1373,12 +1378,12 @@ export default function Duel({ config, onExit, onRematch }) {
             </span>
             <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/25 bg-[#0a1c4a]/75 p-1 shadow-[0_8px_24px_rgba(0,0,0,.45)] backdrop-blur-md lg:gap-1 lg:p-1.5">
               <button
-                className="grid h-7 w-7 place-items-center rounded-full text-white/85 transition hover:bg-white/15 active:scale-95 lg:hidden"
+                className="grid h-8 w-8 place-items-center rounded-full text-white/85 transition hover:bg-white/15 active:scale-95 lg:hidden"
                 onClick={() => setShowLog(true)}
                 aria-label="Log"
                 title="Duel log"
               >
-                <ScrollText size={14} />
+                <ScrollText size={15} />
               </button>
               <button
                 className={clsx('hidden h-9 w-9 place-items-center rounded-full transition hover:bg-white/15 active:scale-95 lg:grid', showSide ? 'bg-white/15 text-white' : 'text-white/85')}
@@ -1390,12 +1395,12 @@ export default function Duel({ config, onExit, onRematch }) {
                 {showSide ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
               </button>
               <button
-                className="grid h-7 w-7 place-items-center rounded-full text-red-200 transition hover:bg-red-500/30 active:scale-95 lg:h-9 lg:w-9"
+                className="grid h-8 w-8 place-items-center rounded-full text-red-200 transition hover:bg-red-500/30 active:scale-95 lg:h-9 lg:w-9"
                 onClick={() => setConfirmQuit(true)}
                 aria-label="Concede"
                 title="Concede"
               >
-                <Flag size={14} />
+                <Flag size={15} />
               </button>
               <span className="mx-0.5 h-5 w-px bg-white/20 lg:h-6" aria-hidden />
               <button
@@ -1432,7 +1437,7 @@ export default function Duel({ config, onExit, onRematch }) {
             onDragLeave={() => setOver((o) => (o === 'field' ? null : o))}
             onDrop={(e) => { e.preventDefault(); dropField(); }}
           />
-          
+
           <div className="flex items-center gap-2 lg:contents">
             <PlayerBar
               g={g}
@@ -1459,32 +1464,38 @@ export default function Duel({ config, onExit, onRematch }) {
             />
           </div>
 
-          {/* hand (desktop): to the left of the bench, overlapping */}
-          <HandFan
-            width={sideWidth}
-            cards={me.hand}
-            selectedUid={sel?.kind === 'hand' ? sel.uid : null}
-            canUse={(c) => myTurn && usable(c)}
-            canDrag={!promoting && !g.boonOffer}
-            onHover={setHover}
-            onDragStart={(c) => { setSel(null); setMode(null); setDrag({ uid: c.uid, cardId: c.id }); }}
-            onDragEnd={endDrag}
-            onSelect={(c, on) => {
-              if (promoting || g.boonOffer) return;
-              sfx.click(); setMode(null); setSel(on ? null : { kind: 'hand', uid: c.uid });
-            }}
-          />
+          {/* hand (desktop): to the left of the bench, overlapping. Tidak dirender di HP. */}
+          {!isMobile && (
+            <HandFan
+              width={sideWidth}
+              cards={me.hand}
+              selectedUid={sel?.kind === 'hand' ? sel.uid : null}
+              canUse={(c) => myTurn && usable(c)}
+              canDrag={!promoting && !g.boonOffer}
+              onHover={setHover}
+              onDragStart={(c) => { setSel(null); setMode(null); setDrag({ uid: c.uid, cardId: c.id }); }}
+              onDragEnd={endDrag}
+              onSelect={(c, on) => {
+                if (promoting || g.boonOffer) return;
+                sfx.click(); setMode(null); setSel(on ? null : { kind: 'hand', uid: c.uid });
+              }}
+            />
+          )}
+        </div>
 
-          {/* hand (mobile): button that opens a bottom sheet */}
-          <div className="shrink-0 pb-1 pt-1 lg:hidden">
-            <button className="btn w-full !py-3 text-sm" onClick={() => { sfx.click(); setShowHand(true); }}>
-              <Hand size={16} /> View cards
-              <span className="rounded-full bg-black/35 px-2 py-0.5 text-xs tabular-nums">{me.hand.length}</span>
-              {playable > 0 && (
-                <span className="rounded-full bg-green-400/30 px-2 py-0.5 text-[11px] font-bold text-green-100">{playable} playable</span>
-              )}
-            </button>
-          </div>
+        {/* hand (mobile): footer tinggi tetap di luar zona, supaya tidak pernah terpotong */}
+        <div className="relative z-30 shrink-0 px-2 pb-1 pt-1.5 lg:hidden">
+          <button
+            data-hand-open
+            className="btn w-full !py-3 text-sm"
+            onClick={() => { sfx.click(); setShowHand(true); }}
+          >
+            <Hand size={16} /> View cards
+            <span className="rounded-full bg-black/35 px-2 py-0.5 text-xs tabular-nums">{me.hand.length}</span>
+            {playable > 0 && (
+              <span className="rounded-full bg-green-400/30 px-2 py-0.5 text-[11px] font-bold text-green-100">{playable} playable</span>
+            )}
+          </button>
         </div>
 
         {/* teks giliran: di tengah area duel saja, sidebar tidak dihitung */}
@@ -1633,7 +1644,7 @@ export default function Duel({ config, onExit, onRematch }) {
               <button className="btn btn-sm !p-1.5" onClick={() => setShowHand(false)} aria-label="Close"><X size={14} /></button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
-              <div className="grid grid-cols-2 justify-center gap-2.5 pt-1">
+              <div className="grid grid-cols-2 justify-center gap-2.5 pt-1 min-[480px]:grid-cols-3">
                 {me.hand.map((c) => {
                   const ok = myTurn && usable(c);
                   const on = sel?.kind === 'hand' && sel.uid === c.uid;
@@ -1648,7 +1659,7 @@ export default function Duel({ config, onExit, onRematch }) {
                     />
                   );
                 })}
-                {me.hand.length === 0 && <p className="px-6 py-10 text-sm text-white/80">Your hand is empty</p>}
+                {me.hand.length === 0 && <p className="col-span-full px-6 py-10 text-center text-sm text-white/80">Your hand is empty</p>}
               </div>
             </div>
           </motion.div>

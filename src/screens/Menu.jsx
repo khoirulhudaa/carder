@@ -68,21 +68,21 @@ export default function Menu({ go }) {
       <img src="/bg3.jpg" alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
       {/* lapisan gelap supaya teks tetap terbaca */}
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#060c28]/60 via-[#060c28]/40 to-[#060c28]/80" />
-      <div className="absolute inset-0 z-10 overflow-y-auto">
-        <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-4 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
+      <div className="absolute inset-0 z-10 overflow-y-auto overflow-x-hidden">
+        <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-3 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:gap-4 sm:px-4 sm:pt-[max(1rem,env(safe-area-inset-top))]">
           {/* bar atas: profil, koin, suara, reset */}
           <header className="flex items-center gap-2">
-            <div className={clsx(PANEL, 'flex min-w-0 flex-1 items-center h-12 gap-3 px-3 py-2')}>
+            <div className={clsx(PANEL, 'flex h-12 min-w-0 flex-1 items-center gap-3 px-3 py-2')}>
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-yellow-300 text-sm font-black text-slate-900">{level}</span>
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex justify-between gap-2 whitespace-nowrap text-xs font-bold">
                   <span className="hidden sm:inline">Pemain</span>
-                  <span className="tabular-nums text-white/60">{xpNow}/400 XP</span>
+                  <span className="ml-auto tabular-nums text-white/60 sm:ml-0">{xpNow}/400 XP</span>
                 </div>
                 <Bar value={(xpNow / 400) * 100} />
               </div>
             </div>
-            <button onClick={() => open('shop')} className={clsx(PANEL, PRESS, 'flex h-12 items-center gap-1.5 !rounded-2xl px-3 text-sm font-bold tabular-nums')}>
+            <button onClick={() => open('shop')} className={clsx(PANEL, PRESS, 'flex h-12 shrink-0 items-center gap-1.5 !rounded-2xl px-3 text-sm font-bold tabular-nums')}>
               <Coins size={15} className="text-yellow-300" /> {gold.toLocaleString()}
             </button>
             <IconButton label="Suara" onClick={toggleMute}>
@@ -99,7 +99,7 @@ export default function Menu({ go }) {
 
           <main className="flex flex-1 flex-col justify-end gap-4">
             {/* judul + tombol utama */}
-            <section className="py-4 text-center">
+            <section className="py-2 text-center sm:py-4">
               <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Duel Juara Elemen</h1>
               <p className="mt-1 text-sm text-white/75">Tantangan berikutnya: Juara #{Math.min(8, champDone + 1)}</p>
               <style>{`
@@ -107,24 +107,24 @@ export default function Menu({ go }) {
                 @keyframes lb-glow { 0%,100% { opacity: .55; transform: scale(1); } 50% { opacity: .95; transform: scale(1.06); } }
                 @media (prefers-reduced-motion: reduce) { .lb-anim { animation: none !important; } }
               `}</style>
-              {/* tombol utama (sama seperti versi lama) */}
-              <div className="relative mx-auto mt-6 w-[min(88vw,420px)] max-w-full">
+              {/* tombol utama: selebar wadah di HP, lebih lega di layar besar */}
+              <div className="relative mx-auto mt-5 w-[min(92vw,420px)] max-w-full sm:mt-6">
                 <span
                   className="lb-anim pointer-events-none absolute -inset-3 rounded-full bg-yellow-300/30 blur-xl"
                   style={{ animation: 'lb-glow 2.4s ease-in-out infinite' }}
                 />
                 <button
                   onClick={() => open('setup')}
-                  className="group relative flex w-max items-center justify-center gap-3 overflow-hidden px-20 mx-auto py-4 text-white transition hover:brightness-110 active:translate-y-0.5"
+                  className="group relative flex w-full items-center justify-center gap-2 overflow-hidden px-8 py-3.5 text-white transition hover:brightness-110 active:translate-y-0.5 sm:gap-3 sm:px-16 sm:py-4"
                   style={{
                     clipPath: 'polygon(6% 0,94% 0,100% 50%,94% 100%,6% 100%,0 50%)',
                     background: 'linear-gradient(180deg,#ffd35a 0%,#f9981a 50%,#e2650c 100%)',
                   }}
                 >
                   <span className="lb-anim pointer-events-none absolute inset-y-0 left-0 w-1/5 bg-gradient-to-r from-transparent via-white/55 to-transparent" style={{ animation: 'lb-shine 3.2s ease-in-out infinite' }} />
-                  <Swords size={24} className="drop-shadow" />
+                  <Swords size={24} className="shrink-0 drop-shadow" />
                   <span
-                    className="text-2xl font-black italic leading-none tracking-tight sm:text-3xl"
+                    className="whitespace-nowrap text-xl font-black italic leading-none tracking-tight sm:text-3xl"
                     style={{ WebkitTextStroke: '3px #7a3405', paintOrder: 'stroke fill', textShadow: '0 2px 0 #7a3405' }}
                   >
                     MULAI DUEL
@@ -134,12 +134,12 @@ export default function Menu({ go }) {
               </div>
               <button
                 onClick={() => open('deck')}
-                className={clsx(PANEL, PRESS, 'mx-auto mt-4 flex w-full max-w-sm items-center gap-2 px-4 py-2.5 text-sm')}
+                className={clsx(PANEL, PRESS, 'mx-auto mt-4 flex w-full max-w-sm items-center gap-2 px-4 py-3 text-sm')}
               >
                 <Layers size={15} className="shrink-0 text-yellow-300" />
                 <span className="min-w-0 flex-1 truncate text-left font-bold">{deck ? deck.name : 'Belum ada deck'}</span>
-                <span className="text-xs tabular-nums text-white/60">{deck ? deck.cards.length : 0} kartu</span>
-                <ChevronRight size={15} className="text-white/60" />
+                <span className="shrink-0 text-xs tabular-nums text-white/60">{deck ? deck.cards.length : 0} kartu</span>
+                <ChevronRight size={15} className="shrink-0 text-white/60" />
               </button>
             </section>
           </main>
@@ -147,9 +147,9 @@ export default function Menu({ go }) {
           {/* navigasi */}
           <nav className="grid grid-cols-3 gap-2 sm:grid-cols-6">
             {nav.map(({ id, label, icon: Icon, dot }) => (
-              <button key={id} onClick={() => open(id)} className={clsx(PANEL, PRESS, 'relative flex flex-col items-center gap-1 py-3 text-xs font-bold')}>
+              <button key={id} onClick={() => open(id)} className={clsx(PANEL, PRESS, 'relative flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-3 text-[11px] font-bold sm:text-xs')}>
                 <Icon size={20} className="text-yellow-300" />
-                {label}
+                <span className="max-w-full truncate">{label}</span>
                 {dot && <span className="absolute right-3 top-2 h-2 w-2 rounded-full bg-red-500" />}
               </button>
             ))}
