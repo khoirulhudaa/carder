@@ -253,7 +253,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   if (!c) return null;
   const el = ELEMENTS[c.element] || ELEMENTS.netral || { from: '#334155', to: '#64748b', color: '#94a3b8', icon: '✦' };
   const r = RARITY[c.rarity];
-  const lines = describeCard(c).filter((l) => !/^saat mati/i.test(l.k || ''));
+  const lines = (c.energyFill ? [{ k: 'Effect', text: c.desc }] : describeCard(c)).filter((l) => !/^saat mati/i.test(l.k || ''))
   const mon = c.type === 'monster';
   const foil = c.foil || null;
   const trainer = c.skin === 'trainer';
@@ -332,6 +332,7 @@ export default function Card({ id, size = 'md', selected, dim, glow, onClick, co
   ].filter(Boolean).slice(0, 2);
 
   const thumbStats = mon && !gold; // monster non-gold: info skill pindah ke thumbnail
+  const energy = !!c.energyFill; // kartu energi: hanya header + gambar penuh
   const primary = skillBlocks[0];
 
   // baris non-skill (pasif, deathrattle, turn start, dll)
@@ -612,26 +613,28 @@ const renderSkill = (sb, i) => {
                   )}
                 </div>
               </div>
+          
+          {!energy && (
+            <div className="mx-[0.15em] mt-[1em] flex min-h-0 flex-1 flex-col gap-[0.8em] overflow-hidden px-1.5 text-[0.4em] leading-[1.25]">
+              {/* efek "dipanggil" selalu paling atas */}
+              {abilityBlock}
+              {passiveBlock}
 
-          <div className="mx-[0.15em] mt-[1em] flex min-h-0 flex-1 flex-col gap-[0.8em] overflow-hidden px-1.5 text-[0.4em] leading-[1.25]">
-            {/* efek "dipanggil" selalu paling atas */}
-            {abilityBlock}
-            {passiveBlock}
+              <div className='mb-1.5' />
 
-            <div className='mb-1.5' />
+              {skillBlocks.map(renderSkill)}
 
-            {skillBlocks.map(renderSkill)}
+              <div className="flex flex-col gap-y-1">
+                {plainLines.map(renderLine)}
+              </div>
 
-            <div className="flex flex-col gap-y-1">
-              {plainLines.map(renderLine)}
+              {tokenBlocks}
+
             </div>
-
-            {tokenBlocks}
-
-          </div>
+          )}
 
           {/* 4. ATK / DEF: bar kecil di paling bawah */}
-          {!hideStats ? (
+          {!hideStats && !energy ? (
             <div className={clsx('mx-[0.3em] mb-[0.5em] mt-[0.2em] grid h-[1em] shrink-0 gap-[0.4em]', mon && weak ? 'grid-cols-2' : 'grid-cols-2')}>
               {mon ? (
                 <>

@@ -7,6 +7,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BoonPicker, { BoonCardFace, BoonIcons } from '../components/BoonPicker.jsx';
 import Card, { AbilityBadge } from '../components/Card.jsx';
+import { fillPlan } from '../engine/engine.js';
 import CardBackFace from '../components/cardBackFace.jsx';
 import CardDetailModal from '../components/cardDetailModal.jsx';
 import CutIns from '../components/CutIn.jsx';
@@ -953,9 +954,8 @@ export default function Duel({ config, onExit, onRematch }) {
     } else if (kind === 'retreat') {
       BENCH.forEach((s) => canSwap(g, 'player', extra.slot, s).ok && valid.push({ side: 'player', slot: s }));
     } else {
-      // 'attach' (attach energy) uses need 'allyMonster' -> all of our monsters are targets
-      const side = need === 'allyMonster' ? 'player' : 'enemy';
-      g.players[side].monsters.forEach((m, slot) => m && valid.push({ side, slot }));
+      const fillEl = kind === 'play' ? CARDS[me.hand.find((c) => c.uid === extra.uid)?.id]?.energyFill : null;
+      g.players[side].monsters.forEach((m, slot) => m && (!fillEl || fillPlan(m, fillEl).length) && valid.push({ side, slot }));
     }
     setMode({ kind, need, valid, ...extra });
   };
@@ -1195,7 +1195,7 @@ export default function Duel({ config, onExit, onRematch }) {
     ? ALL_SLOTS.some((i) => canEvolve(g, 'player', i, c.uid).ok)
     : canPlayCard(g, 'player', c.uid).ok);
   const playable = myTurn ? me.hand.filter(usable).length : 0;
-  const lines = shownId ? describeCard(CARDS[shownId]) : [];
+  const lines = shownId ? (CARDS[shownId].energyFill ? [{ k: 'Effect', text: CARDS[shownId].desc }] : describeCard(CARDS[shownId])) : [];
 
   const statusText = g.boonOffer
     ? 'Choose a Boon: Blessing or Curse'
@@ -1222,8 +1222,8 @@ export default function Duel({ config, onExit, onRematch }) {
     if (d.type === 'field') return false;
     if (d.type === 'monster') return side === 'player' && !m && (!chk.opening || slot === ACTIVE);
     // Trap / Spell tanpa target: boleh dijatuhkan ke slot mana pun di sisimu
-    if (!chk.need) return side === 'player';
-    return !!m && side === (chk.need === 'allyMonster' ? 'player' : 'enemy');
+    return !!m && side === (chk.need === 'allyMonster' ? 'player' : 'enemy')
+    && (!d.energyFill || fillPlan(m, d.energyFill).length > 0);
   };
 
   const endDrag = () => { setDrag(null); setOver(null); };

@@ -34,6 +34,67 @@ function shuffle(a) {
 }
 const freeSlot = (arr) => arr.findIndex((x) => !x);
 
+// ---------- Kartu energi bonus ----------
+const BONUS_BASE_CHANCE = 0.3;   // normal: 30% tiap awal giliran
+const BONUS_TRAIL_CHANCE = 0.6;  // tertinggal >= 2 poin: 60%
+const BONUS_TRAIL_GAP = 2;
+
+// energi yang akan ditambahkan ke monster m oleh kartu energyFill = el ([] = tidak berguna)
+export function fillPlan(m, el) {
+  if (!m) return [];
+  const d = CARDS[m.id];
+  if (!d.skill) return [];
+  const cost = skillCost(d);
+  const have = m.energy || [];
+  if (canPay(have, cost)) return [];
+  const colored = [...new Set(cost.filter((x) => x !== 'any'))];
+  const cnt = (arr, t) => arr.filter((x) => x === t).length;
+  if (el === 'any') {
+    const bag = [...have];
+    const plan = [];
+    for (let g = 0; g < cost.length && !canPay(bag, cost); g++) {
+      const t = colored.find((c) => cnt(bag, c) < cnt(cost, c)) || 'netral';
+      bag.push(t);
+      plan.push(t);
+    }
+    return canPay(bag, cost) ? plan : [];
+  }
+  if (el === 'netral') {
+    const matched = colored.reduce((n, t) => n + Math.min(cnt(have, t), cnt(cost, t)), 0);
+    const anyNeed = cost.length - cost.filter((x) => x !== 'any').length;
+    const add = anyNeed - (have.length - matched);
+    return add > 0 ? Array(add).fill('netral') : [];
+  }
+  const add = cnt(cost, el) - cnt(have, el);
+  return add > 0 ? Array(add).fill(el) : [];
+}
+
+function applyFill(s, side, slot, el) {
+  const m = s.players[side].monsters[slot];
+  const plan = fillPlan(m, el);
+  if (!plan.length) return;
+  (m.energy ||= []).push(...plan);
+  emit(s, { type: 'attach', side, slot, el: plan[0] });
+  log(s, `${CARDS[m.id].name} mendapat ${plan.length} energi.`, side);
+}
+
+// kartu energi muncul acak di tangan (bukan dari deck); lebih sering kalau tertinggal >= 2 poin
+function maybeBonusCard(s, side) {
+  if (s.simNoTraps) return;
+  const p = s.players[side];
+  if (p.hand.length >= HAND_LIMIT) return;
+  const gap = (s.players[opp(side)].prizes?.length || 0) - (p.prizes?.length || 0);
+  const chance = gap >= BONUS_TRAIL_GAP ? BONUS_TRAIL_CHANCE : BONUS_BASE_CHANCE;
+  if (Math.random() >= chance) return;
+  const mons = p.monsters.filter(Boolean);
+  const pool = Object.values(CARDS).filter((c) => c.bonus && mons.some((m) => fillPlan(m, c.energyFill).length));
+  if (!pool.length) return;
+  const c = pool[rand(pool.length)];
+  p.hand.push({ uid: nid(s), id: c.id });
+  emit(s, { type: 'draw', side });
+  log(s, `Kartu energi ${c.name} muncul di tangan.`, side);
+}
+
 const dominantEnergy = (p) =>
   (Array.isArray(p.energyTypes?.[0]) ? p.energyTypes[0][0] : pickEnergy(p.energyTypes, rand));
 
@@ -632,6 +693,7 @@ function startTurn(s, side) {
   emit(s, { type: 'turn', side });
   // giliran pertama tiap pemain (giliran 1 dan 2) tidak menarik kartu, jadi mulai tepat 6
   if (s.turn > 2) drawCards(s, side, 1);
+  if (s.turn > 2) maybeBonusCard(s, side);
   if (s.winner) return;
 
   mech.onTurnStart(s, side);
@@ -741,6 +803,9 @@ export function canPlayCard(s, side, uid) {
   const need = d.type === 'relic' ? 'allyMonster' : d.type === 'spell' ? spellTarget(d) : null;
   if (need === 'enemyMonster' && !e.monsters.some(Boolean)) return { ok: false, reason: 'Lawan tak punya monster' };
   if (need === 'allyMonster' && !p.monsters.some(Boolean)) return { ok: false, reason: 'Kamu tak punya monster' };
+  if (d.energyFill && !p.monsters.some((m) => fillPlan(m, d.energyFill).length)) {
+    return { ok: false, reason: 'Tidak ada skill yang butuh energi ini' };
+  }
   return { ok: true, need };
 }
 
@@ -838,6 +903,11 @@ function doAttach(s, side, slot) {
 function doPlay(s, side, a) {
   const chk = canPlayCard(s, side, a.uid);
   if (!chk.ok) return;
+  {
+    const c0 = s.players[side].hand.find((x) => x.uid === a.uid);
+    const d0 = CARDS[c0.id];
+    if (d0.energyFill && !fillPlan(s.players[side].monsters[a.target], d0.energyFill).length) return;
+  }
   const p = s.players[side];
   const eSide = opp(side);
   const idx = p.hand.findIndex((c) => c.uid === a.uid);
@@ -873,7 +943,8 @@ function doPlay(s, side, a) {
     const r = fireTrap(s, eSide, 'spell', {});
     if (r.negated) log(s, `${d.name} dibatalkan!`, side);
     else if (!s.winner) {
-      if (d.effect) mech.spell(s, side, d.id, a.target);
+      if (d.energyFill) applyFill(s, side, a.target, d.energyFill);
+      else if (d.effect) mech.spell(s, side, d.id, a.target);
       else {
         const ctx = { side, src: null, T, element: d.element };
         runFx(s, ctx, d.ability === 'flip' ? flipFx(s, side, d.fx, ctx) : d.fx);

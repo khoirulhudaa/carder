@@ -1653,6 +1653,40 @@ export const CARDS = Object.fromEntries([...LIST, ...Object.values(TOKENS)].map(
 const ALIAS = { sp_ilmu: 'trn_dosen', sp_ramuan: 'trn_tukangkebun' };
 Object.entries(ALIAS).forEach(([lama, baru]) => { CARDS[lama] = CARDS[baru]; });
 
+// =====================================================================
+//  KARTU ENERGI BONUS (10): tidak masuk deck/koleksi, hanya muncul acak di duel
+//  energyFill: 'any' = penuhi seluruh biaya skill target; selain itu = elemen
+//  yang dibutuhkan skill target (netral = slot bintang)
+// =====================================================================
+const bonus = (id, name, el, rarity, icon, desc, flavor) => ({
+  id, type: 'spell', name, element: el, rarity, cost: 0, target: 'allyMonster',
+  fx: [], icon, flavor, desc, foil: null, tag: 'ENERGY', img: null,
+  energyFill: el === 'netral' ? 'netral' : el, bonus: true,
+});
+export const BONUS_CARDS = [
+  { ...bonus('bn_any', 'Energy Surge', 'netral', 'E', '🔋', 'Fill all energy the target\'s skill needs', 'Satu denyut, semua penuh.'), element: 'netral', energyFill: 'any' },
+  bonus('bn_api', 'Flame Charge', 'api', 'R', '🔥', 'Fill the Fire energy the target\'s skill needs', 'Bara untuk yang kekurangan api.'),
+  bonus('bn_air', 'Tide Charge', 'air', 'R', '💧', 'Fill the Water energy the target\'s skill needs', 'Pasang datang tepat waktu.'),
+  bonus('bn_tanah', 'Terra Charge', 'tanah', 'R', '🪨', 'Fill the Earth energy the target\'s skill needs', 'Bumi memberi tanpa diminta.'),
+  bonus('bn_angin', 'Gale Charge', 'angin', 'R', '🌪️', 'Fill the Wind energy the target\'s skill needs', 'Angin membawa tenaga baru.'),
+  bonus('bn_petir', 'Volt Charge', 'petir', 'R', '⚡', 'Fill the Lightning energy the target\'s skill needs', 'Satu sambaran, penuh.'),
+  bonus('bn_alam', 'Bloom Charge', 'alam', 'R', '🌿', 'Fill the Nature energy the target\'s skill needs', 'Tumbuh seketika.'),
+  bonus('bn_cahaya', 'Lumen Charge', 'cahaya', 'R', '✨', 'Fill the Light energy the target\'s skill needs', 'Cahaya mengisi yang kosong.'),
+  bonus('bn_gelap', 'Umbra Charge', 'gelap', 'R', '🌑', 'Fill the Dark energy the target\'s skill needs', 'Bayangan menyimpan tenaga.'),
+  bonus('bn_netral', 'Prime Charge', 'netral', 'R', '⭐', 'Fill the ★ (any) energy slots the target\'s skill needs', 'Tenaga tanpa warna.'),
+];
+BONUS_CARDS.forEach((c) => { CARDS[c.id] = c; });
+
+// gambar kartu energi: /public/elemen/<nama>.png (petir memakai listrik.png)
+const BONUS_IMG = {
+  bn_any: 'all', bn_netral: 'netral', bn_api: 'api', bn_air: 'air', bn_tanah: 'tanah',
+  bn_angin: 'angin', bn_petir: 'listrik', bn_alam: 'alam', bn_cahaya: 'cahaya', bn_gelap: 'gelap',
+};
+BONUS_CARDS.forEach((c) => {
+  c.img = `/elemen/${BONUS_IMG[c.id]}.png`;
+  c.fullArt = true; // gambar penuh atas-bawah, tanpa deskripsi
+});
+
 export const getCard = (id) => CARDS[id];
 
 // ability tambahan (daftarnya di data/cardAbility.js)
