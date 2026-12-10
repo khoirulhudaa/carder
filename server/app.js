@@ -3,6 +3,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
+import testRouter from './testRouter.js';
 
 const COOKIE = 'token';
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -108,6 +109,8 @@ export function createApp({ User, jwtSecret, verifyGoogle, isProd = false }) {
     res.clearCookie(COOKIE, cookieOpts);
     res.json({ ok: true });
   });
+
+  if (!isProd) app.use('/api/test', testRouter);
 
   app.use((err, req, res, next) => {
     console.error(err);
