@@ -50,6 +50,18 @@ function one(e) {
       return `Panggil ${CARDS[e.id].name}`;
     case 'revive':
       return `Bangkitkan 1 monster biaya ≤${e.max} dari kuburan`;
+    case 'peekHand':
+      return 'Lihat semua kartu di tangan lawan sampai giliranmu selesai';
+    case 'peekDeck':
+      return `Lihat ${e.n} kartu teratas deck lawan sampai giliranmu selesai`;
+    case 'volley':
+      return `Tembak ${e.times}x ke monster lawan acak, ${e.n} dmg per tembakan`;
+    case 'forceSwap':
+      return 'Paksa Active lawan mundur ke Bench';
+    case 'search':
+      return `Ambil 1 kartu ${e.el === 'netral' ? 'Trainer/Netral' : ELEMENTS[e.el]?.name ?? e.el} dari deck`;
+    case 'pullEnergy':
+      return `Tarik ${e.n} energi dari Bench ke monster ini`;
     case 'negate':
       return 'Batalkan aksi lawan';
     case 'bounce':

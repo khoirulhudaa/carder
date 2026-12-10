@@ -62,6 +62,19 @@ function chooseAttachSlot(s, side) {
   return slots[0];
 }
 
+// Kartu pengintai tidak mengubah papan, jadi skornya diberi bonus agar AI mau memainkannya.
+// Tidak berguna kalau efek yang sama sudah aktif giliran ini atau tidak ada yang bisa dilihat.
+function peekBonus(s, side, a) {
+  if (a.type !== 'PLAY') return 0;
+  const card = s.players[side].hand.find((c) => c.uid === a.uid);
+  const op = CARDS[card?.id]?.fx?.[0]?.op;
+  const me = s.players[side];
+  const foe = s.players[opp(side)];
+  if (op === 'peekHand') return me.peekHand !== s.turn && foe.hand.length ? 30 : 0;
+  if (op === 'peekDeck') return me.peekDeck?.turn !== s.turn && foe.deck.length ? 30 : 0;
+  return 0;
+}
+
 export function chooseAction(s, side, difficulty = 'normal') {
   const END = { type: 'END_TURN', side };
 
@@ -101,6 +114,7 @@ export function chooseAction(s, side, difficulty = 'normal') {
       const d = CARDS[s.players[side].hand.find((c) => c.uid === a.uid).id];
       if (a.pos === 'def') sc += d.def > d.atk || lowLp ? 10 : -5;
     }
+    sc += peekBonus(s, side, a);
     sc += (Math.random() - 0.5) * noise;
     if (sc > bestScore) {
       bestScore = sc;

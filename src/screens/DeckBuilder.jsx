@@ -262,19 +262,6 @@ export default function DeckBuilder({ onBack }) {
             </span>
           </div>
 
-          <div className="flex h-8 items-end gap-1">
-            {curve.map((n, i) => (
-              <div key={i} className="flex h-full flex-1 flex-col items-center justify-end">
-                <div className="w-full rounded-t bg-yellow-300" style={{ height: `${(n / maxCurve) * 100}%`, minHeight: n ? 2 : 0 }} />
-              </div>
-            ))}
-          </div>
-          <div className="-mt-1 flex gap-1 text-center text-[9px] text-white/70">
-            {curve.map((_, i) => (
-              <span key={i} className="flex-1">{i === 7 ? '7+' : i}</span>
-            ))}
-          </div>
-
           <div className="tcg-strip min-h-[7rem] flex-1 overflow-y-auto !p-1">
             {sorted.length === 0 && <p className="p-4 text-center text-xs text-white/70">Ketuk kartu di koleksi untuk menambah, atau pakai “Isi otomatis”.</p>}
             {sorted.map((id) => {

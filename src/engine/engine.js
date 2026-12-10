@@ -15,6 +15,8 @@ export const MAX_TURN = 40;
 export const KO_TO_WIN = 4; // mengalahkan 4 monster lawan = menang
 export const MAX_BOONS = 3; // maksimal Boon yang bisa dipilih tiap pemain
 const BOON_AT_START = false;
+// kartu yang selalu ikut di deck lawan (kosongkan [] kalau tidak mau)
+const FOE_EXTRA_CARDS = ['trn_peramal', 'trn_kartografer'];
 
 export const opp = (side) => (side === 'player' ? 'enemy' : 'player');
 const round10 = (n) => Math.round(n / 10) * 10;
@@ -166,7 +168,8 @@ export function createGame({
     picks: [], // Boon yang DIPILIH sisi ini (Blessing maupun Curse)
   });
   s.players.player = mk(playerDeck, playerPendants);
-  s.players.enemy = mk(enemyDeck, foePendants);
+  const extra = FOE_EXTRA_CARDS.filter((id) => CARDS[id] && !enemyDeck.includes(id));
+  s.players.enemy = mk([...enemyDeck, ...extra], foePendants);
 
   const starter = first || (Math.random() < 0.5 ? 'player' : 'enemy');
   s.first = starter;
@@ -591,6 +594,15 @@ function applyOne(s, ctx, e) {
       if (d.onSummon) runFx(s, { side: ctx.side, src: slot, element: d.element }, d.onSummon);
       break;
     }
+    // intip kartu lawan: berlaku selama nomor giliran masih sama (hangus sendiri)
+    case 'peekHand':
+      s.players[ctx.side].peekHand = s.turn;
+      log(s, `${s.names[ctx.side]} melihat semua kartu di tangan lawan.`, ctx.side);
+      break;
+    case 'peekDeck':
+      s.players[ctx.side].peekDeck = { turn: s.turn, n: e.n };
+      log(s, `${s.names[ctx.side]} mengintip ${e.n} kartu teratas deck lawan.`, ctx.side);
+      break;
     case 'negate':
       ctx.negated = true;
       break;

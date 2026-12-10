@@ -696,6 +696,14 @@ trn('trn_ilmuwan', 'Dr. Voltaire', 'E', 4, null, [dmg('allEnemy', 700), stun('ra
 trn('trn_ratu', 'Queen Seraphine', 'L', 6, null, [heal('allAlly', 1200), buff('allAlly', { atk: 400 }), draw(1)], '👸', 'Mahkotanya membuat seluruh pasukan berdiri tegak.', '#db2777', '#500724');
 trn('trn_arkamagus', 'Archmage Solenne', 'L', 6, null, [draw(2), mana(2), shield('allAlly')], '🧙‍♀️', 'Ilmunya melintasi semua elemen, tanpa batas.', '#4f46e5', '#1e1b4b');
 
+// ---------- PENGINTAI (lihat kartu lawan, berlaku sampai giliranmu selesai) ----------
+spell('trn_peramal', 'Seer Mirelle', 'netral', 'E', 2, null, [{ op: 'peekHand' }], '👁️', 'Tak ada kartu yang bisa disembunyikan darinya.', {
+  tag: 'TRAINER', desc: "Reveal your opponent's hand until the end of your turn.",
+});
+spell('trn_kartografer', 'Pathfinder Orin', 'netral', 'R', 1, null, [{ op: 'peekDeck', n: 3 }], '🗺️', 'Ia sudah membaca jalan sebelum lawan melangkah.', {
+  tag: 'TRAINER', desc: "Look at the top 3 cards of your opponent's deck (their next draws) until the end of your turn.",
+});
+
 // ---------- ITEM ----------
 trn('trn_ramuanagung', 'Hyper Elixir', 'R', 2, 'allyMonster', [heal('T', 1200)], '🍶', 'Setetes saja, luka terdalam pun menutup.', '#e11d48', '#4c0519');
 trn('trn_pemantik', 'Spark Lighter', 'C', 1, 'enemyMonster', [burn('T', 300)], '🔦', 'Kecil, murah, dan sangat menyebalkan.', '#ea580c', '#431407');
@@ -1070,6 +1078,10 @@ const TRAINER_IMG = {
   // ---------- jebakan netral (tr95–tr96) ----------
   tr_cermin: 95,           // Rebound Mirror
   tr_segel: 96,            // Spell Lock
+
+  // ---------- trainer pengintai (tr97–tr98) ----------
+  trn_peramal: 97,         // Seer Mirelle
+  trn_kartografer: 98,     // Pathfinder Orin
 };
 
 LIST.forEach((c) => {

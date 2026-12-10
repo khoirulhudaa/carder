@@ -1853,6 +1853,7 @@ import { sfxx } from '../lib/sfxfx.js';
 import { makeFxRunner } from '../lib/vfx.js';
 import PendantBox, { MAX_PENDANTS, PendantDetail } from '../components/PendantBox.jsx';
 import { discountRetreat } from '../engine/pendant.js';
+import PeekPanel from '../components/PeekPanel.jsx';
 import PendantFx, { PENDANT_FX_MS } from '../components/PendantFx.jsx';
 import { useStore } from '../store/useStore.js';
 
@@ -2266,7 +2267,7 @@ function FitWidth({ children }) {
 }
 
 // Opponent's hand (desktop): card backs only. It deliberately takes just a count; card contents are never rendered.
-function EnemyHand({ count, width }) {
+function EnemyHand({ count, width, cards }) {
   const h = 'calc(var(--u, 12px) * 9.6)';
   const w = 'calc(var(--u, 12px) * 6)'; // 10:16 sama dengan CardBackFace
   const mid = (count - 1) / 2;
@@ -2292,7 +2293,7 @@ function EnemyHand({ count, width }) {
               transform: `translateY(${-Math.min(Math.abs(i - mid), 4) * 1.2}%) rotate(${Math.max(-6, Math.min(6, (mid - i) * 1.5))}deg)`,
             }}
           >
-            <CardBackFace />
+            {cards?.[i] ? <CardFit id={cards[i].id} /> : <CardBackFace />}
           </div>
         </div>
       ))}
@@ -3222,7 +3223,7 @@ export default function Duel({ config, onExit, onRematch }) {
           <PlayerBar g={g} side="enemy" flyers={flyers} floats={floats.filter((f) => f.key === 'enemy:lp')} flash={flash['enemy:lp']} active={g.active === 'enemy' && !g.winner} />
           <Strip g={g} side="enemy" onInspect={inspect} />
           {renderSide('enemy')}
-          <EnemyHand count={g.players.enemy.hand.length} width={sideWidth} />
+          <EnemyHand count={g.players.enemy.hand.length} width={sideWidth} cards={g.players.player.peekHand === g.turn ? g.players.enemy.hand : null} />
           <EnergyZone g={g} side="enemy" active={g.active === 'enemy'} />
         </div>
 
@@ -3553,6 +3554,7 @@ export default function Duel({ config, onExit, onRematch }) {
         )}
       </AnimatePresence>
 
+      <PeekPanel g={g} />
       <CardDetailModal id={trapDetail} onClose={() => setTrapDetail(null)} />
       {pendantDetail && (
         <PendantDetail id={pendantDetail.id} onClose={() => setPendantDetail(null)} />
