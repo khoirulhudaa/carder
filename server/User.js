@@ -8,8 +8,10 @@ const userSchema = new mongoose.Schema(
     googleId: { type: String, unique: true, sparse: true },
     email: String,
     avatar: String,
+    progress: { type: mongoose.Schema.Types.Mixed, select: false },
+    progressRev: { type: Number, default: 0 },
   },
-  { timestamps: true },
+  { timestamps: true, minimize: false }, // minimize: false agar objek kosong tetap tersimpan
 );
 
 export default mongoose.model('User', userSchema);

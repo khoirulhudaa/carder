@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { api } from '../lib/api.js';
+import { flush } from '../lib/sync.js';
 
 export const useAuth = create((set) => ({
   user: null,
@@ -29,6 +30,7 @@ export const useAuth = create((set) => ({
     set({ user, status: 'authed', error: '' });
   },
   logout: async () => {
+    await flush(); // simpan perubahan terakhir sebelum sesi ditutup
     await api('/auth/logout', undefined, 'POST');
     window.google?.accounts.id.disableAutoSelect();
     set({ user: null, status: 'guest', error: '' });

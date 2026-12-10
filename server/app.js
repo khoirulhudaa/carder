@@ -3,6 +3,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
+import { createProgressRouter } from './progressRouter.js';
 import testRouter from './testRouter.js';
 
 const COOKIE = 'token';
@@ -17,7 +18,7 @@ const str = (v) => (typeof v === 'string' ? v : '');
 export function createApp({ User, jwtSecret, verifyGoogle, isProd = false }) {
   const app = express();
   if (isProd) app.set('trust proxy', 1); // di belakang reverse proxy
-  app.use(express.json({ limit: '20kb' }));
+  app.use(express.json({ limit: '200kb' }));
   app.use(cookieParser());
 
   const cookieOpts = { httpOnly: true, sameSite: 'lax', secure: isProd, path: '/' };
@@ -109,6 +110,8 @@ export function createApp({ User, jwtSecret, verifyGoogle, isProd = false }) {
     res.clearCookie(COOKIE, cookieOpts);
     res.json({ ok: true });
   });
+
+  app.use('/api/progress', createProgressRouter({ User, jwtSecret }));
 
   if (!isProd) app.use('/api/test', testRouter);
 
