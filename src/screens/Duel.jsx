@@ -1786,7 +1786,9 @@ export default function Duel({ config, onExit, onRematch }) {
       </AnimatePresence>
 
       {/* characters sliding in from the screen edge */}
-      <CutIns items={cutIns} />
+      <div className="cutin-noshadow">
+        <CutIns items={cutIns} />
+      </div>
       <PendantFx items={pdFx} />
       {flyers.map((f) => <Flyer key={f.id} f={f} />)}
 

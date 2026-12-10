@@ -232,6 +232,28 @@ body {
     #27456e;
 }
 
+/* kartu besar saat animasi summon / skill / evolve: tanpa bayangan */
+.cutin-noshadow { display: contents; }
+.cutin-noshadow *,
+.cutin-noshadow *::before,
+.cutin-noshadow *::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  --tw-drop-shadow: ;
+}
+.cutin-noshadow [class*="shadow"],
+.cutin-noshadow [class*="drop-shadow"] {
+  filter: none !important;
+}
+
+/* kartu besar di animasi: sudut membulat */
+.cutin-noshadow img,
+.cutin-noshadow [class*="card"],
+.cutin-noshadow [class*="Card"] {
+  border-radius: 16px !important;
+  overflow: hidden !important;
+}
+
 .duel-main {
   --u: clamp(7px, min(calc((100dvh - 300px) / 35), calc((100vw - 56px) / 28)), 18px);
   position: relative; z-index: 1;

@@ -10,27 +10,26 @@ import { ELEMENTS } from '../data/elements.js';
 /*  Taruh di: src/components/CutIn.jsx                                 */
 /* ------------------------------------------------------------------ */
 
-function Art({ card, size, glow }) {
+function Art({ card, size }) {
   if (card.img) {
     return (
       <img
         src={card.img}
         alt=""
         draggable={false}
-        style={{ width: size, height: size, objectFit: 'contain', filter: `drop-shadow(0 0 18px ${glow}) drop-shadow(0 6px 10px rgba(0,0,0,.6))` }}
+        style={{
+          display: 'block',
+          width: 'auto',
+          height: 'auto',
+          maxWidth: size,
+          maxHeight: size,
+          borderRadius: 16,
+        }}
       />
     );
   }
   return (
-    <span
-      aria-hidden
-      style={{
-        display: 'block',
-        fontSize: size * 0.82,
-        lineHeight: 1,
-        filter: `drop-shadow(0 0 18px ${glow}) drop-shadow(0 6px 10px rgba(0,0,0,.6))`,
-      }}
-    >
+    <span aria-hidden style={{ display: 'block', fontSize: size * 0.82, lineHeight: 1 }}>
       {card.icon || '✦'}
     </span>
   );
@@ -102,7 +101,7 @@ function One({ item }) {
         transition={{ duration: dur, times, ease: 'easeOut' }}
       >
         <div style={{ transform: mine ? 'none' : 'scaleX(-1)' }}>
-          <Art card={card} size={size} glow={col} />
+          <Art card={card} size={size} />
         </div>
       </motion.div>
 
