@@ -1,6 +1,6 @@
 import clsx from 'clsx';
-import { Eraser, Info, Plus, Save, Trash2, Wand2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Eraser, Info, Plus, Save, Trash2, Wand2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CardGrid from '../components/CardGrid.jsx';
 import Header from '../components/Header.jsx';
 // import CardModal from '../components/CardModal.jsx';
@@ -48,7 +48,26 @@ const passes = (c, sel) => {
   return GROUPS.every(({ key }) => !sel[key].length || sel[key].some(hit[key]));
 };
 
-const PAGE = 30; // jumlah kartu per muatan
+const PAGE = 18; // kartu per halaman (ubah sesuai kolom grid)
+
+// grid & baris deck tidak dirender ulang kalau datanya sama
+const MemoGrid = memo(CardGrid);
+const DeckRow = memo(function DeckRow({ id, n, onRemove, onInfo }) {
+  const c = CARDS[id];
+  return (
+    <div className="flex items-center gap-1">
+      <button onClick={() => onRemove(id)} className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-white/15">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/50 bg-black/30 text-[11px] font-bold text-white">{c.cost}</span>
+        <span className="flex-1 truncate font-semibold" style={{ color: RARITY[c.rarity].color }}>{c.name}</span>
+        <i className="h-2 w-2 shrink-0 rounded-full" style={{ background: ELEMENTS[c.element].color }} />
+        <span className="w-6 text-right font-extrabold">×{n}</span>
+      </button>
+      <button onClick={() => onInfo(id)} className="rounded-full p-1.5 text-white/70 hover:bg-white/15 hover:text-white" aria-label="Detail">
+        <Info size={14} />
+      </button>
+    </div>
+  );
+});
 
 // kartu spell netral sudah jadi pendant: buang dari isi deck lama
 // (deck lama dengan satu `pendant` otomatis dipindah ke daftar `pendants`)
@@ -98,25 +117,30 @@ export default function DeckBuilder({ onBack }) {
   const check = validateDeck(cur.cards, collection);
   const dirty = JSON.stringify(cur) !== saved;
 
-  const say = (m) => { setToast(m); setTimeout(() => setToast(''), 1800); };
+  const curRef = useRef(cur);
+  curRef.current = cur;
 
-  const add = (id) => {
+  const say = useCallback((m) => { setToast(m); setTimeout(() => setToast(''), 1800); }, []);
+
+  const add = useCallback((id) => {
     const c = CARDS[id];
+    const cards = curRef.current.cards;
     const have = collection[id] || 0;
-    const n = counts[id] || 0;
-    if (cur.cards.length >= DECK_MAX) return say(`Deck penuh (${DECK_MAX})`);
+    const n = cards.filter((x) => x === id).length;
+    if (cards.length >= DECK_MAX) return say(`Deck penuh (${DECK_MAX})`);
     if (have === 0) return say('Kamu belum punya kartu ini');
     if (n >= copyLimit(c)) return say(`Batas ${copyLimit(c)} salinan untuk kartu ${RARITY[c.rarity].name}`);
     if (n >= have) return say('Salinan di koleksimu habis');
     sfx.click();
     setCur((d) => ({ ...d, cards: [...d.cards, id] }));
-  };
-  const remove = (id) => {
-    const i = cur.cards.lastIndexOf(id);
+  }, [collection, say]);
+
+  const remove = useCallback((id) => {
+    const i = curRef.current.cards.lastIndexOf(id);
     if (i < 0) return;
     sfx.click();
     setCur((d) => ({ ...d, cards: d.cards.filter((_, k) => k !== i) }));
-  };
+  }, []);
 
   const load = (id) => {
     if (dirty && !window.confirm('Perubahan belum disimpan. Pindah deck?')) return;
@@ -154,23 +178,27 @@ export default function DeckBuilder({ onBack }) {
 
   const list = f.apply(collection).filter((c) => passes(c, abSel) && !RETIRED_CARDS.has(c.id));
 
-  // render bertahap: tambah kartu saat scroll mendekati bawah
+  // pagination: hanya satu halaman yang dirender
   const sig = `${list.length}|${list[0]?.id}|${list[list.length - 1]?.id}`;
-  const [page, setPage] = useState({ sig, limit: PAGE });
-  const limit = page.sig === sig ? page.limit : PAGE; // filter berubah -> mulai lagi
+  const [pg, setPg] = useState({ sig, n: 1 });
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  const pageNo = Math.min(pg.sig === sig ? pg.n : 1, pages); // filter berubah -> balik ke halaman 1
+  const goPage = (n) => { sfx.click(); setPg({ sig, n: Math.min(pages, Math.max(1, n)) }); };
+
   const scrollRef = useRef(null);
-  const moreRef = useRef(null);
-  useEffect(() => { scrollRef.current?.scrollTo(0, 0); }, [sig]);
-  useEffect(() => {
-    if (!moreRef.current) return undefined;
-    const io = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) setPage({ sig, limit: limit + PAGE }); },
-      { root: scrollRef.current, rootMargin: '600px' },
-    );
-    io.observe(moreRef.current);
-    return () => io.disconnect();
-  }, [sig, limit]);
-  const sorted = Object.keys(counts).sort((a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name));
+  useEffect(() => { scrollRef.current?.scrollTo(0, 0); }, [sig, pageNo]);
+
+  const pageIds = list.slice((pageNo - 1) * PAGE, pageNo * PAGE).map((c) => c.id);
+  const pageKey = pageIds.join(',');
+  const gridItems = useMemo(() => pageIds.map((id) => {
+    const have = collection[id] || 0;
+    const left = have - (counts[id] || 0);
+    return { id, badge: have ? `${left}/${have}` : '0', dim: left <= 0 };
+  }), [pageKey, collection, counts]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sorted = useMemo(
+  () => Object.keys(counts).sort((a, b) => CARDS[a].cost - CARDS[b].cost || CARDS[a].name.localeCompare(CARDS[b].name)),
+    [counts],
+  );
   const typeCount = (t) => cur.cards.filter((id) => CARDS[id].type === t).length;
   const curve = Array.from({ length: 8 }, (_, i) => cur.cards.filter((id) => Math.min(7, CARDS[id].cost) === i).length);
   const maxCurve = Math.max(1, ...curve);
@@ -198,17 +226,22 @@ export default function DeckBuilder({ onBack }) {
           </div>
         </div>
           <div ref={scrollRef} className="tcg-paper min-h-0 flex-1 overflow-y-auto rounded-md">
-            <CardGrid
-              items={list.slice(0, limit).map((c) => {
-                const have = collection[c.id] || 0;
-                const left = have - (counts[c.id] || 0);
-                return { id: c.id, badge: have ? `${left}/${have}` : '0', dim: left <= 0 };
-              })}
-              onPick={add}
-              onInfo={setInfo}
-            />
-            {limit < list.length && <div ref={moreRef} className="h-8" />}
+            <MemoGrid items={gridItems} onPick={add} onInfo={setInfo} />
+            {list.length === 0 && <p className="p-8 text-center text-sm text-white/70">Tidak ada kartu yang cocok.</p>}
           </div>
+
+          {pages > 1 && (
+            <div className="flex shrink-0 items-center justify-center gap-1.5 text-xs">
+              <button className="btn btn-sm" disabled={pageNo === 1} onClick={() => goPage(1)} aria-label="Halaman pertama"><ChevronsLeft size={14} /></button>
+              <button className="btn btn-sm" disabled={pageNo === 1} onClick={() => goPage(pageNo - 1)} aria-label="Sebelumnya"><ChevronLeft size={14} /></button>
+              <span className="min-w-[5.5rem] text-center font-bold tabular-nums text-white">
+                {pageNo} / {pages}
+                <span className="block text-[10px] font-normal text-white/60">{list.length} kartu</span>
+              </span>
+              <button className="btn btn-sm" disabled={pageNo === pages} onClick={() => goPage(pageNo + 1)} aria-label="Berikutnya"><ChevronRight size={14} /></button>
+              <button className="btn btn-sm" disabled={pageNo === pages} onClick={() => goPage(pages)} aria-label="Halaman terakhir"><ChevronsRight size={14} /></button>
+            </div>
+          )}
         </section>
 
         {/* deck */}
@@ -264,22 +297,9 @@ export default function DeckBuilder({ onBack }) {
 
           <div className="tcg-strip min-h-[7rem] flex-1 overflow-y-auto !p-1">
             {sorted.length === 0 && <p className="p-4 text-center text-xs text-white/70">Ketuk kartu di koleksi untuk menambah, atau pakai “Isi otomatis”.</p>}
-            {sorted.map((id) => {
-              const c = CARDS[id];
-              return (
-                <div key={id} className="flex items-center gap-1">
-                  <button onClick={() => remove(id)} className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-white/15">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/50 bg-black/30 text-[11px] font-bold text-white">{c.cost}</span>
-                    <span className="flex-1 truncate font-semibold" style={{ color: RARITY[c.rarity].color }}>{c.name}</span>
-                    <i className="h-2 w-2 shrink-0 rounded-full" style={{ background: ELEMENTS[c.element].color }} />
-                    <span className="w-6 text-right font-extrabold">×{counts[id]}</span>
-                  </button>
-                  <button onClick={() => setInfo(id)} className="rounded-full p-1.5 text-white/70 hover:bg-white/15 hover:text-white" aria-label="Detail">
-                    <Info size={14} />
-                  </button>
-                </div>
-              );
-            })}
+            {sorted.map((id) => (
+              <DeckRow key={id} id={id} n={counts[id]} onRemove={remove} onInfo={setInfo} />
+            ))}
           </div>
 
           {!check.ok && cur.cards.length > 0 && (
