@@ -277,7 +277,11 @@ function BoonColumn({ g, side, onDetail }) {
   );
 }
 
-// 3 slot Pendant di sisi SEBERANG Boon: pemain di kanan spot Active, lawan di kiri. Klik = detail.
+// ukuran slot pendant di papan (kelipatan --u). Boon = 3 × 4.8
+const PENDANT_SLOT = 3.8; // sebelumnya 3
+const PENDANT_GAP = 0.4;
+
+// Slot Pendant di sisi SEBERANG Boon: pemain di kanan spot Active, lawan di kiri. Klik = detail.
 function PendantColumn({ g, side, flash, onPendant, onHover }) {
   const p = g.players[side];
   const pendants = p.pendants || [];
@@ -286,13 +290,13 @@ function PendantColumn({ g, side, flash, onPendant, onHover }) {
     <div
       className="absolute top-1/2 z-[4] flex -translate-y-1/2 flex-row"
       style={{
-        gap: `calc(${u} * 0.3)`,
+        gap: `calc(${u} * ${PENDANT_GAP})`,
         ...(side === 'player'
           ? { left: `calc(50% + ${u} * 6.2)` }
           : { right: `calc(50% + ${u} * 6.2)` }),
       }}
     >
-    {Array.from({ length: MAX_PENDANTS }, (_, i) => (
+      {Array.from({ length: MAX_PENDANTS }, (_, i) => (
         <div
           key={i}
           data-pendant={`${side}:${pendants[i]}`}
@@ -302,7 +306,7 @@ function PendantColumn({ g, side, flash, onPendant, onHover }) {
         >
           <PendantBox
             id={pendants[i]}
-            size={`calc(${u} * 3)`}
+            size={`calc(${u} * ${PENDANT_SLOT})`}
             onClick={pendants[i] ? () => onPendant(pendants[i], side) : undefined}
           />
         </div>
