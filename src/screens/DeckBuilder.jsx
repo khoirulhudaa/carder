@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Eraser, Info, Plus, Save, Trash2, Wand2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { Eraser, Info, Plus, Save, Trash2, Wand2, ChevronLeft, Pencil, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CardGrid from '../components/CardGrid.jsx';
 import Header from '../components/Header.jsx';
@@ -269,7 +269,7 @@ export default function DeckBuilder({ onBack }) {
             placeholder="Nama deck"
           />
 
-          {/* slot pendant: hover = deskripsi langsung muncul, ketuk = pilih / ganti */}
+         {/* slot pendant: hover = deskripsi langsung muncul, ketuk = pilih / ganti */}
           <div className="relative rounded-md border border-white/25 bg-black/30 p-2">
             <div className="flex items-center gap-3">
               {Array.from({ length: MAX_PENDANTS }, (_, i) => {
@@ -284,19 +284,28 @@ export default function DeckBuilder({ onBack }) {
                   </div>
                 );
               })}
-              <p className="min-w-0 flex-1 text-xs leading-snug text-white/75">
-                Pendant {cur.pendants?.length || 0}/{MAX_PENDANTS}
-                <span className="block text-[11px] text-white/55">Efek permanen dari awal sampai akhir duel.</span>
-              </p>
+
+              {/* semua slot terisi: tampilkan 1 slot ekstra bertanda pensil untuk mengedit */}
+              {(cur.pendants?.length || 0) >= MAX_PENDANTS && (
+                <button
+                  type="button"
+                  onClick={() => { sfx.click(); setHoverPd(null); setPickPendant(true); }}
+                  aria-label="Edit pendant"
+                  title="Edit pendant"
+                  className="grid h-[41.5px] w-[41.5px] shrink-0 place-items-center rounded-[18%] border-2 border-dashed border-white/60 bg-white/20 text-white/80 transition hover:border-yellow-300 hover:text-yellow-200 hover:brightness-110"
+                >
+                  <Pencil size={18} />
+                </button>
+              )}
             </div>
 
             {/* tooltip selebar kotak pendant, supaya tidak terpotong di tepi panel */}
             {hoverPd && getPendant(hoverPd) && (
-              <div className="pointer-events-none absolute inset-x-0 top-full z-30 mt-1 rounded-md border border-yellow-200/60 bg-[#0a1c4a]/95 p-2.5 text-[11px] leading-snug text-white shadow-2xl">
-                <p className="mb-0.5 font-extrabold text-yellow-200">
+              <div className="pointer-events-none absolute inset-x-0 top-full z-30 mt-1 rounded-md border border-yellow-200/60 bg-[#0a1c4a]/95 p-2.5 text-[11px] text-justify leading-snug text-white shadow-2xl">
+                <p className="mb-0.5 font-extrabold text-justify text-yellow-200">
                   {getPendant(hoverPd).name} <span className="font-normal text-white/60">· Rank {getPendant(hoverPd).rank}</span>
                 </p>
-                <p>{getPendant(hoverPd).desc}</p>
+                <p className='text-justify'>{getPendant(hoverPd).desc}</p>
                 {getPendant(hoverPd).flavor && <p className="mt-1 italic text-white/55">{getPendant(hoverPd).flavor}</p>}
               </div>
             )}
