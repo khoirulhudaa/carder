@@ -27,7 +27,7 @@ export default function PendantBox({ id, size = 48, onClick, onMouseEnter, onMou
       {p ? (
         <div
           className="absolute inset-0 overflow-hidden rounded-[18%]"
-          style={{ outline: selected ? '3px solid #fde047' : undefined, outlineOffset: selected ? 2 : undefined }}
+          style={{ outline: selected ? '2px solid #fde047' : undefined, outlineOffset: selected ? 2 : undefined }}
         >
           <span className="absolute inset-0 grid place-items-center" style={{ fontSize: k(0.55) }}>{p.icon}</span>
           {p.img && (
@@ -43,7 +43,7 @@ export default function PendantBox({ id, size = 48, onClick, onMouseEnter, onMou
         </div>
       ) : (
         <div
-          className="absolute inset-0 overflow-hidden rounded-[18%] border-2 border-dashed bg-white/20"
+          className="absolute inset-0 overflow-hidden rounded-[18%] border border-dashed bg-white/20"
           style={{ borderColor: 'rgba(255,255,255,.6)' }}
         >
           <span className="absolute inset-0 grid place-items-center text-white/70" style={{ fontSize: k(0.5) }}>+</span>
