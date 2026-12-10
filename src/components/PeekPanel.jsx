@@ -8,7 +8,7 @@ function Row({ title, cards, labels, empty }) {
     <div className="mb-3">
       <p className="mb-1 text-xs font-extrabold text-yellow-200">{title}</p>
       {cards.length === 0 && <p className="py-4 text-center text-sm text-white/70">{empty}</p>}
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
         {cards.map((c, i) => (
           <div key={c.uid} className="flex flex-col items-center gap-1">
             <Card id={c.id} size="md" />
@@ -59,7 +59,7 @@ export default function PeekPanel({ g }) {
   const top = deck ? foe.deck.slice(-deck).reverse() : [];
   return (
     <div className="fixed inset-0 z-[56] flex items-center justify-center bg-black/70 p-4" onClick={() => setOpen(false)}>
-      <div className="panel flex max-h-[80dvh] w-full max-w-2xl flex-col p-3" onClick={(e) => e.stopPropagation()}>
+      <div className="panel flex max-h-[80dvh] w-[94vw] md:w-max flex-col p-3" onClick={(e) => e.stopPropagation()}>
         <div className="mb-2 flex shrink-0 items-center justify-between text-sm font-extrabold">
           <span className="flex items-center gap-2"><Eye size={16} /> Visible until your turn ends</span>
           <button onClick={() => setOpen(false)} aria-label="Close"><X size={16} /></button>
