@@ -1,12 +1,13 @@
 import clsx from 'clsx';
 import {
-  BookOpen, ChevronRight, Coins, Combine, Layers, Library, RotateCcw,
+  BookOpen, ChevronRight, Coins, Combine, Layers, Library, LogOut, RotateCcw,
   ShoppingBag, Sparkles, Swords, Volume2, VolumeX,
 } from 'lucide-react';
 import { useEffect } from 'react';
 import PageBg from '../components/HexField.jsx';
 import { PACK_PRICE } from '../engine/constants.js';
 import { sfx } from '../lib/sfx.js';
+import { useAuth } from '../store/useAuth.js';
 import { useStore } from '../store/useStore.js';
 
 const PANEL = 'rounded-2xl border border-white/50 bg-[#0b1740]/85';
@@ -30,6 +31,8 @@ function Bar({ value }) {
 
 export default function Menu({ go }) {
   const { gold, stats, muted, toggleMute, resetAll, collection, decks, activeDeck } = useStore();
+  const user = useAuth((s) => s.user);
+  const logout = useAuth((s) => s.logout);
 
   const owned = Object.keys(collection).filter((id) => collection[id] > 0).length;
   const xp = stats.wins * 30 + stats.losses * 10 + owned * 5;
@@ -39,6 +42,11 @@ export default function Menu({ go }) {
   const deck = decks.find((d) => d.id === activeDeck) || decks[0];
 
   const open = (id) => { sfx.click(); go(id); };
+
+  const onLogout = async () => {
+    if (!window.confirm('Keluar dari akun?')) return;
+    try { await logout(); } catch (err) { window.alert(err.message); }
+  };
 
   // pintasan: Spasi = mulai duel
   useEffect(() => {
@@ -70,13 +78,13 @@ export default function Menu({ go }) {
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#060c28]/60 via-[#060c28]/40 to-[#060c28]/80" />
       <div className="absolute inset-0 z-10 overflow-y-auto overflow-x-hidden">
         <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-3 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:gap-4 sm:px-4 sm:pt-[max(1rem,env(safe-area-inset-top))]">
-          {/* bar atas: profil, koin, suara, reset */}
+          {/* bar atas: profil, koin, suara, reset, keluar */}
           <header className="flex items-center gap-2">
             <div className={clsx(PANEL, 'flex h-12 min-w-0 flex-1 items-center gap-3 px-3 py-2')}>
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-yellow-300 text-sm font-black text-slate-900">{level}</span>
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex justify-between gap-2 whitespace-nowrap text-xs font-bold">
-                  <span className="hidden sm:inline">Pemain</span>
+                  <span className="hidden min-w-0 truncate sm:inline">{user?.name || 'Pemain'}</span>
                   <span className="ml-auto tabular-nums text-white/60 sm:ml-0">{xpNow}/400 XP</span>
                 </div>
                 <Bar value={(xpNow / 400) * 100} />
@@ -94,6 +102,9 @@ export default function Menu({ go }) {
               onClick={() => { if (window.confirm('Hapus semua progres (koleksi, deck, koin) dan mulai dari awal?')) resetAll(); }}
             >
               <RotateCcw size={15} className="text-red-300" />
+            </IconButton>
+            <IconButton label="Keluar" onClick={onLogout}>
+              <LogOut size={15} />
             </IconButton>
           </header>
 

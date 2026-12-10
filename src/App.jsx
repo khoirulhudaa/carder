@@ -8,15 +8,26 @@ import Duel from './screens/Duel.jsx';
 import DuelSetup from './screens/DuelSetup.jsx';
 import Fusion from './screens/Fushion.jsx';
 import Gacha from './screens/Gacha.jsx';
+import Login from './screens/Login.jsx';
 import Menu from './screens/Menu.jsx';
 import Rules from './screens/Rules.jsx';
 import Shop from './screens/Shop.jsx';
+import { useAuth } from './store/useAuth.js';
 import { useStore } from './store/useStore.js';
 
 export default function App() {
   const muted = useStore((s) => s.muted);
+  const status = useAuth((s) => s.status);
+  const init = useAuth((s) => s.init);
   const [screen, setScreen] = useState('menu');
   const [cfg, setCfg] = useState(null);
+
+  useEffect(() => { init(); }, [init]);
+
+  // setelah logout, login berikutnya selalu mulai dari menu
+  useEffect(() => {
+    if (status === 'guest') { setScreen('menu'); setCfg(null); }
+  }, [status]);
 
   useEffect(() => {
     setMuted(muted);
@@ -29,6 +40,11 @@ export default function App() {
   }, [screen]);
 
   // if (!started) return <StarterPick />;
+
+  if (status === 'loading') {
+    return <div className="page-root grid h-[100dvh] place-items-center text-sm font-bold text-white">Memuat…</div>;
+  }
+  if (status !== 'authed') return <Login />;
 
   const back = () => setScreen('menu');
 
