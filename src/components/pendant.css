@@ -1,0 +1,105 @@
+/* =====================================================================
+   BADGE RANK PENDANT: gaya sama dengan .ability-badge (miring, bingkai
+   perak metalik, kilau atas), tiap rank beda warna dan beda kelip.
+   Ukuran memakai em; font-size diset dari PendantBox.
+   ===================================================================== */
+.pd-rank {
+  --c1: #ff6a6a; --c2: #e3202a; --c3: #a80f1a; /* warna isi */
+  --glow: rgba(255, 80, 80, .7);
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.7em;
+  padding: 0.14em 0.5em 0.16em;
+  border: 0.09em solid transparent;
+  border-radius: 0.3em;
+  overflow: hidden;
+  isolation: isolate;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  white-space: nowrap;
+  color: #fff;
+  box-shadow:
+    inset 0 0.08em 0 rgba(255, 255, 255, 0.45),
+    0 0.06em 0.14em rgba(0, 0, 0, 0.45);
+  text-shadow: 0 0.06em 0.1em rgba(0, 0, 0, 0.6);
+  z-index: 2;
+}
+
+/* lapisan kilau (garis cahaya yang menyapu) */
+.pd-rank::before {
+  content: '';
+  position: absolute;
+  inset: -20% 0;
+  width: 45%;
+  left: -60%;
+  transform: skewX(-18deg);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* lapisan bintang kecil yang berkedip */
+.pd-rank::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ---- S+ : emas, sapuan cepat + bintang berkedip + denyut cahaya ---- */
+.pd-rank-sp {
+  --c1: #ffe27a; --c2: #f59e0b; --c3: #c2410c;
+  animation: pdGlowSp 1.6s ease-in-out infinite;
+}
+.pd-rank-sp::before { animation: pdSweep 1.8s ease-in-out infinite; }
+.pd-rank-sp::after  { animation: pdTwinkle 1.2s steps(2, end) infinite; }
+
+/* ---- S : ungu magenta, sapuan sedang + denyut cahaya ---- */
+.pd-rank-s {
+  --c1: #f0abfc; --c2: #c026d3; --c3: #6b21a8;
+  animation: pdGlowS 2.4s ease-in-out infinite;
+}
+.pd-rank-s::before { animation: pdSweep 3s ease-in-out infinite; }
+
+/* ---- A : biru, sapuan pelan ---- */
+.pd-rank-a {
+  --c1: #7dd3fc; --c2: #2563eb; --c3: #1e3a8a;
+}
+.pd-rank-a::before { animation: pdSweep 4.5s ease-in-out infinite; }
+
+/* ---- B : hijau, hanya kedip lembut ---- */
+.pd-rank-b {
+  --c1: #86efac; --c2: #16a34a; --c3: #14532d;
+  animation: pdBreath 3s ease-in-out infinite;
+}
+
+@keyframes pdSweep {
+  0%, 55% { left: -60%; }
+  100%    { left: 130%; }
+}
+@keyframes pdTwinkle {
+  0%   { opacity: 0; }
+  50%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes pdGlowSp {
+  0%, 100% { box-shadow: inset 0 0.08em 0 rgba(255,255,255,.45), 0 0.06em 0.14em rgba(0,0,0,.45), 0 0 0.2em rgba(251,191,36,.3); }
+  50%      { box-shadow: inset 0 0.08em 0 rgba(255,255,255,.45), 0 0.06em 0.14em rgba(0,0,0,.45), 0 0 0.7em rgba(251,191,36,.95); }
+}
+@keyframes pdGlowS {
+  0%, 100% { box-shadow: inset 0 0.08em 0 rgba(255,255,255,.45), 0 0.06em 0.14em rgba(0,0,0,.45), 0 0 0.15em rgba(217,70,239,.25); }
+  50%      { box-shadow: inset 0 0.08em 0 rgba(255,255,255,.45), 0 0.06em 0.14em rgba(0,0,0,.45), 0 0 0.55em rgba(217,70,239,.85); }
+}
+@keyframes pdBreath {
+  0%, 100% { filter: brightness(1); }
+  50%      { filter: brightness(1.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pd-rank, .pd-rank::before, .pd-rank::after { animation: none !important; }
+}

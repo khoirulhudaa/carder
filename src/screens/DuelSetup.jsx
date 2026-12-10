@@ -10,6 +10,8 @@ import { validateDeck } from '../engine/deck.js';
 import { sfx } from '../lib/sfx.js';
 import { useStore } from '../store/useStore.js';
 import PageBg from '../components/HexField.jsx';
+import PendantBox from '../components/PendantBox.jsx';
+import { RETIRED_CARDS, getPendant } from '../data/pendants.js';
 
 const GAP = 8;
 const MIN_SCALE = 0.8; // kartu tidak dikecilkan di bawah ini; selebihnya digulir
@@ -89,15 +91,20 @@ export default function DuelSetup({ onBack, onStart }) {
 
   // deck selalu deck aktif dari Deck Builder
   const deck = decks.find((d) => d.id === activeDeck) || decks[0];
-  const check = deck ? validateDeck(deck.cards, collection) : { ok: false, errors: ['Belum ada deck'] };
+  // deck lama (satu `pendant`) tetap terbaca
+  const deckPendants = (deck?.pendants || (deck?.pendant ? [deck.pendant] : [])).filter((id) => getPendant(id)).slice(0, 3);
+  const playable = deck ? deck.cards.filter((id) => !RETIRED_CARDS.has(id)) : [];
+  const check = deck ? validateDeck(playable, collection) : { ok: false, errors: ['Belum ada deck'] };
   const opp = OPPONENTS.find((o) => o.id === oppId);
 
   const start = () => {
     sfx.cast();
     setActiveDeck(deck.id);
     onStart({
-      deck: deck.cards,
-      enemyDeck: buildEnemyDeck(opp, diff),
+      deck: playable,
+      pendants: deckPendants,
+      enemyPendants: [],
+      enemyDeck: buildEnemyDeck(opp, diff).filter((id) => !RETIRED_CARDS.has(id)),
       enemy: opp,
       difficulty: diff,
       playerName: 'Kamu',
@@ -157,8 +164,16 @@ export default function DuelSetup({ onBack, onStart }) {
         <div className="space-y-5 lg:flex lg:min-h-0 lg:flex-col lg:gap-4 lg:space-y-0">
           <section className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
             <div className="tcg-strip flex flex-col gap-2 lg:min-h-0 lg:flex-1">
+              {deckPendants.length > 0 && (
+                <div className="flex shrink-0 flex-wrap items-center gap-3 rounded-md border border-white/25 bg-black/30 p-1.5 pl-2.5 text-xs">
+                  {deckPendants.map((id) => <PendantBox key={id} id={id} size={36} />)}
+                  <span className="min-w-0 flex-1 truncate text-white/75">
+                    {deckPendants.map((id) => getPendant(id)?.name).join(' · ')}
+                  </span>
+                </div>
+              )}
               {deck
-                ? <DeckCards key={deck.id} ids={deck.cards} />
+                ? <DeckCards key={deck.id} ids={playable} />
                 : <p className="p-4 text-center text-sm text-white/80">Belum ada deck. Buat di Deck Builder.</p>}
             </div>
             {!check.ok && (

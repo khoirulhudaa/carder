@@ -415,3 +415,15 @@ body {
 }
 .export-card .silver-frame::before { opacity: 0.35 !important; }
 .export-card .silver-frame::after  { display: none !important; }
+
+/* ===== PENDANT AKTIF ===== */
+.pd-proc { z-index: 6; animation: pdPop .5s ease-out; }
+.pd-proc::after {
+  content: ''; position: absolute; inset: -3px; pointer-events: none;
+  border: 3px solid var(--yellow); border-radius: 8px;
+  box-shadow: 0 0 18px 4px rgba(242,217,74,.9);
+  animation: pdRing .5s ease-out both;
+}
+@keyframes pdPop { 0%{transform:scale(1)} 40%{transform:scale(1.35) rotate(-6deg)} 100%{transform:scale(1)} }
+@keyframes pdRing { 0%{opacity:1; transform:scale(1)} 100%{opacity:0; transform:scale(1.7)} }
+@media (prefers-reduced-motion: reduce) { .pd-proc, .pd-proc::after { animation: none; } }

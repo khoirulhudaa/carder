@@ -6,6 +6,9 @@ import { FLIP_MULT, SWEEP_BENCH_RATIO, abilityActions, attachAmount, elementLink
 import { ACTIVE, BENCH, HAND_LIMIT, MONSTER_SLOTS, SLOTS, START_LP } from './constants.js';
 import { canPay, deckEnergyTypes, discardEnergy, drawEnergy, pickEnergy, retreatCost, skillCost } from './energy.js';
 import { createMechanics, extraFields, filterAttackTargets } from './integrasi.js';
+import { PENDANT_MAP } from '../data/pendants.js';
+import { MAX_PENDANTS, discountRetreat, pendantMods, randomPendants } from './pendant.js';
+import { createPendantProcs } from './pendantProcs.js';
 
 const OPENING_HAND = 6; // kartu awal tiap pemain
 export const MAX_TURN = 40;
@@ -33,6 +36,8 @@ function shuffle(a) {
   return a;
 }
 const freeSlot = (arr) => arr.findIndex((x) => !x);
+// batas tangan + bonus pendant
+export const handLimit = (p) => HAND_LIMIT + pendantMods(p).handBonus;
 
 // ---------- Kartu energi bonus ----------
 const BONUS_BASE_CHANCE = 0.4;   // normal: 30% tiap awal giliran
@@ -83,10 +88,11 @@ function applyFill(s, side, slot, el) {
 function maybeBonusCard(s, side) {
   if (s.simNoTraps) return;
   const p = s.players[side];
-  if ((p.bonusCount || 0) >= BONUS_MAX_PER_DUEL) return;
-  if (p.hand.length >= HAND_LIMIT) return;
+  const pm = pendantMods(p);
+  if ((p.bonusCount || 0) >= BONUS_MAX_PER_DUEL + pm.bonusMax) return;
+  if (p.hand.length >= handLimit(p)) return;
   const gap = (s.players[opp(side)].prizes?.length || 0) - (p.prizes?.length || 0);
-  const chance = gap >= BONUS_TRAIL_GAP ? BONUS_TRAIL_CHANCE : BONUS_BASE_CHANCE;
+  const chance = Math.min(1, (gap >= BONUS_TRAIL_GAP ? BONUS_TRAIL_CHANCE : BONUS_BASE_CHANCE) + pm.bonusChance);
   if (Math.random() >= chance) return;
   const mons = p.monsters.filter(Boolean);
   const pool = Object.values(CARDS).filter((c) => c.bonus && mons.some((m) => fillPlan(m, c.energyFill).length));
@@ -95,6 +101,7 @@ function maybeBonusCard(s, side) {
   p.hand.push({ uid: nid(s), id: c.id });
   p.bonusCount = (p.bonusCount || 0) + 1;
   emit(s, { type: 'draw', side });
+  pendant.queue(s, side, 'draw');
   log(s, `Kartu energi ${c.name} muncul di tangan.`, side);
 }
 
@@ -119,7 +126,10 @@ function ensureOpeningMonster(p) {
 export function createGame({
   playerDeck, enemyDeck, playerName = 'Kamu', enemyName = 'Lawan',
   playerAvatar = '🧙', enemyAvatar = '👹', first,
+  playerPendants = [], enemyPendants = [],
 }) {
+  // lawan selalu punya pendant: kalau tidak ditentukan, diundi
+  const foePendants = enemyPendants.length ? enemyPendants : randomPendants(MAX_PENDANTS);
   const s = {
     seq: 0, fxSeq: 0, logSeq: 0, turn: 0, active: null, winner: null, reason: null,
     fx: [], log: [], simNoTraps: false,
@@ -131,7 +141,10 @@ export function createGame({
     avatars: { player: playerAvatar, enemy: enemyAvatar },
     players: {},
   };
-  const mk = (ids) => ({
+  const mk = (ids, pendants = []) => ({
+    // --- pendant: maksimal 3, aktif otomatis sepanjang duel ---
+    pendants: pendants.filter((id) => PENDANT_MAP[id]).slice(0, MAX_PENDANTS),
+    revivesUsed: 0, pCount: {}, pTurn: {},
     lp: START_LP, mana: 0, maxMana: 0,
     deck: shuffle(ids.map((id) => ({ uid: nid(s), id }))),
     hand: [], grave: [],
@@ -152,19 +165,22 @@ export function createGame({
     prizes: [], // id kartu lawan yang sudah dikalahkan sisi ini
     picks: [], // Boon yang DIPILIH sisi ini (Blessing maupun Curse)
   });
-  s.players.player = mk(playerDeck);
-  s.players.enemy = mk(enemyDeck);
+  s.players.player = mk(playerDeck, playerPendants);
+  s.players.enemy = mk(enemyDeck, foePendants);
 
   const starter = first || (Math.random() < 0.5 ? 'player' : 'enemy');
   s.first = starter;
-  drawCards(s, starter, OPENING_HAND);
-  drawCards(s, opp(starter), OPENING_HAND);
+  // tangan awal: + openingDraw milik sendiri, - foeOpeningMinus milik lawan
+  const openN = (sd) => Math.max(3, OPENING_HAND + pendantMods(s.players[sd]).openingDraw - pendantMods(s.players[opp(sd)]).foeOpeningMinus);
+  drawCards(s, starter, openN(starter));
+  drawCards(s, opp(starter), openN(opp(starter)));
   ensureOpeningMonster(s.players.player);
   ensureOpeningMonster(s.players.enemy);
   log(s, `Undian: ${s.names[starter]} mendapat giliran pertama.`, starter);
   ['player', 'enemy'].forEach((sd) => { s.players[sd].energyUpcoming = dominantEnergy(s.players[sd]); });
   startTurn(s, starter);
   s.fx = [];
+  s.pQueue = []; // tangan awal tidak memicu pendant
   if (BOON_AT_START) {
     s.boonSeq = 1;
     s.boonOffer = { seq: 1, reason: 'Duel start', options: rollOffer([], []) };
@@ -258,19 +274,22 @@ function checkNoMonsters(s) {
 
 function drawCards(s, side, n) {
   const p = s.players[side];
+  let got = 0;
   for (let i = 0; i < n; i++) {
     if (p.deck.length === 0) {
-      return; // deck habis: tidak menarik, tidak kalah
+      break; // deck habis: tidak menarik, tidak kalah
     }
     const c = p.deck.pop();
-    if (p.hand.length < HAND_LIMIT) {
+    if (p.hand.length < handLimit(p)) {
       p.hand.push(c);
+      got += 1;
       emit(s, { type: 'draw', side });
     } else {
       p.grave.push(c);
       log(s, `Tangan penuh — ${CARDS[c.id].name} terbuang.`, side);
     }
   }
+  if (got) pendant.queue(s, side, 'draw');
 }
 
 function damagePlayer(s, side, n) {
@@ -305,12 +324,30 @@ function destroyMonster(s, side, slot) {
   const m = p.monsters[slot];
   if (!m) return;
   const d = CARDS[m.id];
+  // Pendant: monster pertama yang KO kembali ke Bench dengan separuh HP
+  if (!d.token && d.type === 'monster' && (p.revivesUsed || 0) < pendantMods(p).reviveOnce) {
+    const dst = slot !== ACTIVE ? slot : BENCH.find((i) => !p.monsters[i]);
+    if (dst != null) {
+      p.revivesUsed = (p.revivesUsed || 0) + 1;
+      if (dst !== slot) { p.monsters[slot] = null; p.monsters[dst] = m; }
+      m.hp = Math.max(1, Math.ceil(m.maxHp / 2));
+      Object.assign(m, { burn: 0, burnDmg: 0, stun: 0, frozen: false, silence: 0, venom: 0 });
+      pendant.passive(s, side, 'reviveOnce', `${d.name} revived`);
+      emit(s, { type: 'heal', side, slot: dst, value: m.hp });
+      log(s, `${d.name} bangkit kembali berkat Pendant!`, side);
+      return;
+    }
+  }
   p.monsters[slot] = null;
   // Boon: monster (bukan token) mati di slot mana pun -> antre pilihan boon
   if (!d.token) (s.boonQueue ||= []).push(side);
   m.equips.forEach((r) => p.grave.push({ uid: nid(s), id: r }));
   emit(s, { type: 'destroy', side, slot, icon: d.icon });
   log(s, `${d.name} hancur.`, side);
+  if (!d.token) {
+    pendant.queue(s, side, 'allyKo');
+    pendant.queue(s, opp(side), 'foeKo');
+  }
   // poin: lawan mendapat 1 slot hadiah (token tidak dihitung)
   if (d.type === 'monster' && d.hp > 0 && !d.token) {
     const scorer = opp(side);
@@ -438,11 +475,12 @@ function applyOne(s, ctx, e) {
     case 'search': { // cari kartu dari deck ke tangan
       const p = s.players[ctx.side];
       const hits = p.deck.map((c, i) => ({ c, i })).filter(({ c }) => CARDS[c.id].element === e.el);
-      if (!hits.length || p.hand.length >= HAND_LIMIT) break;
+      if (!hits.length || p.hand.length >= handLimit(p)) break;
       const pick = hits[rand(hits.length)];
       p.deck.splice(pick.i, 1);
       p.hand.push(pick.c);
       emit(s, { type: 'draw', side: ctx.side });
+      pendant.queue(s, ctx.side, 'draw');
       log(s, `${CARDS[pick.c.id].name} dicari dari deck ke tangan.`, ctx.side);
       break;
     }
@@ -533,7 +571,7 @@ function applyOne(s, ctx, e) {
       const p = s.players[ctx.side];
       const slot = freeSlot(p.monsters);
       if (slot < 0) break;
-      p.monsters[slot] = makeInst(s, e.id, 'atk');
+      p.monsters[slot] = makeInst(s, e.id);
       emit(s, { type: 'summon', side: ctx.side, slot });
       log(s, `${CARDS[e.id].name} muncul.`, ctx.side);
       break;
@@ -547,7 +585,7 @@ function applyOne(s, ctx, e) {
       const pick = opts[rand(opts.length)];
       p.grave.splice(pick.i, 1);
       const d = CARDS[pick.c.id];
-      p.monsters[slot] = makeInst(s, pick.c.id, 'atk');
+      p.monsters[slot] = makeInst(s, pick.c.id);
       emit(s, { type: 'summon', side: ctx.side, slot });
       log(s, `${d.name} bangkit dari kuburan!`, ctx.side);
       if (d.onSummon) runFx(s, { side: ctx.side, src: slot, element: d.element }, d.onSummon);
@@ -564,7 +602,7 @@ function applyOne(s, ctx, e) {
         const d = CARDS[m.id];
         p.monsters[t.slot] = null;
         m.equips.forEach((r) => p.grave.push({ uid: nid(s), id: r }));
-        if (!d.token && p.hand.length < HAND_LIMIT) p.hand.push({ uid: nid(s), id: m.id });
+        if (!d.token && p.hand.length < handLimit(p)) p.hand.push({ uid: nid(s), id: m.id });
         else if (!d.token) p.grave.push({ uid: nid(s), id: m.id });
         emit(s, { type: 'bounce', side: t.side, slot: t.slot, icon: d.icon });
         log(s, `${d.name} dikembalikan ke tangan.`, t.side);
@@ -720,6 +758,7 @@ function startTurn(s, side) {
   // Boon: regen / wither pada monster Active
   boonTurnStart(s, side);
   if (s.winner) return;
+  pendant.queue(s, side, 'turn');
   expireFields(s);
   if (p.field) {
     const f = CARDS[p.field.id];
@@ -846,7 +885,7 @@ export function attackCost(d) {
 
 export function canAttack(s, side, slot) {
   if (ONLY_ACTIVE_ACTS && slot !== ACTIVE) return false;
-  if (s.turn <= 1) return false;
+  if (s.turn <= 1 && !pendantMods(s.players[side]).firstStrike) return false;
   if (!actorReady(s, side, slot)) return false;
   const m = s.players[side].monsters[slot];
   if (m.pos !== 'atk') return false;
@@ -866,7 +905,7 @@ export function canSkill(s, side, slot) {
   if (!actorReady(s, side, slot)) return { ok: false, reason: whyCannotAct(s, side, slot) || 'Tidak bisa' };
   const m = s.players[side].monsters[slot];
   const sk = CARDS[m.id].skill;
-  if (s.turn <= 1) return { ok: false, reason: 'Belum bisa di giliran pertama' };
+  if (s.turn <= 1 && !pendantMods(s.players[side]).firstStrike) return { ok: false, reason: 'Belum bisa di giliran pertama' };
   if (m.asleep) return { ok: false, reason: 'Monster sedang tidur' };
   if (!sk) return { ok: false, reason: 'Tidak punya skill' };
   // biaya skill dibayar dari energi yang menempel pada monster (bukan mana)
@@ -890,13 +929,29 @@ export function canAttachEnergy(s, side, slot) {
 // ---------------------------------------------------------------------
 //  Aksi
 // ---------------------------------------------------------------------
+// Pendant adaptif: energi berubah jadi elemen yang masih kurang di skill monster
+function neededElement(m, fallback) {
+  const d = CARDS[m.id];
+  if (!d.skill) return fallback;
+  const cost = skillCost(d);
+  const have = m.energy || [];
+  const cnt = (arr, t) => arr.filter((x) => x === t).length;
+  const need = [...new Set(cost.filter((x) => x !== 'any'))].find((t) => cnt(have, t) < cnt(cost, t));
+  return need || fallback;
+}
+
 function doAttach(s, side, slot) {
   if (!canAttachEnergy(s, side, slot).ok) return;
   const p = s.players[side];
   const m = p.monsters[slot];
-  const el = p.energyNext;
+  const pm = pendantMods(p);
   if (!m.energy) m.energy = [];
-  for (let i = attachAmount(s, side); i > 0; i--) m.energy.push(el);
+  const el = pm.adaptive ? neededElement(m, p.energyNext) : p.energyNext;
+  let n = attachAmount(s, side);
+  if (pm.emptyBonus && m.energy.length === 0) n += 1;                    // monster tanpa energi: +1
+  if (pm.emptyBonus && m.energy.length === 0) pendant.passive(s, side, 'emptyBonus', '+1 energy');
+  else if (el !== p.energyNext) pendant.passive(s, side, 'adaptive', 'energy adapted');
+  for (let i = n; i > 0; i--) m.energy.push(el);
   p.energyNext = null;
   p.attached = true;
   emit(s, { type: 'attach', side, slot, el });
@@ -926,8 +981,11 @@ function doPlay(s, side, a) {
     if (chk.opening) { slot = ACTIVE; p.opened = true; }
     const m = makeInst(s, d.id, a.pos === 'def' ? 'def' : 'atk');
     m.uid = card.uid;
+    // Pendant: monster pembuka boleh langsung beraksi
+    if (chk.opening && pendantMods(p).firstStrike) m.sick = false;
     p.monsters[slot] = m;
     emit(s, { type: 'summon', side, slot });
+    pendant.queue(s, side, 'summon', slot);
     log(s, `${s.names[side]} memanggil ${d.name} (${m.pos === 'atk' ? 'Serang' : 'Bertahan'}).`, side);
     fireTrap(s, eSide, 'summon', { trig: { side, slot } });
     if (s.winner) return;
@@ -992,6 +1050,7 @@ function doAttack(s, side, slot, target) {
   if (s.winner) return;
   if (tr.negated) { log(s, 'Serangan dibatalkan!', side); return; }
   if (!me.monsters[slot] || me.monsters[slot].uid !== m.uid) return;
+  pendant.queue(s, side, 'attack', slot);
 
   if (d.onAttack) {
     runFx(s, { side, src: slot, element: d.element }, d.onAttack);
@@ -1145,7 +1204,7 @@ export function reduce(state, a, opts = {}) {
       // yang bayar = monster yang meninggalkan Active (retreat, atau "Make Active" dari bench)
       const leaving = (a.a === ACTIVE || a.b === ACTIVE) ? p.monsters[ACTIVE] : null;
       if (leaving) {
-        const cost = retreatCost(CARDS[leaving.id]);
+        const cost = discountRetreat(retreatCost(CARDS[leaving.id]), p);
         if (!canPay(leaving.energy, cost)) break; // energi kurang -> aksi ditolak
         mech.doExtra(s, a);
         if (p.monsters[ACTIVE]?.uid !== leaving.uid && cost.length) { // swap benar-benar terjadi
@@ -1168,6 +1227,7 @@ export function reduce(state, a, opts = {}) {
     default:
       break;
   }
+  pendant.settle(s);             // 0) jalankan semua pendant yang terpicu
   expireFields(s);
   checkNoMonsters(s);            // 1) kalah kalau tidak punya monster (sebelum Boon)
   settlePromote(s, !!opts.sim);  // 2) pilih pengganti Active dari Bench
@@ -1220,5 +1280,6 @@ export function legalActions(s, side) {
 }
 
 const mech = createMechanics({ emit, destroyMonster, actorReady });
+const pendant = createPendantProcs({ emit, log, damageMonster, damagePlayer, healPlayer, drawCards, fillPlan, handLimit });
 export const canUltimateNow = mech.checkUltimate;
 // flip-feature

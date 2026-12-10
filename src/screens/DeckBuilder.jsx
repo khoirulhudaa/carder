@@ -7,6 +7,8 @@ import Header from '../components/Header.jsx';
 import CardDetailModal from '../components/cardDetailModal.jsx';
 import { FilterBar, useFilters } from '../components/Filters.jsx';
 import PageBg from '../components/HexField.jsx';
+import PendantBox, { MAX_PENDANTS, PendantPicker } from '../components/PendantBox.jsx';
+import { RETIRED_CARDS, getPendant } from '../data/pendants.js';
 import { ALL_CARDS, CARDS } from '../data/cards.js';
 import { KEYWORDS } from '../data/effects.js';
 import { ELEMENT_LIST, ELEMENTS } from '../data/elements.js';
@@ -48,17 +50,26 @@ const passes = (c, sel) => {
 
 const PAGE = 30; // jumlah kartu per muatan
 
-const blank = () => ({ id: 'd' + Date.now(), name: 'Deck Baru', cards: [] });
+// kartu spell netral sudah jadi pendant: buang dari isi deck lama
+// (deck lama dengan satu `pendant` otomatis dipindah ke daftar `pendants`)
+const clean = (d) => ({
+  ...d,
+  cards: d.cards.filter((id) => !RETIRED_CARDS.has(id)),
+  pendants: (d.pendants || (d.pendant ? [d.pendant] : [])).filter((id) => getPendant(id)).slice(0, MAX_PENDANTS),
+});
+
+const blank = () => ({ id: 'd' + Date.now(), name: 'Deck Baru', cards: [], pendants: [] });
 
 export default function DeckBuilder({ onBack }) {
   const { collection, decks, activeDeck, saveDeck, deleteDeck, setActiveDeck } = useStore();
   const [cur, setCur] = useState(() => {
     const d = decks.find((x) => x.id === activeDeck) || decks[0];
-    return d ? { ...d, cards: [...d.cards] } : blank();
+    return d ? clean(d) : blank();
   });
   const [saved, setSaved] = useState(JSON.stringify(cur));
   const [tab, setTab] = useState('koleksi');
   const [info, setInfo] = useState(null);
+  const [pickPendant, setPickPendant] = useState(false);
   const [toast, setToast] = useState('');
   const f = useFilters();
 
@@ -111,7 +122,7 @@ export default function DeckBuilder({ onBack }) {
     if (dirty && !window.confirm('Perubahan belum disimpan. Pindah deck?')) return;
     const d = decks.find((x) => x.id === id);
     if (!d) return;
-    const next = { ...d, cards: [...d.cards] };
+    const next = clean(d);
     setCur(next);
     setSaved(JSON.stringify(next));
   };
@@ -131,7 +142,7 @@ export default function DeckBuilder({ onBack }) {
     if (!window.confirm(`Hapus "${cur.name}"?`)) return;
     deleteDeck(cur.id);
     const rest = decks.filter((d) => d.id !== cur.id);
-    const next = rest[0] ? { ...rest[0], cards: [...rest[0].cards] } : blank();
+    const next = rest[0] ? clean(rest[0]) : blank();
     setCur(next);
     setSaved(JSON.stringify(next));
   };
@@ -141,7 +152,7 @@ export default function DeckBuilder({ onBack }) {
     say(ids.length < DECK_MIN ? `Koleksi ${ELEMENTS[el].name} belum cukup (${ids.length} kartu)` : 'Deck diisi otomatis');
   };
 
-  const list = f.apply(collection).filter((c) => passes(c, abSel));
+  const list = f.apply(collection).filter((c) => passes(c, abSel) && !RETIRED_CARDS.has(c.id));
 
   // render bertahap: tambah kartu saat scroll mendekati bawah
   const sig = `${list.length}|${list[0]?.id}|${list[list.length - 1]?.id}`;
@@ -223,6 +234,24 @@ export default function DeckBuilder({ onBack }) {
             className="rounded-md border border-white/40 bg-black/40 px-3 py-1.5 text-sm font-bold text-white outline-none focus:border-yellow-300"
             placeholder="Nama deck"
           />
+
+          {/* 3 slot pendant: kotak kecil, ketuk untuk memilih / mengganti (efek permanen sepanjang duel) */}
+          <div className="rounded-md border border-white/25 bg-black/30 p-2">
+            <div className="flex items-center gap-3">
+              {Array.from({ length: MAX_PENDANTS }, (_, i) => (
+                <PendantBox key={i} id={cur.pendants?.[i]} size={44} onClick={() => { sfx.click(); setPickPendant(true); }} />
+              ))}
+              <p className="min-w-0 flex-1 text-xs leading-snug text-white/75">
+                Pendant {cur.pendants?.length || 0}/{MAX_PENDANTS}
+                <span className="block text-[11px] text-white/55">Efek permanen dari awal sampai akhir duel.</span>
+              </p>
+            </div>
+            {(cur.pendants || []).map((id) => (
+              <p key={id} className="mt-1.5 text-[11px] leading-snug text-white/80">
+                <b className="text-yellow-200">{getPendant(id)?.name}</b> · {getPendant(id)?.desc}
+              </p>
+            ))}
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs">
             <span className={clsx('font-extrabold', check.ok ? 'text-green-300' : 'text-yellow-300')}>
@@ -311,6 +340,13 @@ export default function DeckBuilder({ onBack }) {
         </div>
       )}
       <CardDetailModal id={info} onClose={() => setInfo(null)} />
+      {pickPendant && (
+        <PendantPicker
+          value={cur.pendants}
+          onClose={() => setPickPendant(false)}
+          onPick={(ids) => { setCur((d) => ({ ...d, pendants: ids || [] })); setPickPendant(false); }}
+        />
+      )}
     </div>
   );
 }
