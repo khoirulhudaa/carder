@@ -44,6 +44,74 @@ export const handLimit = (p) => HAND_LIMIT + pendantMods(p).handBonus;
 export const isBoonHidden = (s, side) => !!s.players[side].hideBoon;
 export const isBenchHidden = (s, side) => (s.players[side].hideBench || 0) > s.turn;
 
+// ---------- Kemampuan pendant baru (dibaca langsung dari rules di pendants.js) ----------
+const pdWith = (p, key) => (p.pendants || [])
+  .map((id) => ({ id, v: PENDANT_MAP[id]?.rules?.[key] }))
+  .filter((x) => x.v);
+export const maxBoons = (p) => MAX_BOONS + pdWith(p, 'boonSlot').reduce((n, x) => n + x.v, 0);
+// kebal serangan: berlaku saat nomor giliran sama dengan immuneTurn
+export const isImmune = (s, side) => (s.players[side].immuneTurn || 0) === s.turn;
+const HARMFUL_OPS = new Set(['dmg', 'volley', 'destroy', 'stun', 'burn', 'bounce', 'drainEnergy']);
+const pdFire = (s, side, id, text) => emit(s, { type: 'pendant', side, pendant: id, text });
+
+function grantImmunity(s, side, id, why) {
+  const p = s.players[side];
+  // giliran lawan berikutnya: +1 kalau sekarang giliranmu, +2 kalau sekarang giliran lawan
+  const next = s.active === side ? s.turn + 1 : s.turn + 2;
+  p.immuneTurn = Math.max(p.immuneTurn || 0, next);
+  pdFire(s, side, id, 'Immune!');
+  log(s, `${why}: semua monster ${s.names[side]} kebal serangan di giliran lawan berikutnya.`, side);
+}
+
+function pendantOnKo(s, side, slot) {
+  const p = s.players[side];
+  if (slot === ACTIVE) {
+    pdWith(p, 'ironActive').forEach(({ id }) => grantImmunity(s, side, id, 'Active gugur'));
+  } else if (!BENCH.some((i) => p.monsters[i])) {
+    pdWith(p, 'ironBench').forEach(({ id }) => grantImmunity(s, side, id, 'Bench habis'));
+  }
+}
+
+function pendantTurnStart(s, side) {
+  if (s.simNoTraps) return;
+  const p = s.players[side];
+  const foe = s.players[opp(side)];
+  const every = (v) => p.energyCount % v === 0; // energyCount = jumlah giliran milik sendiri
+
+  pdWith(p, 'stealHand').forEach(({ id, v }) => {
+    if (!every(v) || !foe.hand.length || p.hand.length >= handLimit(p)) return;
+    const [c] = foe.hand.splice(rand(foe.hand.length), 1);
+    p.hand.push(c);
+    emit(s, { type: 'draw', side });
+    pdFire(s, side, id, 'Card stolen');
+    log(s, `${s.names[side]} mencuri ${CARDS[c.id].name} dari tangan lawan.`, side);
+  });
+  pdWith(p, 'stealDeck').forEach(({ id, v }) => {
+    if (!every(v) || !foe.deck.length || p.hand.length >= handLimit(p)) return;
+    const [c] = foe.deck.splice(rand(foe.deck.length), 1);
+    p.hand.push(c);
+    emit(s, { type: 'draw', side });
+    pdFire(s, side, id, 'Deck raided');
+    log(s, `${s.names[side]} mengambil 1 kartu dari deck lawan.`, side);
+  });
+  pdWith(p, 'tollGate').forEach(({ id, v }) => {
+    if (!every(v) || !foe.hand.length) return;
+    const [c] = foe.hand.splice(rand(foe.hand.length), 1);
+    foe.grave.push(c);
+    pdFire(s, side, id, 'Discard!');
+    log(s, `${CARDS[c.id].name} dibuang dari tangan lawan.`, opp(side));
+  });
+  pdWith(p, 'energyThief').forEach(({ id, v }) => {
+    const src = foe.monsters[ACTIVE];
+    const dst = p.monsters[ACTIVE];
+    if (!src?.energy?.length || !dst) return;
+    for (let i = 0; i < v && src.energy.length; i++) (dst.energy ||= []).push(src.energy.pop());
+    pdFire(s, side, id, 'Energy stolen');
+    emit(s, { type: 'attach', side, slot: ACTIVE, el: dst.energy[dst.energy.length - 1] });
+    log(s, `${CARDS[dst.id].name} mencuri energi dari Active lawan.`, side);
+  });
+}
+
 // ---------- Kartu energi bonus ----------
 const BONUS_BASE_CHANCE = 0.4;   // normal: 30% tiap awal giliran
 const BONUS_TRAIL_CHANCE = 0.8;  // tertinggal >= 2 poin: 60%
@@ -306,6 +374,13 @@ function damagePlayer(s, side, n) {
   const p = s.players[side];
   p.lp = Math.max(0, p.lp - n);
   emit(s, { type: 'lpdmg', side, value: n });
+  const lb = !p.lastBreathUsed && pdWith(p, 'lastBreath')[0];
+  if (p.lp <= 0 && lb) {
+    p.lastBreathUsed = true;
+    p.lp = Math.ceil(START_LP * 0.25);
+    pdFire(s, side, lb.id, 'Last Breath!');
+    log(s, `${s.names[side]} bertahan hidup dengan ${p.lp} LP!`, side);
+  }
   if (p.lp <= 0) setWinner(s, opp(side), 'LP habis');
 }
 
@@ -350,6 +425,7 @@ function destroyMonster(s, side, slot) {
   p.monsters[slot] = null;
   // Boon: monster (bukan token) mati di slot mana pun -> antre pilihan boon
   if (!d.token) (s.boonQueue ||= []).push(side);
+  if (!d.token) pendantOnKo(s, side, slot);
   m.equips.forEach((r) => p.grave.push({ uid: nid(s), id: r }));
   emit(s, { type: 'destroy', side, slot, icon: d.icon });
   log(s, `${d.name} hancur.`, side);
@@ -438,7 +514,15 @@ function runFx(s, ctx, list) {
 }
 
 function applyOne(s, ctx, e) {
-  const targets = e.to ? resolveTargets(s, ctx, e.to) : [];
+  let targets = e.to ? resolveTargets(s, ctx, e.to) : [];
+  // kebal: efek merugikan dari lawan tidak mengenai monster (LP tetap bisa kena)
+  if (HARMFUL_OPS.has(e.op)) {
+    const before = targets.length;
+    targets = targets.filter((t) => t.player || t.side === ctx.side || !isImmune(s, t.side));
+    if (before && !targets.length && e.op !== 'discard') {
+      log(s, 'Serangan tidak mempan: target sedang kebal.', opp(ctx.side));
+    }
+  }
   switch (e.op) {
     case 'dmg':
       for (const t of targets) {
@@ -461,6 +545,7 @@ function applyOne(s, ctx, e) {
       break;
     case 'volley': // tembakan acak berulang
       for (let k = 0; k < e.times; k++) {
+        if (isImmune(s, opp(ctx.side))) break;
         const t = resolveTargets(s, ctx, 'randEnemy')[0];
         if (!t) break;
         damageMonster(s, t.side, t.slot, e.n, { element: ctx.element });
@@ -689,7 +774,7 @@ function settleBoons(s, sim) {
   if (sim || s.winner || s.boonOffer || s.promote) return;
   while (s.boonQueue?.length && !s.winner) {
     const side = s.boonQueue.shift();
-    if ((s.players[side].picks?.length || 0) >= MAX_BOONS) continue; // sudah penuh
+    if ((s.players[side].picks?.length || 0) >= maxBoons(s.players[side])) continue; // sudah penuh
     if (side === 'enemy') {
       aiPickBoon(s, 'enemy');
       // efek instan Curse AI bisa membunuh Active pemain -> cek ulang sebelum lanjut
@@ -796,6 +881,7 @@ function startTurn(s, side) {
   boonTurnStart(s, side);
   if (s.winner) return;
   pendant.queue(s, side, 'turn');
+  pendantTurnStart(s, side);
   expireFields(s);
   if (p.field) {
     const f = CARDS[p.field.id];
@@ -880,6 +966,7 @@ export function canPlayCard(s, side, uid) {
   if (d.type === 'trap' && freeSlot(p.traps) < 0) return { ok: false, reason: 'Zona jebakan penuh' };
   if (d.type === 'field' && !p.monsters[ACTIVE]) return { ok: false, reason: 'Butuh monster di spot Aktif' };
   const need = d.type === 'relic' ? 'allyMonster' : d.type === 'spell' ? spellTarget(d) : null;
+  if (need === 'enemyMonster' && isImmune(s, opp(side))) return { ok: false, reason: 'Lawan sedang kebal' };
   if (need === 'enemyMonster' && !e.monsters.some(Boolean)) return { ok: false, reason: 'Lawan tak punya monster' };
   if (need === 'allyMonster' && !p.monsters.some(Boolean)) return { ok: false, reason: 'Kamu tak punya monster' };
   if (d.energyFill && !p.monsters.some((m) => fillPlan(m, d.energyFill).length)) {
@@ -922,6 +1009,7 @@ export function attackCost(d) {
 
 export function canAttack(s, side, slot) {
   if (ONLY_ACTIVE_ACTS && slot !== ACTIVE) return false;
+  if (isImmune(s, opp(side))) return false; // lawan sedang kebal serangan
   if (s.turn <= 1 && !pendantMods(s.players[side]).firstStrike) return false;
   if (!actorReady(s, side, slot)) return false;
   const m = s.players[side].monsters[slot];
@@ -949,6 +1037,7 @@ export function canSkill(s, side, slot) {
   if (!canPay(m.energy, skillCost(CARDS[m.id]))) return { ok: false, reason: 'Energi belum cukup' };
   if (sk.t === 'enemyMonster' && !s.players[opp(side)].monsters.some(Boolean)) return { ok: false, reason: 'Tidak ada target' };
   if (sk.t === 'allyMonster' && !s.players[side].monsters.some(Boolean)) return { ok: false, reason: 'Tidak ada target' };
+  if (sk.t === 'enemyMonster' && isImmune(s, opp(side))) return { ok: false, reason: 'Lawan sedang kebal' };
   return { ok: true, need: sk.t };
 }
 

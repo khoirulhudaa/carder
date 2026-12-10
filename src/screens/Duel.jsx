@@ -7,7 +7,6 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BoonPicker, { BoonCardFace, BoonIcons } from '../components/BoonPicker.jsx';
 import Card, { AbilityBadge } from '../components/Card.jsx';
-import { fillPlan } from '../engine/engine.js';
 import CardBackFace from '../components/cardBackFace.jsx';
 import CardDetailModal from '../components/cardDetailModal.jsx';
 import CutIns from '../components/CutIn.jsx';
@@ -15,14 +14,16 @@ import DuelLog from '../components/duelLog.jsx';
 import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
 import FlipCard, { FLIP_MS } from '../components/FlipCard.jsx';
 import HandFan from '../components/handFan.jsx';
-import ResultModal from '../components/ResultModal.jsx';
 import { HexField } from '../components/HexField.jsx';
 import MobileBoon from '../components/mobileBoon.jsx';
 import { Floats, TILE_SIZE } from '../components/MonsterTile.jsx';
+import PeekPanel from '../components/PeekPanel.jsx';
+import PendantBox, { MAX_PENDANTS, PendantDetail } from '../components/PendantBox.jsx';
+import PendantFx, { PENDANT_FX_MS } from '../components/PendantFx.jsx';
+import ResultModal from '../components/ResultModal.jsx';
 import { BOONS } from '../data/boons.js';
 import { CARDS } from '../data/cards.js';
 import { describeCard } from '../data/describe.js';
-import { isBenchHidden, isBoonHidden } from '../engine/engine.js';
 import { KEYWORDS } from '../data/effects.js';
 import { ELEMENTS } from '../data/elements.js';
 import { ABILITIES, FLIP_MULT, abilityOf, canUseAbility } from '../engine/abilities.js';
@@ -33,25 +34,22 @@ import {
 } from '../engine/constants.js';
 import { canPay, retreatCost, skillCost } from '../engine/energy.js';
 import {
-  KO_TO_WIN, MAX_BOONS, attackTargets,
+  KO_TO_WIN, attackTargets,
   canAttachEnergy,
   canAttack,
   canPlayCard,
   canSkill,
   canUltimateNow,
-  createGame, needsOpening, reduce,
+  createGame, fillPlan, isBenchHidden, isBoonHidden, isImmune, maxBoons, needsOpening, reduce,
   statsOf, whyCannotAct
 } from '../engine/engine.js';
 import { canEvolve } from '../engine/evolution.js';
 import { canSwap } from '../engine/lanes.js';
+import { discountRetreat } from '../engine/pendant.js';
 import { explainAction, startEntries } from '../lib/explain.js';
 import { sfx } from '../lib/sfx.js';
 import { sfxx } from '../lib/sfxfx.js';
 import { makeFxRunner } from '../lib/vfx.js';
-import PendantBox, { MAX_PENDANTS, PendantDetail } from '../components/PendantBox.jsx';
-import { discountRetreat } from '../engine/pendant.js';
-import PeekPanel from '../components/PeekPanel.jsx';
-import PendantFx, { PENDANT_FX_MS } from '../components/PendantFx.jsx';
 import { useStore } from '../store/useStore.js';
 
 const BADGE_BLUE = 'inline-flex items-center gap-1 rounded-md border border-sky-200/80 bg-gradient-to-b from-[#3aa7ea] via-[#1b73c4] to-[#125aa3] px-2 py-0.5 font-extrabold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.5),0_2px_0_#0a3d73,0_3px_6px_rgba(0,0,0,.3)] [text-shadow:0_1px_0_rgba(0,0,0,.4)]';
@@ -230,6 +228,9 @@ function Strip({ g, side, onInspect, onTrapDetail, dropState, onDragOver, onDrag
           🙈 Bench · {Math.ceil((p.hideBench - g.turn) / 2)}
         </span>
       )}
+      {(p.immuneTurn || 0) >= g.turn && (
+        <span className="chip !px-2 !py-0.5" title="Cannot be attacked on the opponent's next turn">🛡️ Immune</span>
+      )}
       <BoonIcons player={p} />
     </div>
   );
@@ -251,7 +252,7 @@ function BoonColumn({ g, side, onDetail }) {
           : { left: `calc(50% + ${u} * 6.2)` }),
       }}
     >
-      {Array.from({ length: MAX_BOONS }, (_, i) => {
+    {Array.from({ length: maxBoons(g.players[side]) }, (_, i) => {
         const boon = BOONS[picks[i]];
         if (!boon) {
           return <div key={i} style={box} className="empty-slot shrink-0 rounded-[3px] border border-dashed border-white/70 bg-white/30" title="Empty boon slot" />;
@@ -1061,6 +1062,7 @@ export default function Duel({ config, onExit, onRematch }) {
   const clearSel = () => { setSel(null); if (!promoting) setMode(null); };
 
   function attackReason(slot) {
+    if (isImmune(g, 'enemy')) return 'Opponent is immune to attacks this turn';
     if (slot !== ACTIVE) return 'Only the Active monster can attack';
     if (g.turn <= 1) return 'No attacking on the first turn';
     const m = me.monsters[slot];

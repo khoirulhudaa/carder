@@ -49,6 +49,14 @@ const RULE_TEXT = {
   bonusChance: (n) => `Bonus energy cards +${Math.round(n * 100)}% more often.`,
   bonusMax: (n) => `+${n} bonus energy card per duel.`,
   handBonus: (n) => `Hand limit +${n}.`,
+  stealHand: (n) => `Every ${n} of your turns, steal a random card from the opponent's hand.`,
+  stealDeck: (n) => `Every ${n} of your turns, take a random card from the opponent's deck.`,
+  tollGate: (n) => `Every ${n} of your turns, the opponent discards a random card.`,
+  energyThief: (n) => `At the start of your turn, move ${n} energy from the enemy Active to yours.`,
+  ironActive: () => "When your Active is KO'd, your monsters can't be attacked next turn.",
+  ironBench: () => "When your last Bench monster is KO'd, your monsters can't be attacked next turn.",
+  boonSlot: (n) => `+${n} Boon slot.`,
+  lastBreath: () => 'Once per duel, when your LP would hit 0, stay alive with 25% LP.',
   firstStrike: () => 'Your opening monster can attack on its first turn.',
   openingDraw: (n) => `+${n} card in your opening hand.`,
   foeOpeningMinus: (n) => `Opponent starts with ${n} fewer card.`,
@@ -95,6 +103,17 @@ const PENDANT_IMG = {
   pd_insinyur: 23,        // Engineer Voltz
   pd_pelatih: 25,         // Coach Granite
   pd_pengintai: 27,       // Scout Kestrel
+    // pendant lama yang belum punya gambar
+  pd_penjaga: 28, pd_penjelajah: 29, pd_petani: 30, pd_profesor: 31,
+  pd_boots: 32, pd_pouch: 33, pd_scout: 34, pd_perisai: 35,
+  pd_kadet: 36, pd_medis: 37, pd_nelayan: 38, pd_peneliti: 39,
+  // pendant baru
+  pd_eclipse: 40, pd_phoenix: 41, pd_worldtree: 42, pd_hourglass: 43,
+  pd_thorncrest: 44, pd_bloodfang: 45, pd_stormhorn: 46, pd_mirrorshard: 47,
+  pd_tidecharm: 48, pd_luckycoin: 49,
+  pd_lantern: 50, pd_anvil: 51, pd_compass: 52, pd_warbell: 53,
+  pd_mosslocket: 54, pd_embercoal: 55,
+  pd_ribbon: 56, pd_buckler: 57, pd_whistle: 58, pd_candle: 59,
 };
 
 const P = (id, name, rank, icon, flavor, rules, procs) => ({
@@ -116,7 +135,7 @@ export const PENDANTS = [
   // ============================ S+ ============================
   P('pd_vial', 'Overcharge Vial', 'S+', '⚗️', 'Setetes terakhir yang mengubah segalanya.', {},
     [t('turn', 'energy', 1, 'active', 2), t('foeKo', 'energy', 1)]),
-  P('pd_seal', "Champion's Seal", 'S+', '👑', 'Segel juara membuka jalan lebih awal.', { handBonus: 1, firstStrike: true },
+  P('pd_seal', "Champion's Seal", 'S+', '👑', 'Satu tempat lagi untuk berkah juara.', { handBonus: 1, firstStrike: true, boonSlot: 1 },
     [t('turn', 'shield', 1, 'active', 2), t('foeKo', 'draw', 1)]),
   C('sp_supernova', 'pd_supernova', 'Starfall Nova', 'S+', '🌠', 'Bintang mati demi menerangi pasukannya.', {},
     [t('turn', 'dmg', 20, 'all', 2), t('turn', 'heal', 20, 'all', 2), t('allyKo', 'dmg', 20, 'all')]),
@@ -132,14 +151,14 @@ export const PENDANTS = [
   // ============================ S ============================
   P('pd_prism', 'Prism Lens', 'S', '🔮', 'Cahaya selalu menemukan warna yang hilang.', { adaptive: true },
     [t('draw', 'heal', 15, 'active')]),
-  P('pd_siphon', 'Siphon Ring', 'S', '💍', 'Tenaga mengalir ke garis depan.', {},
-    [t('turn', 'pull', 1), t('foeKo', 'energy', 1)]),
+  P('pd_siphon', 'Siphon Ring', 'S', '💍', 'Tenaga lawan mengalir ke jarimu.', { energyThief: 1 },
+    [t('foeKo', 'energy', 1)]),
   C('sp_bangkit', 'pd_bangkit', 'Revive Rite', 'S', '⚰️', 'Yang gugur dipanggil kembali.', { reviveOnce: true },
     [t('allyKo', 'heal', 30, 'all')]),
   C('trn_kapten', 'pd_kapten', 'Captain Aurelia', 'S', '⚓', 'Komandonya jelas, pasukannya tak ragu.', {},
     [t('turn', 'atk', 10, 'all', 2), t('attack', 'shield', 1, 'active', 2)]),
-  C('trn_kolektor', 'pd_kolektor', 'Collector Vesper', 'S', '🗃️', 'Koleksinya tak ada habisnya.', {},
-    [t('turn', 'draw', 1, 'active', 2), t('draw', 'healLp', 20)]),
+  C('trn_kolektor', 'pd_kolektor', 'Collector Vesper', 'S', '🗃️', 'Koleksinya tak ada habisnya, termasuk milik orang lain.', { stealDeck: 2 },
+    [t('draw', 'healLp', 20)]),
   C('trn_peledak', 'pd_peledak', 'Blaster Rex', 'S', '💣', 'Subtil bukan keahliannya.', {},
     [t('turn', 'dmg', 15, 'all', 2), t('anyKo', 'dmgLp', 30)]),
   C('trn_pemburu', 'pd_pemburu', 'Hunter Draven', 'S', '🏹', 'Satu buruan, satu anak panah.', {},
@@ -166,16 +185,16 @@ export const PENDANTS = [
     [t('turn', 'energy', 1, 'active', 3), t('foeKo', 'energy', 1)]),
   C('trn_bijak', 'pd_bijak', 'Sage Elowen', 'A', '🔮', 'Satu mantra tua, seluruh arena bergetar.', {},
     [t('turn', 'dmg', 10, 'all', 2)]),
-  C('trn_detektif', 'pd_detektif', 'Detective Noir', 'A', '🕵️', 'Setiap rahasia lawan terbongkar.', { foeOpeningMinus: 1 },
-    [t('turn', 'drain', 1, 'active', 3), t('draw', 'dmg', 10, 'random', 2)]),
+  C('trn_detektif', 'pd_detektif', 'Detective Noir', 'A', '🕵️', 'Setiap rahasia lawan terbongkar, lalu dibuang.', { tollGate: 2, foeOpeningMinus: 1 },
+    [t('draw', 'dmg', 10, 'random', 2)]),
   C('trn_insinyur', 'pd_insinyur', 'Engineer Voltz', 'A', '🛠️', 'Setiap monster bisa di-upgrade.', {},
     [t('summon', 'shield', 1, 'src'), t('turn', 'def', 10, 'all', 3)]),
   C('trn_pelatih', 'pd_pelatih', 'Coach Granite', 'A', '🧢', 'Latihan keras hari ini, juara esok hari.', {},
     [t('summon', 'hp', 20, 'src'), t('turn', 'atk', 10, 'all', 3)]),
   C('trn_pengintai', 'pd_pengintai', 'Scout Kestrel', 'A', '🔭', 'Melihat celah sebelum lawan sadar.', {},
     [t('attack', 'stun', 1, 'active', 3)]),
-  C('trn_penjaga', 'pd_penjaga', 'Warden Basalt', 'A', '🛡️', 'Tak satu pun lewat tanpa izinnya.', {},
-    [t('turn', 'shield', 1, 'active', 2), t('allyKo', 'def', 10, 'all')]),
+  C('trn_penjaga', 'pd_penjaga', 'Warden Basalt', 'A', '🛡️', 'Saat benteng terakhir runtuh, gerbang tertutup.', { ironBench: true },
+    [t('turn', 'shield', 1, 'active', 2)]),
   C('trn_penjelajah', 'pd_penjelajah', 'Ranger Sage', 'A', '🧭', 'Jalan pintas yang hanya ia kenal.', { openingDraw: 1 },
     [t('turn', 'energy', 1, 'active', 3), t('turn', 'draw', 1, 'active', 3)]),
   C('trn_petani', 'pd_petani', 'Farmer Willa', 'A', '👩‍🌾', 'Panen besar untuk semua yang lapar.', {},
@@ -200,6 +219,54 @@ export const PENDANTS = [
     [t('draw', 'heal', 15, 'weakest')]),
   C('trn_peneliti', 'pd_peneliti', 'Researcher Maple', 'B', '🧑‍🔬', 'Catatan kecil, manfaat besar.', { openingDraw: 1 },
     [t('draw', 'healLp', 20)]),
+
+      // ============================ S+ (baru) ============================
+  P('pd_eclipse', 'Eclipse Pendant', 'S+', '🌑', 'Saat bulan menutup matahari, lawan berhenti bernapas.', {},
+    [t('turn', 'stun', 1, 'active', 3), t('foeKo', 'heal', 30, 'all'), t('foeKo', 'shield', 1, 'active')]),
+  P('pd_phoenix', 'Phoenix Feather', 'S+', '🪶', 'Dari abu, selalu ada api yang kembali.', { reviveOnce: true, ironActive: true, handBonus: 1 },
+    [t('allyKo', 'draw', 1)]),
+  P('pd_worldtree', 'World Tree Seed', 'S+', '🌳', 'Satu benih, satu hutan yang menjaga pasukanmu.', {},
+    [t('turn', 'heal', 20, 'all'), t('turn', 'hp', 10, 'active', 2), t('summon', 'heal', 30, 'src')]),
+  P('pd_hourglass', 'Chrono Hourglass', 'S+', '⏳', 'Pasir waktu jatuh lebih lambat untuk pemiliknya.', { firstStrike: true, openingDraw: 1 },
+    [t('turn', 'draw', 1, 'active', 3), t('turn', 'energy', 1, 'active', 2)]),
+
+  // ============================ S (baru) ============================
+  P('pd_thorncrest', 'Thorn Crest', 'S', '🌵', 'Yang menyentuhnya, ikut berdarah.', {},
+    [t('allyKo', 'dmg', 20, 'all'), t('summon', 'def', 10, 'src'), t('turn', 'shield', 1, 'active', 3)]),
+  P('pd_bloodfang', 'Bloodmoon Fang', 'S', '🦷', 'Setiap gigitan mengembalikan tenaga.', {},
+    [t('attack', 'healLp', 20), t('attack', 'heal', 15, 'src'), t('foeKo', 'atk', 10, 'active')]),
+  P('pd_stormhorn', 'Stormcaller Horn', 'S', '📯', 'Satu tiupan, badai menjawab.', {},
+    [t('attack', 'dmg', 10, 'random'), t('turn', 'dmg', 10, 'all', 3), t('foeKo', 'dmgLp', 20)]),
+  P('pd_mirrorshard', 'Mirror Shard', 'S', '🪞', 'Pecahan cermin yang menyalin kartu lawan.', { stealHand: 2 },
+    [t('summon', 'shield', 1, 'src')]),
+  P('pd_tidecharm', 'Tidal Charm', 'S', '🌊', 'Pasang membawa tenaga, surut membawa pergi beban.', { retreatDiscount: 1 },
+    [t('turn', 'pull', 1, 'active', 2), t('summon', 'energy', 1, 'src', 2)]),
+  P('pd_luckycoin', 'Lucky Coin', 'S', '🪙', 'Selalu jatuh di sisi yang menguntungkan.', { bonusChance: 0.25, bonusMax: 1 },
+    [t('draw', 'energy', 1, 'active', 3), t('foeKo', 'draw', 1)]),
+
+  // ============================ A (baru) ============================
+  P('pd_lantern', 'Ghost Lantern', 'A', '🏮', 'Cahayanya menarik tenaga dari yang tak terlihat.', { foeOpeningMinus: 1 },
+    [t('turn', 'drain', 1, 'active', 3)]),
+  P('pd_anvil', 'Iron Anvil', 'A', '🔨', 'Setiap monster ditempa sebelum maju.', {},
+    [t('summon', 'atk', 20, 'src'), t('turn', 'def', 10, 'active', 2)]),
+  P('pd_compass', 'Wayfinder Compass', 'A', '🧭', 'Selalu tahu kapan harus mundur.', { openingDraw: 1, retreatDiscount: 1 },
+    [t('turn', 'autoSwap'), t('summon', 'draw', 1, 'active', 2)]),
+  P('pd_warbell', 'Warbell', 'A', '🔔', 'Dentangnya membangkitkan semangat, juga amarah.', {},
+    [t('attack', 'atk', 10, 'all', 2), t('allyKo', 'dmgLp', 20)]),
+  P('pd_mosslocket', 'Mossy Locket', 'A', '🌿', 'Yang paling lemah dirawat lebih dulu.', {},
+    [t('turn', 'heal', 20, 'weakest'), t('draw', 'heal', 10, 'all')]),
+  P('pd_embercoal', 'Ember Coal', 'A', '🔥', 'Bara kecil yang tak pernah padam.', {},
+    [t('turn', 'dmg', 10, 'random', 2), t('attack', 'dmgLp', 10)]),
+
+  // ============================ B (baru) ============================
+  P('pd_ribbon', 'Lucky Ribbon', 'B', '🎀', 'Pita kecil, ruang lebih besar.', { handBonus: 1 },
+    [t('draw', 'heal', 10, 'active')]),
+  P('pd_buckler', 'Pocket Buckler', 'B', '🛡️', 'Perisai kecil untuk yang baru datang.', {},
+    [t('summon', 'shield', 1, 'src', 2), t('allyKo', 'heal', 15, 'all')]),
+  P('pd_whistle', 'Silver Whistle', 'B', '🎵', 'Peluit yang memanggil keberanian.', { openingDraw: 1 },
+    [t('summon', 'atk', 10, 'src')]),
+  P('pd_candle', 'Hope Candle', 'A', '🕯️', 'Nyalanya kecil, tapi tak pernah padam.', { lastBreath: true },
+    [t('allyKo', 'healLp', 30), t('turn', 'healLp', 10, 'active', 2)]),
 ];
 
 export const PENDANT_MAP = Object.fromEntries(PENDANTS.map((p) => [p.id, p]));
