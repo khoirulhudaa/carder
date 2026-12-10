@@ -703,6 +703,19 @@ spell('trn_peramal', 'Seer Mirelle', 'netral', 'E', 2, null, [{ op: 'peekHand' }
 spell('trn_kartografer', 'Pathfinder Orin', 'netral', 'R', 1, null, [{ op: 'peekDeck', n: 3 }], '🗺️', 'Ia sudah membaca jalan sebelum lawan melangkah.', {
   tag: 'TRAINER', desc: "Look at the top 3 cards of your opponent's deck (their next draws) until the end of your turn.",
 });
+// ---------- KABUT / PENANGKAL PENGLIHATAN ----------
+spell('trn_kabut', 'Veilweaver Ondine', 'netral', 'E', 3, null, [{ op: 'hideBoon' }], '🌫️',
+  'Yang tak terlihat tak bisa dilawan.', {
+  tag: 'TRAINER', desc: 'Your opponent can no longer see any of your Boon cards.',
+});
+spell('trn_tirai', 'Shroud Warden Nox', 'netral', 'E', 3, null, [{ op: 'hideBench', turns: 3 }], '🎭',
+  'Barisan belakangmu lenyap dari pandangan.', {
+  tag: 'TRAINER', desc: 'Your opponent cannot see your Bench cards for 3 turns.',
+});
+spell('trn_jernih', 'Clearsight Aria', 'netral', 'R', 2, null, [{ op: 'cleanseSight' }], '🔆',
+  'Satu cahaya, semua kabut sirna.', {
+  tag: 'TRAINER', desc: 'Remove all vision-hiding effects. Everything is visible again.',
+});
 
 // ---------- ITEM ----------
 trn('trn_ramuanagung', 'Hyper Elixir', 'R', 2, 'allyMonster', [heal('T', 1200)], '🍶', 'Setetes saja, luka terdalam pun menutup.', '#e11d48', '#4c0519');
@@ -1082,6 +1095,7 @@ const TRAINER_IMG = {
   // ---------- trainer pengintai (tr97–tr98) ----------
   trn_peramal: 97,         // Seer Mirelle
   trn_kartografer: 98,     // Pathfinder Orin
+  trn_kabut: 99, trn_tirai: 100, trn_jernih: 101,
 };
 
 LIST.forEach((c) => {

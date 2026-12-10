@@ -17,6 +17,7 @@ export const MAX_BOONS = 3; // maksimal Boon yang bisa dipilih tiap pemain
 const BOON_AT_START = false;
 // kartu yang selalu ikut di deck lawan (kosongkan [] kalau tidak mau)
 const FOE_EXTRA_CARDS = ['trn_peramal', 'trn_kartografer'];
+const PLAYER_EXTRA_CARDS = [];
 
 export const opp = (side) => (side === 'player' ? 'enemy' : 'player');
 const round10 = (n) => Math.round(n / 10) * 10;
@@ -40,6 +41,8 @@ function shuffle(a) {
 const freeSlot = (arr) => arr.findIndex((x) => !x);
 // batas tangan + bonus pendant
 export const handLimit = (p) => HAND_LIMIT + pendantMods(p).handBonus;
+export const isBoonHidden = (s, side) => !!s.players[side].hideBoon;
+export const isBenchHidden = (s, side) => (s.players[side].hideBench || 0) > s.turn;
 
 // ---------- Kartu energi bonus ----------
 const BONUS_BASE_CHANCE = 0.4;   // normal: 30% tiap awal giliran
@@ -161,13 +164,16 @@ export function createGame({
     energyBag: [],
     energyUpcoming: null, // energi giliran berikutnya (preview, yang benar-benar akan dipakai)
     energyCount: 0,
+    hideBoon: false,   // Boon disembunyikan dari lawan
+    hideBench: 0, 
     // --- sistem Boon ---
     boons: [], // Blessing milik sisi ini
     curses: [], // Curse yang menimpa sisi ini (dipilih lawan)'
     prizes: [], // id kartu lawan yang sudah dikalahkan sisi ini
     picks: [], // Boon yang DIPILIH sisi ini (Blessing maupun Curse)
   });
-  s.players.player = mk(playerDeck, playerPendants);
+  const extraMine = PLAYER_EXTRA_CARDS.filter((id) => CARDS[id] && !playerDeck.includes(id));
+  s.players.player = mk([...playerDeck, ...extraMine], playerPendants);
   const extra = FOE_EXTRA_CARDS.filter((id) => CARDS[id] && !enemyDeck.includes(id));
   s.players.enemy = mk([...enemyDeck, ...extra], foePendants);
 
@@ -603,6 +609,22 @@ function applyOne(s, ctx, e) {
       s.players[ctx.side].peekDeck = { turn: s.turn, n: e.n };
       log(s, `${s.names[ctx.side]} mengintip ${e.n} kartu teratas deck lawan.`, ctx.side);
       break;
+    case 'hideBoon':
+      s.players[ctx.side].hideBoon = true;
+      log(s, `${s.names[ctx.side]} menyembunyikan semua Boon-nya dari lawan.`, ctx.side);
+      break;
+    case 'hideBench':
+      // 1 giliran = 1 giliran lawan, jadi 3 giliran = 6 nomor giliran global
+      s.players[ctx.side].hideBench = s.turn + (e.turns ?? 3) * 2;
+      log(s, `${s.names[ctx.side]} menyembunyikan Bench-nya selama ${e.turns ?? 3} giliran.`, ctx.side);
+      break;
+    case 'cleanseSight':
+      for (const sd of ['player', 'enemy']) {
+        s.players[sd].hideBoon = false;
+        s.players[sd].hideBench = 0;
+      }
+      log(s, 'Semua efek penglihatan dihapus. Semuanya terlihat normal kembali.', ctx.side);
+      break;
     case 'negate':
       ctx.negated = true;
       break;
@@ -645,8 +667,11 @@ function applyBoon(s, picker, id) {
   const target = b.kind === 'blessing' ? picker : opp(picker);
   const tp = s.players[target];
   (b.kind === 'blessing' ? (tp.boons ||= []) : (tp.curses ||= [])).push(id);
-  emit(s, { type: 'boon', side: target, id, name: b.name, kind: b.kind });
-  log(s, `${s.names[picker]} memilih ${b.kind === 'blessing' ? 'Berkat' : 'Kutukan'} ${b.name}.`, picker);
+  const secret = picker === 'enemy' && s.players.enemy.hideBoon;
+  emit(s, { type: 'boon', side: target, id, name: secret ? '???' : b.name, kind: b.kind });
+  log(s, secret
+    ? `${s.names[picker]} memilih sebuah Boon (tersembunyi).`
+    : `${s.names[picker]} memilih ${b.kind === 'blessing' ? 'Berkat' : 'Kutukan'} ${b.name}.`, picker);
   if (b.instant) runFx(s, { side: picker, src: null, element: null }, b.instant);
 }
 

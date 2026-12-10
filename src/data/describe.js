@@ -42,6 +42,12 @@ function one(e) {
       return `Hancurkan ${TO[to]}`;
     case 'stun':
       return `${TO[to]} membeku (tak bisa beraksi 1 giliran)`;
+    case 'hideBoon':
+      return 'Lawan tidak bisa melihat semua kartu Boon-mu';
+    case 'hideBench':
+      return `Lawan tidak bisa melihat kartu Bench-mu selama ${e.turns ?? 3} giliran`;
+    case 'cleanseSight':
+      return 'Hapus semua efek penglihatan, semuanya terlihat normal kembali';
     case 'burn':
       return `Bakar ${TO[to]} (${e.n} dmg, 3 giliran)`;
     case 'shield':

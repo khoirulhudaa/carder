@@ -171,7 +171,7 @@ function HealBadge({ card }) {
 // info di pojok kiri bawah thumbnail: ATK, DEF, dan pasif (keyword)
 function StatBadge({ atk, def }) {
   if (atk == null && def == null) return null;
-  const chip = 'flex items-center gap-[0.2em] rounded-md skew-x-[-9deg] transform border border-white/70 bg-slate-950/80 px-[0.18em] pb-[3px] pt-[3.1px] leading-none text-white';
+  const chip = 'stat-chip flex items-center gap-[0.2em] rounded-md skew-x-[-9deg] transform border border-white/70 bg-slate-950/80 px-[0.18em] pb-[3px] pt-[3.1px] leading-none text-white';
   return (
     <div className="pointer-events-none absolute bottom-[0.35em] left-[0.2em] z-10 flex flex-col items-start gap-[0.1em]">
       <div className="flex items-center gap-[0.1em]">

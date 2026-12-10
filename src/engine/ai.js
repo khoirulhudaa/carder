@@ -70,6 +70,15 @@ function peekBonus(s, side, a) {
   const op = CARDS[card?.id]?.fx?.[0]?.op;
   const me = s.players[side];
   const foe = s.players[opp(side)];
+  if (op === 'hideBoon') return !me.hideBoon ? 30 : 0;
+  if (op === 'hideBench') {
+    const hasBench = me.monsters.some((m, i) => m && i > 0);
+    return hasBench && (me.hideBench || 0) <= s.turn ? 30 : 0;
+  }
+  if (op === 'cleanseSight') {
+    const hid = (p) => p.hideBoon || (p.hideBench || 0) > s.turn;
+    return hid(foe) && !hid(me) ? 30 : 0;
+  }
   if (op === 'peekHand') return me.peekHand !== s.turn && foe.hand.length ? 30 : 0;
   if (op === 'peekDeck') return me.peekDeck?.turn !== s.turn && foe.deck.length ? 30 : 0;
   return 0;

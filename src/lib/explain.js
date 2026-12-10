@@ -1,5 +1,6 @@
 import { CARDS } from '../data/cards.js';
-import { statsOf } from '../engine/engine.js';
+import { ACTIVE } from '../engine/constants.js';
+import { isBenchHidden, statsOf } from '../engine/engine.js';
 
 /**
  * Menjelaskan APA yang terjadi setelah satu aksi dan KENAPA.
@@ -46,8 +47,12 @@ export function explainAction(prev, next, a) {
   let baseCause = '';
   let attackCtx = null;
   let sawBounce = false;
+  // slot Bench lawan yang sedang disembunyikan dari pemain
+  const benchHidden = isBenchHidden(prev, 'enemy') || isBenchHidden(next, 'enemy');
+  const hiddenSlot = (side, slot) => benchHidden && side === 'enemy' && slot != null && slot !== ACTIVE;
 
   const mname = (side, slot) => {
+    if (hiddenSlot(side, slot)) return 'Monster Bench (lawan)';
     const m = monAt(prev, side, slot) || monAt(next, side, slot);
     return `${m ? cname(m.id) : 'Monster'} (${who(side)})`;
   };
@@ -100,6 +105,20 @@ export function explainAction(prev, next, a) {
       cause = baseCause = `Skill ${d.skill.name} dari ${d.name} (${who(A)})`;
       push('aksi', A, `${d.name} (${who(A)}) memakai skill ${d.skill.name}`);
     }
+  } else if (d.type === 'monster') {
+      // monster musuh yang tidak mendarat di Active = masuk Bench
+      const toBench = benchHidden && A === 'enemy' && next.players.enemy.monsters[ACTIVE]?.uid !== card.uid;
+      push('aksi', A, toBench
+        ? 'Lawan memanggil sebuah monster ke Bench (tersembunyi)'
+        : `${Who(A)} memanggil ${d.name} (${a.pos === 'def' ? 'posisi bertahan' : 'posisi menyerang'})`);
+    } else if (d.type === 'relic') {
+      const t = a.target;
+      if (hiddenSlot(A, t)) {
+        push('aksi', A, 'Lawan memasang sebuah relik ke monster Bench (tersembunyi)');
+      } else {
+        const bonus = [d.atk && `ATK ${sgn(d.atk)}`, d.def && `DEF ${sgn(d.def)}`, d.hp && `HP ${sgn(d.hp)}`, ...(d.kw || [])].filter(Boolean).join(', ');
+        push('aksi', A, `${Who(A)} memasang relik ${d.name}${t != null ? ` ke ${mname(A, t)}` : ''}${bonus ? `: ${bonus}` : ''}`);
+      }
   } else if (a.type === 'ATTACK') {
     const am = monAt(prev, A, a.slot);
     const ad = am && CARDS[am.id];
@@ -186,8 +205,12 @@ export function explainAction(prev, next, a) {
         if (m) {
           hp[k] = m.maxHp ?? m.hp;
           const d = CARDS[m.id];
-          if (a.type !== 'PLAY' || d?.type !== 'monster') push('hp', e.side, `${cname(m.id)} (${who(e.side)}) muncul di papan`, cause);
-          if (d?.onSummon) cause = `Efek saat dipanggil: ${d.name}`;
+          if (a.type !== 'PLAY' || d?.type !== 'monster') {
+            push('hp', e.side, hiddenSlot(e.side, e.slot)
+              ? 'Sebuah monster (lawan) muncul di Bench'
+              : `${cname(m.id)} (${who(e.side)}) muncul di papan`, cause);
+          }
+          if (d?.onSummon) cause = hiddenSlot(e.side, e.slot) ? 'Efek saat dipanggil' : `Efek saat dipanggil: ${d.name}`;
         }
         break;
       }
@@ -252,7 +275,7 @@ export function explainAction(prev, next, a) {
         touched.add(k);
         const m = monAt(prev, e.side, e.slot) || monAt(next, e.side, e.slot);
         push('hp', e.side, `${mname(e.side, e.slot)} hancur`, lastCause[k] || cause);
-        if (m && CARDS[m.id]?.onDeath) cause = `Efek saat hancur: ${CARDS[m.id].name}`;
+        if (m && CARDS[m.id]?.onDeath) cause = hiddenSlot(e.side, e.slot) ? 'Efek saat hancur' : `Efek saat hancur: ${CARDS[m.id].name}`;
         break;
       }
       default:

@@ -116,6 +116,15 @@
   border-color: rgba(255,255,255,.35) !important;
 }
 
+/* badge ATK/DEF di thumbnail: tetap putih di atas chip gelap */
+.trainer-face .stat-chip,
+.trainer-face .stat-chip span,
+.neutral-face .stat-chip,
+.neutral-face .stat-chip span {
+  color: #fff !important;
+  text-shadow: none !important;
+}
+
 /* badge jenis kartu non-monster (Spell, Trap, Relic, Field): teks putih */
 .trainer-face span.type-badge.type-badge,
 .neutral-face span.type-badge.type-badge {

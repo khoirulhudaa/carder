@@ -8,12 +8,43 @@ import { setMuted } from '../lib/sfx.js';
 
 export const SELL_VALUE = { C: 10, R: 30, E: 80, L: 250 };
 
+// kartu baru yang diberikan sekali ke semua pemain
+const NEW_CARDS = ['trn_kabut', 'trn_tirai', 'trn_jernih'];
+
+// beri kartu ke koleksi (penuh sesuai batas salinan) dan masukkan ke deck aktif
+// dengan menukar kartu non-monster dari belakang, supaya jumlah kartu deck tidak berubah
+function withNewCards(s) {
+  const collection = { ...s.collection };
+  NEW_CARDS.forEach((id) => {
+    if (CARDS[id]) collection[id] = Math.max(collection[id] || 0, copyLimit(CARDS[id]));
+  });
+
+  const decks = s.decks.map((d) => {
+    if (d.id !== s.activeDeck) return d;
+    const toAdd = NEW_CARDS.filter((id) => CARDS[id] && !d.cards.includes(id));
+    if (!toAdd.length) return d;
+    const cards = [...d.cards];
+    for (const id of toAdd) {
+      let i = -1;
+      for (let k = cards.length - 1; k >= 0; k--) {
+        if (CARDS[cards[k]]?.type !== 'monster' && !NEW_CARDS.includes(cards[k])) { i = k; break; }
+      }
+      if (i < 0) i = cards.length - 1;
+      cards[i] = id;
+    }
+    return { ...d, cards };
+  });
+
+  return { collection, decks, grantedNew: true };
+}
+
 const initial = {
   started: false,
   gold: 0,
   collection: {},
   decks: [],
   activeDeck: null,
+  grantedNew: false,
   stats: { wins: 0, losses: 0, streak: 0, best: 0 },
   muted: false,
   packsOpened: 0,
@@ -50,6 +81,7 @@ export const useStore = create(
           activeDeck: null,
         });
         set((s) => ({ activeDeck: s.decks[0].id }));
+        set((s) => withNewCards(s));
       },
 
       addCards: (ids) =>
@@ -58,6 +90,8 @@ export const useStore = create(
           ids.forEach((i) => { c[i] = (c[i] || 0) + 1; });
           return { collection: c };
         }),
+
+      grantNewCards: () => set((s) => (s.started && !s.grantedNew ? withNewCards(s) : {})),
 
       buyPack: (element = null) => {
         const s = get();
@@ -133,7 +167,11 @@ export const useStore = create(
     }),
     {
       name: 'elementra-save-v1',
-      onRehydrateStorage: () => (state) => { if (state) setMuted(state.muted); },
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        setMuted(state.muted);
+        queueMicrotask(() => state.grantNewCards());
+      },
     },
   ),
 );
