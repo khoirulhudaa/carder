@@ -166,7 +166,6 @@ export function PendantPicker({ value = [], onPick, onClose }) {
             </>
           )}
         </div>
-        <p className="text-[11px] text-white/60">Arahkan kursor untuk melihat efek, ketuk untuk memasang / melepas. Maksimal {MAX_PENDANTS}. Efeknya berlaku dari awal sampai akhir duel.</p>
         <div className="flex gap-2">
           <button className="btn btn-sm flex-1" onClick={() => setChosen([])}>Kosongkan</button>
           <button className="btn btn-primary btn-sm flex-1" onClick={() => onPick(chosen)}>Pasang</button>
