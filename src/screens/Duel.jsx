@@ -7,6 +7,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BoonPicker, { BoonCardFace, BoonIcons } from '../components/BoonPicker.jsx';
 import Card, { AbilityBadge } from '../components/Card.jsx';
+import { getPendant } from '../data/pendants.js';
 import CardBackFace from '../components/cardBackFace.jsx';
 import CardDetailModal from '../components/cardDetailModal.jsx';
 import CutIns from '../components/CutIn.jsx';
@@ -277,7 +278,7 @@ function BoonColumn({ g, side, onDetail }) {
 }
 
 // 3 slot Pendant di sisi SEBERANG Boon: pemain di kanan spot Active, lawan di kiri. Klik = detail.
-function PendantColumn({ g, side, flash, onPendant }) {
+function PendantColumn({ g, side, flash, onPendant, onHover }) {
   const p = g.players[side];
   const pendants = p.pendants || [];
   const u = 'var(--u, 12px)';
@@ -291,11 +292,13 @@ function PendantColumn({ g, side, flash, onPendant }) {
           : { right: `calc(50% + ${u} * 6.2)` }),
       }}
     >
-      {Array.from({ length: MAX_PENDANTS }, (_, i) => (
+    {Array.from({ length: MAX_PENDANTS }, (_, i) => (
         <div
           key={i}
           data-pendant={`${side}:${pendants[i]}`}
           className={clsx('relative shrink-0', pendants[i] && flash[`${side}:pd:${pendants[i]}`] && 'pd-proc')}
+          onMouseEnter={() => pendants[i] && onHover?.(pendants[i])}
+          onMouseLeave={() => onHover?.(null)}
         >
           <PendantBox
             id={pendants[i]}
@@ -387,6 +390,29 @@ function Slot({ g, side, slot, sel, mode, hidden, floats, flash, attacking, onCl
         />
       )}
       <Floats items={floats.filter((f) => f.key === key)} />
+    </div>
+  );
+}
+
+// Detail pendant di sidebar kiri (desktop) saat di-hover
+function PendantInfo({ id, side }) {
+  const p = getPendant(id);
+  if (!p) return null;
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-3 rounded-md border border-white/25 bg-black/35 p-2.5">
+        <PendantBox id={p.id} size={64} />
+        <div className="min-w-0">
+          <p className="text-sm font-extrabold leading-tight text-white">{p.name}</p>
+          <p className="text-[11px] text-white/70">
+            Pendant · Rank {p.rank} · {side === 'player' ? 'Yours' : 'Opponent'}
+          </p>
+        </div>
+      </div>
+      <div className="space-y-1.5 rounded-md border border-white/25 bg-black/35 p-2.5 text-xs leading-snug">
+        <p><b className="text-yellow-200">Effect:</b> <span className="text-white/90">{p.desc}</span></p>
+        {p.flavor && <p className="italic text-white/60">{p.flavor}</p>}
+      </div>
     </div>
   );
 }
@@ -1005,6 +1031,7 @@ export default function Duel({ config, onExit, onRematch }) {
   }, [selInfo, myTurn, mode, isMobile, showSide, me.hand.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = hover || selInfo;
   const shownId = shown?.cardId ?? null;
+  const shownPendant = shown?.pendantId ?? null;
 
   const startTarget = (kind, need, extra) => {
     sfx.click();
@@ -1356,7 +1383,13 @@ export default function Duel({ config, onExit, onRematch }) {
       <div className="relative flex justify-center">
         {slotEl(ACTIVE)}
         <BoonColumn g={g} side={side} onDetail={setBoonDetail} />
-        <PendantColumn g={g} side={side} flash={flash} onPendant={(id, sd) => setPendantDetail({ id, side: sd })} />
+        <PendantColumn
+          g={g}
+          side={side}
+          flash={flash}
+          onPendant={(id, sd) => setPendantDetail({ id, side: sd })}
+          onHover={(id) => setHover(id ? { pendantId: id, side } : null)}
+        />
       </div>
     );
     // bench slightly fanned (opponent mirrored); spacing stays fixed
@@ -1394,7 +1427,9 @@ export default function Duel({ config, onExit, onRematch }) {
             </div>
           </div>
 
-          {shownId ? (
+          {shownPendant ? (
+            <PendantInfo id={shownPendant} side={shown.side} />
+          ) : shownId ? (
             <>
               <FitWidth>
                 <div className="pointer-events-none">

@@ -88,6 +88,7 @@ export default function DeckBuilder({ onBack }) {
   const [saved, setSaved] = useState(JSON.stringify(cur));
   const [tab, setTab] = useState('koleksi');
   const [info, setInfo] = useState(null);
+  const [hoverPd, setHoverPd] = useState(null); // pendant yang sedang di-hover
   const [pickPendant, setPickPendant] = useState(false);
   const [toast, setToast] = useState('');
   const f = useFilters();
@@ -268,17 +269,38 @@ export default function DeckBuilder({ onBack }) {
             placeholder="Nama deck"
           />
 
-          {/* 3 slot pendant: kotak kecil, ketuk untuk memilih / mengganti (efek permanen sepanjang duel) */}
-          <div className="rounded-md border border-white/25 bg-black/30 p-2">
+          {/* slot pendant: hover = deskripsi langsung muncul, ketuk = pilih / ganti */}
+          <div className="relative rounded-md border border-white/25 bg-black/30 p-2">
             <div className="flex items-center gap-3">
-              {Array.from({ length: MAX_PENDANTS }, (_, i) => (
-                <PendantBox key={i} id={cur.pendants?.[i]} size={44} onClick={() => { sfx.click(); setPickPendant(true); }} />
-              ))}
+              {Array.from({ length: MAX_PENDANTS }, (_, i) => {
+                const id = cur.pendants?.[i];
+                return (
+                  <div
+                    key={i}
+                    onMouseEnter={() => id && setHoverPd(id)}
+                    onMouseLeave={() => setHoverPd(null)}
+                  >
+                    <PendantBox id={id} size={44} onClick={() => { sfx.click(); setHoverPd(null); setPickPendant(true); }} />
+                  </div>
+                );
+              })}
               <p className="min-w-0 flex-1 text-xs leading-snug text-white/75">
                 Pendant {cur.pendants?.length || 0}/{MAX_PENDANTS}
                 <span className="block text-[11px] text-white/55">Efek permanen dari awal sampai akhir duel.</span>
               </p>
             </div>
+
+            {/* tooltip selebar kotak pendant, supaya tidak terpotong di tepi panel */}
+            {hoverPd && getPendant(hoverPd) && (
+              <div className="pointer-events-none absolute inset-x-0 top-full z-30 mt-1 rounded-md border border-yellow-200/60 bg-[#0a1c4a]/95 p-2.5 text-[11px] leading-snug text-white shadow-2xl">
+                <p className="mb-0.5 font-extrabold text-yellow-200">
+                  {getPendant(hoverPd).name} <span className="font-normal text-white/60">· Rank {getPendant(hoverPd).rank}</span>
+                </p>
+                <p>{getPendant(hoverPd).desc}</p>
+                {getPendant(hoverPd).flavor && <p className="mt-1 italic text-white/55">{getPendant(hoverPd).flavor}</p>}
+              </div>
+            )}
+
             {(cur.pendants || []).map((id) => (
               <p key={id} className="mt-1.5 text-[11px] leading-snug text-white/80">
                 <b className="text-yellow-200">{getPendant(id)?.name}</b> · {getPendant(id)?.desc}

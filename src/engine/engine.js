@@ -215,7 +215,7 @@ export function createGame({
     players: {},
   };
   const mk = (ids, pendants = []) => ({
-    // --- pendant: maksimal 3, aktif otomatis sepanjang duel ---
+    // --- pendant: maksimal 4, aktif otomatis sepanjang duel ---
     pendants: pendants.filter((id) => PENDANT_MAP[id]).slice(0, MAX_PENDANTS),
     revivesUsed: 0, pCount: {}, pTurn: {},
     lp: START_LP, mana: 0, maxMana: 0,

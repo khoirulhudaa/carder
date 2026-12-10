@@ -10,7 +10,7 @@ import { validateDeck } from '../engine/deck.js';
 import { sfx } from '../lib/sfx.js';
 import { useStore } from '../store/useStore.js';
 import PageBg from '../components/HexField.jsx';
-import PendantBox from '../components/PendantBox.jsx';
+import PendantBox, { MAX_PENDANTS } from '../components/PendantBox.jsx';
 import { RETIRED_CARDS, getPendant } from '../data/pendants.js';
 
 const GAP = 8;
@@ -92,7 +92,9 @@ export default function DuelSetup({ onBack, onStart }) {
   // deck selalu deck aktif dari Deck Builder
   const deck = decks.find((d) => d.id === activeDeck) || decks[0];
   // deck lama (satu `pendant`) tetap terbaca
-  const deckPendants = (deck?.pendants || (deck?.pendant ? [deck.pendant] : [])).filter((id) => getPendant(id)).slice(0, 3);
+  const deckPendants = (deck?.pendants || (deck?.pendant ? [deck.pendant] : []))
+  .filter((id) => getPendant(id))
+  .slice(0, MAX_PENDANTS);
   const playable = deck ? deck.cards.filter((id) => !RETIRED_CARDS.has(id)) : [];
   const check = deck ? validateDeck(playable, collection) : { ok: false, errors: ['Belum ada deck'] };
   const opp = OPPONENTS.find((o) => o.id === oppId);

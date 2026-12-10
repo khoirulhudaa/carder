@@ -1,7 +1,7 @@
 // Aturan PASIF pendant + undian pendant lawan. Murni, dipakai engine.js dan UI.
 import { PENDANT_MAP, PENDANTS } from '../data/pendants.js';
 
-export const MAX_PENDANTS = 3;
+export const MAX_PENDANTS = 4;
 
 const KEYS = [
   'emptyBonus', 'adaptive', 'retreatDiscount', 'bonusChance', 'bonusMax', 'handBonus',

@@ -109,11 +109,13 @@ const PENDANT_IMG = {
   pd_kadet: 36, pd_medis: 37, pd_nelayan: 38, pd_peneliti: 39,
   // pendant baru
   pd_eclipse: 40, pd_phoenix: 41, pd_worldtree: 42, pd_hourglass: 43,
-  pd_thorncrest: 44, pd_bloodfang: 45, pd_stormhorn: 46, pd_mirrorshard: 47,
+  pd_thorncrest: 44, pd_bloodfang: 45, pd_voidcrown: 46, pd_aegis: 47,
   pd_tidecharm: 48, pd_luckycoin: 49,
   pd_lantern: 50, pd_anvil: 51, pd_compass: 52, pd_warbell: 53,
   pd_mosslocket: 54, pd_embercoal: 55,
   pd_ribbon: 56, pd_buckler: 57, pd_whistle: 58, pd_candle: 59,
+  pd_komandan: 60,        
+  pd_stormhorn: 61, pd_mirrorshard: 62,
 };
 
 const P = (id, name, rank, icon, flavor, rules, procs) => ({
@@ -215,8 +217,6 @@ export const PENDANTS = [
     [t('attack', 'atk', 10, 'src')]),
   C('trn_medis', 'pd_medis', 'Medic Rowan', 'B', '🩺', 'Perban cepat, senyum lebih cepat.', {},
     [t('turn', 'heal', 15, 'active')]),
-  C('trn_nelayan', 'pd_nelayan', 'Fisher Marlo', 'B', '🎣', 'Sabar menunggu, hasilnya selalu ada.', { handBonus: 1 },
-    [t('draw', 'heal', 15, 'weakest')]),
   C('trn_peneliti', 'pd_peneliti', 'Researcher Maple', 'B', '🧑‍🔬', 'Catatan kecil, manfaat besar.', { openingDraw: 1 },
     [t('draw', 'healLp', 20)]),
 
@@ -255,9 +255,6 @@ export const PENDANTS = [
     [t('attack', 'atk', 10, 'all', 2), t('allyKo', 'dmgLp', 20)]),
   P('pd_mosslocket', 'Mossy Locket', 'A', '🌿', 'Yang paling lemah dirawat lebih dulu.', {},
     [t('turn', 'heal', 20, 'weakest'), t('draw', 'heal', 10, 'all')]),
-  P('pd_embercoal', 'Ember Coal', 'A', '🔥', 'Bara kecil yang tak pernah padam.', {},
-    [t('turn', 'dmg', 10, 'random', 2), t('attack', 'dmgLp', 10)]),
-
   // ============================ B (baru) ============================
   P('pd_ribbon', 'Lucky Ribbon', 'B', '🎀', 'Pita kecil, ruang lebih besar.', { handBonus: 1 },
     [t('draw', 'heal', 10, 'active')]),
@@ -267,6 +264,12 @@ export const PENDANTS = [
     [t('summon', 'atk', 10, 'src')]),
   P('pd_candle', 'Hope Candle', 'A', '🕯️', 'Nyalanya kecil, tapi tak pernah padam.', { lastBreath: true },
     [t('allyKo', 'healLp', 30), t('turn', 'healLp', 10, 'active', 2)]),
+
+  // ============================ S+ (baru, gambar 46-47) ============================
+  P('pd_voidcrown', 'Void Crown', 'S+', '👁️', 'Mahkota yang melihat isi tangan semua orang, lalu mengambilnya.', { stealHand: 3, tollGate: 3 },
+    [t('foeKo', 'draw', 1), t('attack', 'drain', 1, 'active', 3)]),
+  P('pd_aegis', 'Aegis of Dawn', 'S+', '🌅', 'Fajar menutup gerbang, tak peduli siapa yang gugur.', { ironActive: true, ironBench: true },
+    [t('allyKo', 'heal', 20, 'all'), t('turn', 'shield', 1, 'all', 3)]),
 ];
 
 export const PENDANT_MAP = Object.fromEntries(PENDANTS.map((p) => [p.id, p]));
