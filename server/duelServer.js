@@ -1,25 +1,42 @@
 // server/duelServer.js
 // Duel PvP real-time lewat Socket.IO. Server memegang state & menjalankan engine,
 // klien hanya mengirim aksi. Fitur: antrean cari lawan, room privat pakai kode,
-// timer giliran, reconnect (grace period), dan kalah otomatis kalau AFK / tidak kembali.
+// timer giliran, reconnect (grace period), kalah otomatis kalau AFK / tidak kembali,
+// dan tantangan langsung ke teman (invite).
 import { randomInt, randomUUID } from 'node:crypto';
-import { parse as parseCookie } from 'cookie';
 import jwt from 'jsonwebtoken';
 import { Server } from 'socket.io';
 import { CARDS } from '../src/data/cards.js';
 import { PENDANT_MAP } from '../src/data/pendants.js';
 import { BENCH } from '../src/engine/constants.js';
+import { validateDeck } from '../src/engine/deck.js'; // file yang berisi validateDeck / autoDeck / rollPack
 import { createGame, reduce } from '../src/engine/engine.js';
 import { MAX_PENDANTS } from '../src/engine/pendant.js';
 import { flipSide, viewFor } from './duelView.js';
+
+// baca cookie dari header "a=1; token=xyz" tanpa library
+function parseCookie(header) {
+  const out = {};
+  for (const part of header.split(';')) {
+    const i = part.indexOf('=');
+    if (i < 0) continue;
+    const key = part.slice(0, i).trim();
+    if (!key || key in out) continue;
+    try {
+      out[key] = decodeURIComponent(part.slice(i + 1).trim());
+    } catch {
+      out[key] = part.slice(i + 1).trim();
+    }
+  }
+  return out;
+}
 
 const TURN_MS = 90_000;       // waktu satu giliran
 const PICK_MS = 30_000;       // waktu memilih Boon / Active pengganti
 const GRACE_MS = 60_000;      // waktu tunggu kalau koneksi pemain putus
 const END_LINGER_MS = 30_000; // match yang selesai disimpan sebentar (untuk reconnect lihat hasil)
 const AFK_LIMIT = 3;          // kehabisan waktu giliran 3x berturut-turut = kalah
-const DECK_MIN = 10;          // sesuaikan dengan aturan deck game-mu
-const DECK_MAX = 60;
+const INVITE_MS = 30_000;     // tantangan ke teman hangus setelah 30 detik
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const SEATS = ['player', 'enemy'];
 const PLAY_ACTIONS = new Set(['PLAY', 'ATTACK', 'SKILL', 'ATTACH', 'ABILITY', 'TOGGLE', 'SWAP', 'EVOLVE', 'ULTIMATE', 'END_TURN']);
@@ -57,20 +74,14 @@ function allowed(s, seat, a) {
 
 // deck dari klien dicek terhadap koleksi yang tersimpan di server
 async function loadLoadout(User, userId, data) {
-  const deck = Array.isArray(data?.deck) ? data.deck.filter((x) => typeof x === 'string') : [];
-  if (deck.length < DECK_MIN || deck.length > DECK_MAX) {
-    throw new UserError(`Deck harus berisi ${DECK_MIN}-${DECK_MAX} kartu`);
-  }
+  const deck = Array.isArray(data?.deck) ? data.deck.filter((x) => typeof x === 'string').slice(0, 200) : [];
   const user = await User.findById(userId).select('+progress');
   const owned = user?.progress?.collection;
   if (!owned) throw new UserError('Progres belum tersimpan di server. Coba lagi sebentar.');
-  const count = {};
-  for (const id of deck) {
-    const c = CARDS[id];
-    if (!c || c.token || c.bonus) throw new UserError('Deck berisi kartu yang tidak valid');
-    count[id] = (count[id] || 0) + 1;
-    if (count[id] > (owned[id] || 0)) throw new UserError(`Kamu tidak punya cukup kartu ${c.name}`);
-  }
+  if (deck.some((id) => CARDS[id]?.bonus)) throw new UserError('Deck berisi kartu yang tidak valid');
+  // aturan yang sama persis dengan DeckBuilder: jumlah kartu, batas salinan, dan koleksi
+  const check = validateDeck(deck, owned);
+  if (!check.ok) throw new UserError(`Deck tidak valid: ${check.errors[0]}`);
   const raw = Array.isArray(data?.pendants) ? data.pendants : [];
   const pendants = [...new Set(raw.filter((id) => typeof id === 'string' && PENDANT_MAP[id]))].slice(0, MAX_PENDANTS);
   return { deck, pendants };
@@ -89,6 +100,27 @@ export function attachDuelServer(httpServer, { User, jwtSecret }) {
   const matchOf = (uid) => matches.get(byUser.get(uid));
   const seatOf = (m, uid) => SEATS.find((s) => m.seats[s] === uid) || null;
   const otherOf = (m, seat) => m.seats[flipSide(seat)];
+  const inMatch = (uid) => { const m = matchOf(uid); return !!m && !m.ended; };
+
+  // ---------- tantangan langsung ----------
+  const invites = new Map(); // id -> { id, from: entry, toId, timer }
+
+  function dropInvite(id, reason) {
+    const inv = invites.get(id);
+    if (!inv) return;
+    clearTimeout(inv.timer);
+    invites.delete(id);
+    if (reason) {
+      const msg = { id, reason, fromId: inv.from.userId, toId: inv.toId };
+      io.to(userRoom(inv.from.userId)).emit('invite:closed', msg);
+      io.to(userRoom(inv.toId)).emit('invite:closed', msg);
+    }
+  }
+  const dropInvitesOf = (uid, reason, onlyFrom = false) => {
+    for (const inv of [...invites.values()]) {
+      if (inv.from.userId === uid || (!onlyFrom && inv.toId === uid)) dropInvite(inv.id, reason);
+    }
+  };
 
   function ensureFree(uid) {
     const m = matchOf(uid);
@@ -207,6 +239,8 @@ export function attachDuelServer(httpServer, { User, jwtSecret }) {
     byUser.set(e.userId, m.id);
     leaveLobby(p.userId);
     leaveLobby(e.userId);
+    dropInvitesOf(p.userId, 'busy');
+    dropInvitesOf(e.userId, 'busy');
     arm(m);
     broadcast(m, 'duel:start', null);
   }
@@ -292,6 +326,52 @@ export function attachDuelServer(httpServer, { User, jwtSecret }) {
 
     socket.on('mm:cancel', handle(async () => { leaveLobby(uid); return {}; }));
 
+    // ----- tantang teman -----
+    socket.on('invite:send', handle(async (data) => {
+      const toId = typeof data.to === 'string' ? data.to : '';
+      if (!toId || toId === uid) throw new UserError('Lawan tidak valid');
+      if (!isOnline(toId)) throw new UserError('Temanmu sedang offline');
+      if (inMatch(toId)) throw new UserError('Temanmu sedang berduel');
+      const entry = await entryFor(data);
+      dropInvitesOf(uid, 'cancelled', true); // satu tantangan aktif per pemain
+      const id = randomUUID();
+      invites.set(id, { id, from: entry, toId, timer: setTimeout(() => dropInvite(id, 'expired'), INVITE_MS) });
+      io.to(userRoom(toId)).emit('invite:new', { id, from: { id: uid, name }, expiresIn: INVITE_MS });
+      return { id, expiresIn: INVITE_MS };
+    }));
+
+    socket.on('invite:accept', handle(async (data) => {
+      const inv = invites.get(data.id);
+      if (!inv || inv.toId !== uid) throw new UserError('Tantangan sudah tidak berlaku');
+      if (!isOnline(inv.from.userId) || inMatch(inv.from.userId)) {
+        dropInvite(inv.id, 'offline');
+        throw new UserError('Penantang sudah tidak tersedia');
+      }
+      const entry = await entryFor(data);
+      if (invites.get(data.id) !== inv) throw new UserError('Tantangan sudah tidak berlaku');
+      dropInvite(inv.id, null);
+      startMatch(inv.from, entry);
+      return {};
+    }));
+
+    socket.on('invite:decline', handle(async (data) => {
+      const inv = invites.get(data.id);
+      if (inv?.toId === uid) dropInvite(inv.id, 'declined');
+      return {};
+    }));
+
+    socket.on('invite:cancel', handle(async (data) => {
+      const inv = invites.get(data.id);
+      if (inv?.from.userId === uid) dropInvite(inv.id, 'cancelled');
+      return {};
+    }));
+
+    // status online / sedang duel untuk daftar teman
+    socket.on('presence:query', handle(async (data) => {
+      const ids = Array.isArray(data.ids) ? data.ids.filter((x) => typeof x === 'string').slice(0, 200) : [];
+      return { online: ids.filter(isOnline), busy: ids.filter(inMatch) };
+    }));
+
     // batas sederhana supaya klien tidak bisa membanjiri server dengan aksi
     let bucket = { t: Date.now(), n: 0 };
     socket.on('duel:action', (data) => {
@@ -317,6 +397,7 @@ export function attachDuelServer(httpServer, { User, jwtSecret }) {
 
     socket.on('disconnect', () => {
       leaveLobby(uid, socket.id);
+      if (!isOnline(uid)) dropInvitesOf(uid, 'offline');
       const m = matchOf(uid);
       if (!m || m.ended || isOnline(uid)) return; // masih ada tab lain yang terhubung
       const seat = seatOf(m, uid);

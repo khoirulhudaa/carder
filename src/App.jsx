@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { InviteHost } from './components/Invites.jsx';
 import { buildEnemyDeck } from './data/opponents.js';
 import { bgm } from './lib/bgm.js';
+import { setLastPendants } from './lib/loadout.js';
 import { setMuted } from './lib/sfx.js';
 import { closeSocket, getSocket } from './lib/socket.js';
 import { startSync, stopSync } from './lib/sync.js';
@@ -32,7 +34,6 @@ export default function App() {
   const [attempt, setAttempt] = useState(0);
   const [screen, setScreen] = useState('menu');
   const [cfg, setCfg] = useState(null);
-  const [lastPendants, setLastPendants] = useState([]); // pendant terakhir dari DuelSetup, dipakai juga untuk PvP
 
   useEffect(() => { init(); }, [init]);
 
@@ -51,8 +52,8 @@ export default function App() {
     };
   }, [userId, attempt]);
 
-  // PvP: server mengirim 'duel:start' saat lawan ditemukan, atau saat kembali ke duel
-  // yang masih berjalan (refresh / koneksi putus). Langsung pindah ke layar duel.
+  // PvP: server mengirim 'duel:start' saat lawan ditemukan, tantangan diterima,
+  // atau saat kembali ke duel yang masih berjalan (refresh / koneksi putus).
   useEffect(() => {
     if (!userId || loadedFor !== userId) return undefined;
     const s = getSocket();
@@ -95,47 +96,57 @@ export default function App() {
 
   const back = () => setScreen('menu');
 
-  switch (screen) {
-    case 'setup':
-      return (
-        <DuelSetup
-          onBack={back}
-          onStart={(c) => {
-            setLastPendants(c.pendants || (c.pendant ? [c.pendant] : []));
-            setCfg(c);
-            setScreen('duel');
-          }}
-        />
-      );
-    case 'online':
-      return <OnlineLobby onBack={back} onDeck={() => setScreen('deck')} pendants={lastPendants} />;
-    case 'duel':
-      if (!cfg) return <Menu go={setScreen} />;
-      return (
-        <Duel
-          key={cfg.nonce || 'duel'}
-          config={cfg}
-          onExit={cfg.online ? () => setScreen('online') : back}
-          onRematch={cfg.online
-            ? () => setScreen('online')
-            : () => setCfg({ ...cfg, enemyDeck: buildEnemyDeck(cfg.enemy, cfg.difficulty), nonce: Math.random() })}
-        />
-      );
-    case 'deck':
-      return <DeckBuilder onBack={back} />;
-    case 'collection':
-      return <Collection onBack={back} />;
-    case 'shop':
-      return <Shop onBack={back} />;
-    case 'rules':
-      return <Rules onBack={back} />;
-    case 'gacha':
-      return <Gacha onBack={back} />;
-    case 'fusion':
-      return <Fusion onBack={back} />;
-    case 'friends':
-      return <Friends onBack={back} />;
-    default:
-      return <Menu go={setScreen} />;
-  }
+  const renderScreen = () => {
+    switch (screen) {
+      case 'setup':
+        return (
+          <DuelSetup
+            onBack={back}
+            onStart={(c) => {
+              setLastPendants(c.pendants || (c.pendant ? [c.pendant] : []));
+              setCfg(c);
+              setScreen('duel');
+            }}
+          />
+        );
+      case 'online':
+        return <OnlineLobby onBack={back} onDeck={() => setScreen('deck')} />;
+      case 'duel':
+        if (!cfg) return <Menu go={setScreen} />;
+        return (
+          <Duel
+            key={cfg.nonce || 'duel'}
+            config={cfg}
+            onExit={cfg.online ? () => setScreen('online') : back}
+            onRematch={cfg.online
+              ? () => setScreen('online')
+              : () => setCfg({ ...cfg, enemyDeck: buildEnemyDeck(cfg.enemy, cfg.difficulty), nonce: Math.random() })}
+          />
+        );
+      case 'deck':
+        return <DeckBuilder onBack={back} />;
+      case 'collection':
+        return <Collection onBack={back} />;
+      case 'shop':
+        return <Shop onBack={back} />;
+      case 'rules':
+        return <Rules onBack={back} />;
+      case 'gacha':
+        return <Gacha onBack={back} />;
+      case 'fusion':
+        return <Fusion onBack={back} />;
+      case 'friends':
+        return <Friends onBack={back} />;
+      default:
+        return <Menu go={setScreen} />;
+    }
+  };
+
+  return (
+    <>
+      {renderScreen()}
+      {/* tantangan masuk muncul di layar mana pun, kecuali saat sedang duel */}
+      {screen !== 'duel' && <InviteHost />}
+    </>
+  );
 }

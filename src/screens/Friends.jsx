@@ -5,6 +5,7 @@ import Header from '../components/Header.jsx';
 import PageBg from '../components/HexField.jsx';
 import { api } from '../lib/api.js';
 import { sfx } from '../lib/sfx.js';
+import { ChallengeButton, PresenceDot, usePresence } from '../components/Invites.jsx';
 
 const TABS = [
   { id: 'mutual', label: 'Mutual', test: (u) => u.following && u.follower, empty: 'Belum ada mutual. Cari pemain lalu saling follow.' },
@@ -21,15 +22,20 @@ function Avatar({ user }) {
   return <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-yellow-300 text-lg font-black uppercase text-slate-900">{user.username[0]}</span>;
 }
 
-function PlayerRow({ user, busy, onToggle }) {
+function PlayerRow({ user, busy, onToggle, presence }) {
   const mutual = user.following && user.follower;
   const label = user.following ? (mutual ? 'Mutual' : 'Mengikuti') : user.follower ? 'Follow balik' : 'Follow';
   const Icon = user.following ? UserCheck : UserPlus;
+  const online = presence?.online.has(user.id) ?? false;
+  const inDuel = presence?.busy.has(user.id) ?? false;
   return (
     <li className="flex items-center gap-3 rounded-2xl border border-white/20 bg-[#0b1740]/85 p-3">
       <Avatar user={user} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-extrabold">{user.name}</p>
+        <p className="flex items-center gap-1.5 text-sm font-extrabold">
+          {mutual && <PresenceDot online={online} busy={inDuel} />}
+          <span className="truncate">{user.name}</span>
+        </p>
         <p className="truncate text-xs text-white/55">@{user.username}</p>
         {user.stats && (
           <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-yellow-300">
@@ -37,16 +43,22 @@ function PlayerRow({ user, busy, onToggle }) {
           </p>
         )}
       </div>
-      <button
-        disabled={busy}
-        onClick={() => onToggle(user)}
-        className={clsx(
-          'flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition active:scale-95 disabled:opacity-50',
-          user.following ? 'border border-white/35 bg-white/10 hover:bg-white/20' : 'bg-yellow-300 text-slate-900 hover:brightness-110',
-        )}
-      >
-        <Icon size={14} /> {label}
-      </button>
+      <div className="flex shrink-0 items-center gap-2">
+        {mutual && <ChallengeButton user={user} online={online} busy={inDuel} />}
+        <button
+          disabled={busy}
+          onClick={() => onToggle(user)}
+          aria-label={label}
+          title={label}
+          className={clsx(
+            'flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition active:scale-95 disabled:opacity-50',
+            user.following ? 'border border-white/35 bg-white/10 hover:bg-white/20' : 'bg-yellow-300 text-slate-900 hover:brightness-110',
+          )}
+        >
+          <Icon size={14} />
+          <span className={mutual ? 'hidden sm:inline' : undefined}>{label}</span>
+        </button>
+      </div>
     </li>
   );
 }
@@ -58,6 +70,8 @@ export default function Friends({ onBack }) {
   const [results, setResults] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
+  const mutualIds = (people || []).filter((u) => u.following && u.follower).map((u) => u.id);
+  const presence = usePresence(mutualIds);
 
   const refresh = useCallback(async () => {
     const { users } = await api('/social');
@@ -144,7 +158,7 @@ export default function Friends({ onBack }) {
         {error && <p role="alert" className="rounded-xl bg-red-600/40 px-3 py-2 text-xs font-bold">{error}</p>}
 
         <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto">
-          {list?.map((u) => <PlayerRow key={u.id} user={u} busy={busyId === u.id} onToggle={toggle} />)}
+          {list?.map((u) => <PlayerRow key={u.id} user={u} busy={busyId === u.id} onToggle={toggle} presence={presence} />)}
           {!list?.length && <li className="p-8 text-center text-sm text-white/70">{emptyText}</li>}
         </ul>
       </div>

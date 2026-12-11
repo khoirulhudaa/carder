@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import {
-  BookOpen, ChevronRight, Coins, Combine, Layers, Library, LogOut, RotateCcw,
+  BookOpen, ChevronRight, Coins, Combine, Globe, Layers, Library, LogOut, RotateCcw,
   ShoppingBag, Sparkles, Swords, Users, Volume2, VolumeX,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -64,6 +64,8 @@ export default function Menu({ go }) {
     const onKey = (e) => {
       if (e.code !== 'Space') return;
       if (['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+      // jangan mulai duel saat ada dialog terbuka (mis. kartu tantangan masuk)
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
       e.preventDefault();
       sfx.click();
       go('setup');
@@ -155,9 +157,23 @@ export default function Menu({ go }) {
                   <span className="absolute right-7 top-1.5 hidden rounded bg-black/55 px-1.5 text-[9px] font-bold text-white/90 sm:block">Space</span>
                 </button>
               </div>
+
+              {/* mode multiplayer: online (acak / kode room) dan teman */}
+              <div className="mx-auto mt-4 grid w-full max-w-sm grid-cols-2 gap-2">
+                <button onClick={() => open('online')} className={clsx(PANEL, PRESS, 'flex items-center justify-center gap-2 px-3 py-3 text-sm font-bold')}>
+                  <Globe size={16} className="shrink-0 text-yellow-300" />
+                  <span className="truncate">Duel Online</span>
+                </button>
+                <button onClick={() => open('friends')} className={clsx(PANEL, PRESS, 'relative flex items-center justify-center gap-2 px-3 py-3 text-sm font-bold')}>
+                  <Users size={16} className="shrink-0 text-cyan-300" />
+                  <span className="truncate">Duel Teman</span>
+                  {newFollower && <span className="absolute right-2.5 top-2 h-2 w-2 rounded-full bg-red-500" />}
+                </button>
+              </div>
+
               <button
                 onClick={() => open('deck')}
-                className={clsx(PANEL, PRESS, 'mx-auto mt-4 flex w-full max-w-sm items-center gap-2 px-4 py-3 text-sm')}
+                className={clsx(PANEL, PRESS, 'mx-auto mt-2 flex w-max items-center gap-2 px-4 py-3 text-sm')}
               >
                 <Layers size={15} className="shrink-0 text-yellow-300" />
                 <span className="min-w-0 flex-1 truncate text-left font-bold">{deck ? deck.name : 'Belum ada deck'}</span>

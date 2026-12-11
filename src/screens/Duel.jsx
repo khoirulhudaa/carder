@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowDown, ArrowUp, Flag, Flame, Hand, Hourglass, Layers, Moon, PanelRightClose,
-  PanelRightOpen, ScrollText, Shield, ShieldPlus, Snowflake, Sparkles, Sword, Swords, X, Zap,
+  PanelRightOpen, ScrollText, Shield, ShieldPlus, Snowflake, Sparkles, Sword, Swords, WifiOff, X, Zap,
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BoonPicker, { BoonCardFace, BoonIcons } from '../components/BoonPicker.jsx';
@@ -50,6 +50,7 @@ import { discountRetreat } from '../engine/pendant.js';
 import { explainAction, startEntries } from '../lib/explain.js';
 import { sfx } from '../lib/sfx.js';
 import { sfxx } from '../lib/sfxfx.js';
+import { getSocket } from '../lib/socket.js';
 import { makeFxRunner } from '../lib/vfx.js';
 import { useStore } from '../store/useStore.js';
 
@@ -255,6 +256,14 @@ function BoonColumn({ g, side, onDetail }) {
     >
     {Array.from({ length: maxBoons(g.players[side]) }, (_, i) => {
         const boon = BOONS[picks[i]];
+        // PvP: Boon lawan yang disembunyikan dikirim server tanpa id -> tampil terbalik
+        if (hidden && picks[i]) {
+          return (
+            <div key={i} style={box} className="relative shrink-0 overflow-hidden rounded-[3px] shadow-[0_2px_4px_rgba(0,0,0,.5)]" title="Hidden Boon">
+              <CardFit back />
+            </div>
+          );
+        }
         if (!boon) {
           return <div key={i} style={box} className="empty-slot shrink-0 rounded-[3px] border border-dashed border-white/70 bg-white/30" title="Empty boon slot" />;
         }
@@ -531,7 +540,7 @@ function EnemyHand({ count, width, cards }) {
               transform: `translateY(${-Math.min(Math.abs(i - mid), 4) * 1.2}%) rotate(${Math.max(-6, Math.min(6, (mid - i) * 1.5))}deg)`,
             }}
           >
-            {cards?.[i] ? <CardFit id={cards[i].id} /> : <CardBackFace />}
+            {cards?.[i]?.id ? <CardFit id={cards[i].id} /> : <CardBackFace />}
           </div>
         </div>
       ))}
@@ -682,6 +691,30 @@ function Pile({ kind, side, count, topId, flash, onClick, disabled }) {
   );
 }
 
+// PvP: sisa waktu giliran / pilihan
+function TurnTimer({ deadline, mine }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, []);
+  if (!deadline) return null;
+  const left = Math.max(0, Math.ceil((deadline - now) / 1000));
+  return (
+    <span
+      className={clsx(
+        'pointer-events-auto flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-extrabold tabular-nums',
+        left <= 10 ? 'animate-pulse border-red-300 bg-red-600/80 text-white'
+          : mine ? 'border-yellow-200/70 bg-black/60 text-yellow-200'
+            : 'border-white/30 bg-black/50 text-white/80',
+      )}
+      title={mine ? 'Your time left' : "Opponent's time left"}
+    >
+      <Hourglass size={12} /> {left}s
+    </span>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /*  Duel screen                                                       */
 /* ------------------------------------------------------------------ */
@@ -708,17 +741,23 @@ function useIsMobile() {
 }
 
 export default function Duel({ config, onExit, onRematch }) {
-  const [g, setG] = useState(() =>
-    createGame({
+  // PvP: { matchId, state, timeLeft, waitingFor, opponentOnline } dari server
+  const online = config.online || null;
+  const [g, setG] = useState(() => (online ? online.state : createGame({
       playerDeck: config.deck,
       enemyDeck: config.enemyDeck,
       playerName: config.playerName,
-      enemyName: "Computer",
-      enemyAvatar: config.enemy.avatar,
+      enemyName: 'Computer',
+      enemyAvatar: config.enemy?.avatar,
       playerPendants: config.pendants || (config.pendant ? [config.pendant] : []),
       enemyPendants: config.enemyPendants || [],
-    }),
+    })),
   );
+  const [net, setNet] = useState(() => (online ? {
+    deadline: online.timeLeft ? Date.now() + online.timeLeft : 0,
+    waitingFor: online.waitingFor,
+    opponentOnline: online.opponentOnline ?? true,
+  } : null));
   // Boon muncul setelah kartu yang mati selesai terbang ke slot trofi, lalu jeda 500 ms
   const [boonShown, setBoonShown] = useState(null);
   const fxBusyUntil = useRef(0);
@@ -860,7 +899,7 @@ export default function Duel({ config, onExit, onRematch }) {
             case 'bounce': addFloat(key, 'Returned to hand', '#a5f3fc'); break;
             case 'attack': setAttacking({ key: `${e.side}:${e.slot}`, id: Math.random() }); sfxx.attack(CARDS[monId(e.side, e.slot)]?.element); setTimeout(() => setAttacking(null), 500); pushCut({ kind: 'peek', side: e.side, cardId: monId(e.side, e.slot) }); break;
             case 'skill': addFloat(key, e.name, '#c4b5fd'); sfxx.skill(CARDS[monId(e.side, e.slot)]?.element); pushCut({ kind: 'big', side: e.side, cardId: monId(e.side, e.slot), label: e.name }); break;
-            case 'cast': if (!e.hidden) { setBanner({ id: Math.random(), cardId: e.id, side: e.side }); sfxx.cast(CARDS[e.id]?.element, CARDS[e.id]?.rarity); pushCut({ kind: 'peek', side: e.side, cardId: e.id }); } break;
+            case 'cast': if (!e.hidden && e.id) { setBanner({ id: Math.random(), cardId: e.id, side: e.side }); sfxx.cast(CARDS[e.id]?.element, CARDS[e.id]?.rarity); pushCut({ kind: 'peek', side: e.side, cardId: e.id }); } break;
             case 'trap': setBanner({ id: Math.random(), cardId: e.id, side: e.side, trap: true }); break;
             case 'reaction': addFloat(key, e.name, '#f0abfc'); setFlashFor(key, 'buff'); sfx.buff(); break;
             case 'evolve': addFloat(key, 'Evolve!', '#fde047'); setFlashFor(key, 'summon'); sfx.buff(); pushCut({ kind: 'big', side: e.side, cardId: e.to, label: 'Evolve!' }); break;
@@ -890,14 +929,12 @@ export default function Duel({ config, onExit, onRematch }) {
   }, []);
 
   /* ---------- actions ---------- */
-  const act = useCallback(
-    (a) => {
-      const prev = gRef.current;
-      const next = reduce(prev, a);
-      if (a.type === 'TOGGLE') sfxx.toggle(next.players[a.side]?.monsters[a.slot]?.pos);
-
-      gRef.current = next;
-      setG(next);
+  // terapkan state baru (hasil lokal atau dari server) lalu jalankan animasinya
+  const applyNext = useCallback((prev, next, a) => {
+    if (a?.type === 'TOGGLE') sfxx.toggle(next.players[a.side]?.monsters[a.slot]?.pos);
+    gRef.current = next;
+    setG(next);
+    if (a) {
       try {
         const items = explainAction(prev, next, a).map((it) => ({ ...it, id: ++detailId.current }));
         if (items.length) setDetail((d) => [...d, ...items].slice(-300));
@@ -905,29 +942,67 @@ export default function Duel({ config, onExit, onRematch }) {
         /* explanations must never break the duel */
       }
       if (a.side === 'player') { setSel(null); setMode(null); }
-      processFx(next.fx, prev);
-    },
-    [processFx],
-  );
+    }
+    processFx(next.fx || [], prev);
+  }, [processFx]);
+
+  const act = useCallback((a) => {
+    if (online) {
+      // PvP: server yang menjalankan engine; hasilnya datang lewat 'duel:update'
+      getSocket().emit('duel:action', { action: a });
+      if (a.side === 'player') { setSel(null); setMode(null); }
+      return;
+    }
+    applyNext(gRef.current, reduce(gRef.current, a), a);
+  }, [applyNext, online]);
+
+  // PvP: terima state dari server
+  useEffect(() => {
+    if (!online) return undefined;
+    const s = getSocket();
+    const mine = (d) => d?.matchId === online.matchId;
+    const meta = (d) => setNet((n) => ({
+      ...n,
+      deadline: d.timeLeft ? Date.now() + d.timeLeft : 0,
+      waitingFor: d.waitingFor,
+      opponentOnline: d.opponentOnline,
+    }));
+    const onUpdate = (d) => { if (!mine(d)) return; meta(d); applyNext(gRef.current, d.state, d.action); };
+    const onSync = (d) => { if (!mine(d)) return; meta(d); gRef.current = d.state; setG(d.state); };
+    const onPresence = (d) => { if (mine(d)) setNet((n) => ({ ...n, opponentOnline: d.online })); };
+    const onConnect = () => s.emit('duel:resync');
+    s.on('duel:update', onUpdate);
+    s.on('duel:sync', onSync);
+    s.on('duel:presence', onPresence);
+    s.on('connect', onConnect);
+    return () => {
+      s.off('duel:update', onUpdate);
+      s.off('duel:sync', onSync);
+      s.off('duel:presence', onPresence);
+      s.off('connect', onConnect);
+    };
+  }, [online, applyNext]);
 
   // Opponent AI (pauses while an Active replacement or a Boon choice is pending)
   useEffect(() => {
+    if (online) return undefined;
     if (g.winner || g.active !== 'enemy' || g.promote || g.boonOffer || intro || flip) return undefined;
     const t = setTimeout(() => {
       const a = chooseAction(gRef.current, 'enemy', config.difficulty);
       act(a);
     }, 900);
     return () => clearTimeout(t);
-  }, [g, flip, act, config.difficulty]);
+  }, [g, flip, act, config.difficulty, online]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // AI picks its Active replacement, even when it is not its turn
   useEffect(() => {
+    if (online) return undefined;
     if (g.winner || g.promote !== 'enemy' || g.boonOffer || flip) return undefined;
     const t = setTimeout(() => {
       act(chooseAction(gRef.current, 'enemy', config.difficulty));
     }, 700);
     return () => clearTimeout(t);
-  }, [g.promote, g.winner, g.boonOffer, flip, act, config.difficulty]);
+  }, [g.promote, g.winner, g.boonOffer, flip, act, config.difficulty, online]);
 
   // final result
   useEffect(() => {
@@ -1295,7 +1370,9 @@ export default function Duel({ config, onExit, onRematch }) {
   const lines = shownId ? (CARDS[shownId].energyFill ? [{ k: 'Effect', text: CARDS[shownId].desc }] : describeCard(CARDS[shownId])) : [];
 
   const statusText = g.boonOffer
-    ? 'Choose a Boon: Blessing or Curse'
+    ? (g.boonOffer.side === 'enemy' ? 'Opponent is choosing a Boon…' : 'Choose a Boon: Blessing or Curse')
+    : g.promote === 'enemy'
+      ? 'Opponent is choosing a new Active…'
     : promoting
       ? 'Pick a bench monster to become Active'
       : mode?.kind === 'attach'
@@ -1305,6 +1382,9 @@ export default function Duel({ config, onExit, onRematch }) {
           : myTurn && needsOpening(g, 'player')
             ? (playable ? 'Place 1 monster in the Active spot (free)' : 'No monster can be placed. Press End Turn')
             : (() => { const l = [...detail].reverse().find((x) => x.kind !== 'giliran'); return l ? l.text : ''; })();
+
+  // pemilih Boon hanya muncul untuk tawaran milik sendiri (PvP: lawan juga bisa mendapat tawaran)
+  const myBoon = boonShown && boonShown.side !== 'enemy' ? boonShown : null;
 
   // Drag & drop onto slots (desktop). Monster -> empty slot (Active/Bench),
   // evolution card -> its base monster, targeted card -> target monster, energy -> our monster.
@@ -1483,6 +1563,16 @@ export default function Duel({ config, onExit, onRematch }) {
             <span className={clsx('tcg-hex-tag shrink-0 text-[11px] lg:hidden', g.active === 'player' ? 'is-me' : 'is-foe')}>
               Turn {g.turn} · {g.active === 'player' ? 'You' : 'Opponent'}
             </span>
+            {net && !g.winner && (
+              <div className="flex items-center gap-1.5">
+                {!net.opponentOnline && (
+                  <span className="pointer-events-auto flex items-center gap-1 rounded-full border border-red-300/70 bg-red-700/80 px-2.5 py-1 text-[11px] font-bold text-white">
+                    <WifiOff size={12} /> Opponent disconnected
+                  </span>
+                )}
+                <TurnTimer deadline={net.deadline} mine={net.waitingFor?.side === 'player'} />
+              </div>
+            )}
             <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/25 bg-[#0a1c4a]/75 p-1 shadow-[0_8px_24px_rgba(0,0,0,.45)] backdrop-blur-md lg:gap-1 lg:p-1.5">
               <button
                 className="grid h-8 w-8 place-items-center rounded-full text-white/85 transition hover:bg-white/15 active:scale-95 lg:hidden"
@@ -1884,12 +1974,12 @@ export default function Duel({ config, onExit, onRematch }) {
 
       {isMobile ? (
         <MobileBoon
-          offer={g.winner || flip ? null : boonShown}
+          offer={g.winner || flip ? null : myBoon}
           onPick={(id) => { sfx.click(); act({ type: 'BOON', side: 'player', id }); }}
         />
       ) : (
         <BoonPicker
-          offer={g.winner || flip ? null : boonShown}
+          offer={g.winner || flip ? null : myBoon}
           onPick={(id) => act({ type: 'BOON', side: 'player', id })}
         />
       )}
@@ -1902,7 +1992,7 @@ export default function Duel({ config, onExit, onRematch }) {
             g={g}
             reward={reward}
             CardThumb={CardFit}
-            onRematch={onRematch}
+            onRematch={online ? onExit : onRematch}
             onExit={onExit}
           />
         )}
