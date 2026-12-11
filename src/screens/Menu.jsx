@@ -78,7 +78,6 @@ export default function Menu({ go }) {
     { id: 'deck', label: 'Decks', icon: Layers },
     { id: 'collection', label: 'Koleksi', icon: Library },
     { id: 'shop', label: 'Toko', icon: ShoppingBag, dot: gold >= PACK_PRICE },
-    { id: 'gacha', label: 'Gacha', icon: Sparkles },
     { id: 'fusion', label: 'Fusi', icon: Combine },
     { id: 'friends', label: 'Teman', icon: Users, dot: newFollower },
     { id: 'rules', label: 'Cara Main', icon: BookOpen },
@@ -125,8 +124,6 @@ export default function Menu({ go }) {
           <main className="flex flex-1 flex-col justify-end gap-4">
             {/* judul + tombol utama */}
             <section className="py-2 text-center sm:py-4">
-              <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Duel Juara Elemen</h1>
-              <p className="mt-1 text-sm text-white/75">Tantangan berikutnya: Juara #{Math.min(8, champDone + 1)}</p>
               <style>{`
                 @keyframes lb-shine { 0% { transform: translateX(-140%) skewX(-20deg); } 60%,100% { transform: translateX(420%) skewX(-20deg); } }
                 @keyframes lb-glow { 0%,100% { opacity: .55; transform: scale(1); } 50% { opacity: .95; transform: scale(1.06); } }

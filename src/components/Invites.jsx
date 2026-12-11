@@ -124,6 +124,11 @@ export function InviteHost() {
       await alertDialog({ title: 'Belum ada deck', message: 'Buat atau pilih deck dulu sebelum menerima tantangan.', tone: 'info' });
       return;
     }
+    const v = validateDeck(loadout.deck);
+    if (!v.ok) {
+      await alertDialog({ title: 'Deck belum valid', message: v.errors[0], tone: 'info' });
+      return;
+    }
     setBusyId(inv.id);
     const r = await emitAck('invite:accept', { id: inv.id, ...loadout });
     setBusyId(null);

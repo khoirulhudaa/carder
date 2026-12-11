@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { autoDeck, countIds, copyLimit, rollPack } from '../engine/deck.js';
 import { CARDS } from '../data/cards.js';
-import { PACK_PRICE, ELEMENT_PACK_PRICE } from '../engine/constants.js';
+import { PACK_PRICE, ELEMENT_PACK_PRICE, DECK_MAX } from '../engine/constants.js';
 import { DIFFICULTIES } from '../data/opponents.js';
 import { setMuted } from '../lib/sfx.js';
 
@@ -72,12 +72,17 @@ export function duplicateInfo(collection) {
   return { count, value };
 }
 
+const clampDeck = (d) => (d.cards.length > DECK_MAX ? { ...d, cards: d.cards.slice(0, DECK_MAX) } : d);
+
 export const useStore = create((set, get) => ({
   ...initial,
   muted: readMuted(),
 
   // ganti isi store dengan progres akun (null = kosongkan)
-  load: (data) => set({ ...initial, ...(data ? snapshot({ ...initial, ...data }) : {}) }),
+  load: (data) => set(() => {
+    const next = { ...initial, ...(data ? snapshot({ ...initial, ...data }) : {}) };
+    return { ...next, decks: next.decks.map(clampDeck) };
+  }),
 
   startWith: (el) => {
     const ids = autoDeck([el]);
@@ -133,8 +138,9 @@ export const useStore = create((set, get) => ({
     return gain;
   },
 
-  saveDeck: (deck) =>
+  saveDeck: (raw) =>
     set((s) => {
+      const deck = clampDeck(raw);
       const exists = s.decks.some((d) => d.id === deck.id);
       const decks = exists ? s.decks.map((d) => (d.id === deck.id ? deck : d)) : [...s.decks, deck];
       return { decks, activeDeck: s.activeDeck || deck.id };

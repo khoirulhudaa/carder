@@ -3,7 +3,7 @@ import { BOONS, boonMods, rollOffer } from '../data/boons.js';
 import { CARDS } from '../data/cards.js';
 import { elementMultiplier } from '../data/elements.js';
 import { FLIP_MULT, SWEEP_BENCH_RATIO, abilityActions, attachAmount, elementLink, rollAttackMods, useAbility, wakeAtTurnEnd } from './abilities.js';
-import { ACTIVE, BENCH, HAND_LIMIT, MONSTER_SLOTS, SLOTS, START_LP } from './constants.js';
+import { ACTIVE, BENCH, DECK_MAX, HAND_LIMIT, MONSTER_SLOTS, SLOTS, START_LP } from './constants.js';
 import { canPay, deckEnergyTypes, discardEnergy, drawEnergy, pickEnergy, retreatCost, skillCost } from './energy.js';
 import { createMechanics, extraFields, filterAttackTargets } from './integrasi.js';
 import { PENDANT_MAP } from '../data/pendants.js';
@@ -240,10 +240,13 @@ export function createGame({
     prizes: [], // id kartu lawan yang sudah dikalahkan sisi ini
     picks: [], // Boon yang DIPILIH sisi ini (Blessing maupun Curse)
   });
-  const extraMine = PLAYER_EXTRA_CARDS.filter((id) => CARDS[id] && !playerDeck.includes(id));
-  s.players.player = mk([...playerDeck, ...extraMine], playerPendants);
-  const extra = FOE_EXTRA_CARDS.filter((id) => CARDS[id] && !enemyDeck.includes(id));
-  s.players.enemy = mk([...enemyDeck, ...extra], foePendants);
+  // deck selalu maksimal DECK_MAX, termasuk kartu tambahan
+  const withExtra = (ids, extraIds) => {
+    const add = extraIds.filter((id) => CARDS[id] && !ids.includes(id));
+    return [...ids.slice(0, DECK_MAX - add.length), ...add];
+  };
+  s.players.player = mk(withExtra(playerDeck, PLAYER_EXTRA_CARDS), playerPendants);
+  s.players.enemy = mk(withExtra(enemyDeck, FOE_EXTRA_CARDS), foePendants);
 
   const starter = first || (Math.random() < 0.5 ? 'player' : 'enemy');
   s.first = starter;

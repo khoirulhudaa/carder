@@ -73,7 +73,7 @@ const DeckRow = memo(function DeckRow({ id, n, onRemove, onInfo }) {
 // (deck lama dengan satu `pendant` otomatis dipindah ke daftar `pendants`)
 const clean = (d) => ({
   ...d,
-  cards: d.cards.filter((id) => !RETIRED_CARDS.has(id)),
+  cards: d.cards.filter((id) => !RETIRED_CARDS.has(id)).slice(0, DECK_MAX),
   pendants: (d.pendants || (d.pendant ? [d.pendant] : [])).filter((id) => getPendant(id)).slice(0, MAX_PENDANTS),
 });
 
@@ -115,7 +115,10 @@ export default function DeckBuilder({ onBack }) {
   }, [showAb]);
 
   const counts = useMemo(() => countIds(cur.cards), [cur.cards]);
-  const check = validateDeck(cur.cards, collection);
+  const base = validateDeck(cur.cards, collection);
+  const check = cur.cards.length > DECK_MAX
+    ? { ok: false, errors: [`Maksimal ${DECK_MAX} kartu`, ...base.errors] }
+    : base;
   const dirty = JSON.stringify(cur) !== saved;
 
   const curRef = useRef(cur);
@@ -133,7 +136,7 @@ export default function DeckBuilder({ onBack }) {
     if (n >= copyLimit(c)) return say(`Batas ${copyLimit(c)} salinan untuk kartu ${RARITY[c.rarity].name}`);
     if (n >= have) return say('Salinan di koleksimu habis');
     sfx.click();
-    setCur((d) => ({ ...d, cards: [...d.cards, id] }));
+    setCur((d) => (d.cards.length >= DECK_MAX ? d : { ...d, cards: [...d.cards, id] }));
   }, [collection, say]);
 
   const remove = useCallback((id) => {
@@ -172,7 +175,7 @@ export default function DeckBuilder({ onBack }) {
     setSaved(JSON.stringify(next));
   };
   const fill = (el) => {
-    const ids = autoDeck([el], 30, collection);
+    const ids = autoDeck([el], DECK_MAX, collection).slice(0, DECK_MAX);
     setCur((d) => ({ ...d, cards: ids }));
     say(ids.length < DECK_MIN ? `Koleksi ${ELEMENTS[el].name} belum cukup (${ids.length} kartu)` : 'Deck diisi otomatis');
   };

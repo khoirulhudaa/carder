@@ -31,7 +31,7 @@ export function validateDeck(ids, owned = null) {
 }
 
 // Bangun deck otomatis dari 1-2 elemen (+ kartu netral)
-export function autoDeck(elements, size = 30, owned = null) {
+export function autoDeck(elements, size = DECK_MAX, owned = null) {
   const counts = {};
   let total = 0;
   const cap = (c) => Math.min(copyLimit(c), owned ? owned[c.id] || 0 : 99);

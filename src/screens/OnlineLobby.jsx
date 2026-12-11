@@ -6,6 +6,7 @@ import PageBg from '../components/HexField.jsx';
 import { getLoadout } from '../lib/loadout.js';
 import { sfx } from '../lib/sfx.js';
 import { emitAck, getSocket } from '../lib/socket.js';
+import { validateDeck } from '../engine/deck.js';
 import { useStore } from '../store/useStore.js';
 
 const PANEL = 'rounded-2xl border border-white/50 bg-[#0b1740]/85';
@@ -108,10 +109,13 @@ export default function OnlineLobby({ onBack, onDeck }) {
     } catch { /* clipboard ditolak browser */ }
   };
 
-  const hasCards = !!deck && deck.cards.length > 0;
-  const ready = connected && hasCards && status === 'idle';
+  const check = deck ? validateDeck(deck.cards) : null;
+  const ready = connected && !!check?.ok && status === 'idle';
+  const hint = !connected
+    ? 'Menunggu koneksi ke server duel…'
+    : !deck || !deck.cards.length ? 'Deck masih kosong. Pilih atau isi deck dulu.'
+    : !check.ok ? check.errors[0] : '';
   const mmss = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
-  const hint = !connected ? 'Menunggu koneksi ke server duel…' : !hasCards ? 'Deck masih kosong. Pilih atau isi deck dulu.' : '';
 
   return (
     <div className="page-root no-select relative h-[100dvh] w-full overflow-hidden text-white">
