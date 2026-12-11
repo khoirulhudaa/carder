@@ -3,7 +3,7 @@ import {
   BookOpen, Coins, Combine, Droplet, Flame, Globe, Layers, Leaf, Library, LogOut,
   RotateCcw, ShoppingBag, Swords, Users, Volume2, VolumeX,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PACK_PRICE } from '../engine/constants.js';
 import { api } from '../lib/api.js';
 import { sfx } from '../lib/sfx.js';
@@ -95,6 +95,80 @@ function Tile({ title, desc, icon: Icon, big, hint, dot, featured, small, onClic
   );
 }
 
+// isi modal konfirmasi
+const CONFIRM = {
+  logout: {
+    icon: LogOut,
+    title: 'Keluar Akun',
+    text: 'Kamu perlu masuk lagi untuk melanjutkan bermain.',
+    yes: 'Keluar',
+    tone: 'bg-[#1f2f7a] border-pink-500',
+  },
+  reset: {
+    icon: RotateCcw,
+    title: 'Reset Progres',
+    text: 'Semua koleksi, deck, dan koin akan dihapus. Tindakan ini tidak bisa dibatalkan.',
+    yes: 'Hapus Semua',
+    tone: 'bg-red-600 border-red-900',
+  },
+};
+
+function ConfirmModal({ type, onClose, onConfirm }) {
+  const { icon: Icon, title, text, yes, tone } = CONFIRM[type];
+  const ref = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  // showModal: fokus terkunci di dalam modal dan Esc otomatis menutup
+  useEffect(() => {
+    const el = ref.current;
+    if (!el.open) el.showModal();
+  }, []);
+
+  const submit = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await onConfirm();
+      onClose();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+
+  const btn = 'h-11 flex-1 border-b-4 text-xs font-bold uppercase tracking-wide transition active:scale-[0.98] disabled:opacity-50 focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#35f2c0] sm:text-sm';
+
+  return (
+    <dialog
+      ref={ref}
+      role="alertdialog"
+      aria-labelledby="confirm-title"
+      aria-describedby="confirm-text"
+      onClose={onClose}
+      onCancel={(e) => { if (busy) e.preventDefault(); }}
+      className="m-auto w-[min(92vw,420px)] bg-[#eef1f9] p-0 text-[#17235c] shadow-2xl backdrop:bg-[#0b1238]/70 backdrop:backdrop-blur-sm"
+    >
+      <div className={clsx('flex items-center gap-3 border-b-4 px-5 py-4 text-white', tone)}>
+        <Icon size={22} strokeWidth={2.5} aria-hidden />
+        <h2 id="confirm-title" className="text-lg font-black uppercase leading-none tracking-tight">{title}</h2>
+      </div>
+      <div className="px-5 py-5">
+        <p id="confirm-text" className="text-sm leading-relaxed text-[#17235c]/70">{text}</p>
+        {error && <p role="alert" className="mt-3 bg-red-100 px-3 py-2 text-xs font-bold text-red-700">{error}</p>}
+      </div>
+      <div className="flex gap-2 px-5 pb-5">
+        <button autoFocus disabled={busy} onClick={onClose} className={clsx(btn, 'border-transparent bg-white text-[#17235c]/70 hover:bg-blue-900 hover:text-white')}>
+          Batal
+        </button>
+        <button disabled={busy} onClick={submit} className={clsx(btn, 'text-white hover:brightness-110', tone)}>
+          {busy ? 'Memproses...' : yes}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
 export default function Menu({ go }) {
   const { gold, stats, muted, toggleMute, resetAll, collection, decks, activeDeck } = useStore();
   const user = useAuth((s) => s.user);
@@ -109,14 +183,9 @@ export default function Menu({ go }) {
 
   const open = (id) => { sfx.click(); go(id); };
 
-  const onLogout = async () => {
-    if (!window.confirm('Keluar dari akun?')) return;
-    try { await logout(); } catch (err) { window.alert(err.message); }
-  };
-
-  const onReset = () => {
-    if (window.confirm('Hapus semua progres (koleksi, deck, koin) dan mulai dari awal?')) resetAll();
-  };
+  // modal konfirmasi: null | 'logout' | 'reset'
+  const [confirm, setConfirm] = useState(null);
+  const ask = (type) => { sfx.click(); setConfirm(type); };
 
   // titik merah di menu Teman: ada pengikut yang belum di-follow balik
   const [newFollower, setNewFollower] = useState(false);
@@ -153,8 +222,8 @@ export default function Menu({ go }) {
     fusion: { key: 'fusion', title: 'Fusi', icon: Combine, onClick: () => open('fusion') },
     rules: { key: 'rules', title: 'Cara Main', desc: 'Pelajari aturan duel', icon: BookOpen, onClick: () => open('rules') },
     sound: { key: 'sound', title: 'Suara', desc: muted ? 'Mati' : 'Nyala', icon: muted ? VolumeX : Volume2, onClick: toggleMute },
-    reset: { key: 'reset', title: 'Reset Progres', icon: RotateCcw, onClick: onReset },
-    logout: { key: 'logout', title: 'Keluar', icon: LogOut, onClick: onLogout },
+    reset: { key: 'reset', title: 'Reset Progres', icon: RotateCcw, onClick: () => ask('reset') },
+    logout: { key: 'logout', title: 'Keluar', icon: LogOut, onClick: () => ask('logout') },
   };
 
   // top: dua kotak tinggi + satu kotak biru lebar; bottom: kotak kecil
@@ -221,6 +290,14 @@ export default function Menu({ go }) {
           </main>
         </div>
       </div>
+
+      {confirm && (
+        <ConfirmModal
+          type={confirm}
+          onClose={() => setConfirm(null)}
+          onConfirm={confirm === 'logout' ? logout : resetAll}
+        />
+      )}
     </div>
   );
 }
