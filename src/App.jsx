@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { buildEnemyDeck } from './data/opponents.js';
 import { bgm } from './lib/bgm.js';
 import { setMuted } from './lib/sfx.js';
+import { closeSocket, getSocket } from './lib/socket.js';
 import { startSync, stopSync } from './lib/sync.js';
 import Collection from './screens/Collection.jsx';
 import DeckBuilder from './screens/DeckBuilder.jsx';
@@ -12,6 +13,7 @@ import Fusion from './screens/Fushion.jsx';
 import Gacha from './screens/Gacha.jsx';
 import Login from './screens/Login.jsx';
 import Menu from './screens/Menu.jsx';
+import OnlineLobby from './screens/OnlineLobby.jsx';
 import Rules from './screens/Rules.jsx';
 import Shop from './screens/Shop.jsx';
 import StarterPick from './screens/StarterPick.jsx';
@@ -23,12 +25,14 @@ export default function App() {
   const status = useAuth((s) => s.status);
   const init = useAuth((s) => s.init);
   const userId = useAuth((s) => s.user?.id);
+  const userName = useAuth((s) => s.user?.name);
   const started = useStore((s) => s.started);
   const [loadedFor, setLoadedFor] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [screen, setScreen] = useState('menu');
   const [cfg, setCfg] = useState(null);
+  const [lastPendants, setLastPendants] = useState([]); // pendant terakhir dari DuelSetup, dipakai juga untuk PvP
 
   useEffect(() => { init(); }, [init]);
 
@@ -47,9 +51,22 @@ export default function App() {
     };
   }, [userId, attempt]);
 
+  // PvP: server mengirim 'duel:start' saat lawan ditemukan, atau saat kembali ke duel
+  // yang masih berjalan (refresh / koneksi putus). Langsung pindah ke layar duel.
+  useEffect(() => {
+    if (!userId || loadedFor !== userId) return undefined;
+    const s = getSocket();
+    const onStart = (data) => {
+      setCfg({ online: data, difficulty: 'pvp', playerName: userName, nonce: data.matchId });
+      setScreen('duel');
+    };
+    s.on('duel:start', onStart);
+    return () => s.off('duel:start', onStart);
+  }, [userId, userName, loadedFor]);
+
   // setelah logout, login berikutnya selalu mulai dari menu
   useEffect(() => {
-    if (status === 'guest') { setScreen('menu'); setCfg(null); }
+    if (status === 'guest') { setScreen('menu'); setCfg(null); closeSocket(); }
   }, [status]);
 
   useEffect(() => {
@@ -80,16 +97,28 @@ export default function App() {
 
   switch (screen) {
     case 'setup':
-      return <DuelSetup onBack={back} onStart={(c) => { setCfg(c); setScreen('duel'); }} />;
+      return (
+        <DuelSetup
+          onBack={back}
+          onStart={(c) => {
+            setLastPendants(c.pendants || (c.pendant ? [c.pendant] : []));
+            setCfg(c);
+            setScreen('duel');
+          }}
+        />
+      );
+    case 'online':
+      return <OnlineLobby onBack={back} onDeck={() => setScreen('deck')} pendants={lastPendants} />;
     case 'duel':
+      if (!cfg) return <Menu go={setScreen} />;
       return (
         <Duel
           key={cfg.nonce || 'duel'}
           config={cfg}
-          onExit={back}
-          onRematch={() => {
-            setCfg({ ...cfg, enemyDeck: buildEnemyDeck(cfg.enemy, cfg.difficulty), nonce: Math.random() });
-          }}
+          onExit={cfg.online ? () => setScreen('online') : back}
+          onRematch={cfg.online
+            ? () => setScreen('online')
+            : () => setCfg({ ...cfg, enemyDeck: buildEnemyDeck(cfg.enemy, cfg.difficulty), nonce: Math.random() })}
         />
       );
     case 'deck':

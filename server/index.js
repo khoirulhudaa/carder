@@ -1,6 +1,9 @@
+// server/index.js
+import http from 'node:http';
 import { OAuth2Client } from 'google-auth-library';
 import mongoose from 'mongoose';
 import { createApp } from './app.js';
+import { attachDuelServer } from './duelServer.js';
 import User from './User.js';
 
 const { MONGODB_URI, JWT_SECRET, VITE_GOOGLE_CLIENT_ID, PORT = 4000, NODE_ENV } = process.env;
@@ -21,5 +24,8 @@ async function verifyGoogle(idToken) {
 await mongoose.connect(MONGODB_URI);
 console.log('MongoDB terhubung');
 
-createApp({ User, jwtSecret: JWT_SECRET, verifyGoogle, isProd: NODE_ENV === 'production' })
-  .listen(PORT, () => console.log(`Server jalan di http://localhost:${PORT}`));
+const app = createApp({ User, jwtSecret: JWT_SECRET, verifyGoogle, isProd: NODE_ENV === 'production' });
+const server = http.createServer(app);
+attachDuelServer(server, { User, jwtSecret: JWT_SECRET });
+
+server.listen(PORT, () => console.log(`Server jalan di http://localhost:${PORT}`));
