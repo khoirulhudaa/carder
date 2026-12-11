@@ -7,6 +7,7 @@ import Collection from './screens/Collection.jsx';
 import DeckBuilder from './screens/DeckBuilder.jsx';
 import Duel from './screens/Duel.jsx';
 import DuelSetup from './screens/DuelSetup.jsx';
+import Friends from './screens/Friends.jsx';
 import Fusion from './screens/Fushion.jsx';
 import Gacha from './screens/Gacha.jsx';
 import Login from './screens/Login.jsx';
@@ -103,6 +104,8 @@ export default function App() {
       return <Gacha onBack={back} />;
     case 'fusion':
       return <Fusion onBack={back} />;
+    case 'friends':
+      return <Friends onBack={back} />;
     default:
       return <Menu go={setScreen} />;
   }

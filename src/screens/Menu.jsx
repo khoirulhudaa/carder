@@ -1,11 +1,12 @@
 import clsx from 'clsx';
 import {
   BookOpen, ChevronRight, Coins, Combine, Layers, Library, LogOut, RotateCcw,
-  ShoppingBag, Sparkles, Swords, Volume2, VolumeX,
+  ShoppingBag, Sparkles, Swords, Users, Volume2, VolumeX,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import PageBg from '../components/HexField.jsx';
 import { PACK_PRICE } from '../engine/constants.js';
+import { api } from '../lib/api.js';
 import { sfx } from '../lib/sfx.js';
 import { useAuth } from '../store/useAuth.js';
 import { useStore } from '../store/useStore.js';
@@ -48,6 +49,16 @@ export default function Menu({ go }) {
     try { await logout(); } catch (err) { window.alert(err.message); }
   };
 
+  // titik merah di menu Teman: ada pengikut yang belum di-follow balik
+  const [newFollower, setNewFollower] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    api('/social')
+      .then(({ users }) => { if (alive) setNewFollower(users.some((u) => u.follower && !u.following)); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
   // pintasan: Spasi = mulai duel
   useEffect(() => {
     const onKey = (e) => {
@@ -67,6 +78,7 @@ export default function Menu({ go }) {
     { id: 'shop', label: 'Toko', icon: ShoppingBag, dot: gold >= PACK_PRICE },
     { id: 'gacha', label: 'Gacha', icon: Sparkles },
     { id: 'fusion', label: 'Fusi', icon: Combine },
+    { id: 'friends', label: 'Teman', icon: Users, dot: newFollower },
     { id: 'rules', label: 'Cara Main', icon: BookOpen },
   ];
 
@@ -156,7 +168,7 @@ export default function Menu({ go }) {
           </main>
 
           {/* navigasi */}
-          <nav className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          <nav className="grid grid-cols-4 gap-2 sm:grid-cols-7">
             {nav.map(({ id, label, icon: Icon, dot }) => (
               <button key={id} onClick={() => open(id)} className={clsx(PANEL, PRESS, 'relative flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-3 text-[11px] font-bold sm:text-xs')}>
                 <Icon size={20} className="text-yellow-300" />

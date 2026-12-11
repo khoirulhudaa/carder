@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '^/api/(auth|test|progress)': 'http://localhost:4000',
+      '^/api/(auth|test|progress|social)': 'http://localhost:4000',
     },
   },
 });

@@ -3,7 +3,9 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
+import FollowModel from './Follow.js';
 import { createProgressRouter } from './progressRouter.js';
+import { createSocialRouter } from './socialRouter.js';
 import testRouter from './testRouter.js';
 
 const COOKIE = 'token';
@@ -15,7 +17,7 @@ const publicUser = (u) => ({ id: String(u._id), username: u.username, name: u.na
 // hanya terima string, supaya objek seperti {"$ne": null} tidak pernah sampai ke query
 const str = (v) => (typeof v === 'string' ? v : '');
 
-export function createApp({ User, jwtSecret, verifyGoogle, isProd = false }) {
+export function createApp({ User, Follow = FollowModel, jwtSecret, verifyGoogle, isProd = false }) {
   const app = express();
   if (isProd) app.set('trust proxy', 1); // di belakang reverse proxy
   app.use(express.json({ limit: '200kb' }));
@@ -112,6 +114,8 @@ export function createApp({ User, jwtSecret, verifyGoogle, isProd = false }) {
   });
 
   app.use('/api/progress', createProgressRouter({ User, jwtSecret }));
+
+  app.use('/api/social', createSocialRouter({ User, Follow, jwtSecret }));
 
   if (!isProd) app.use('/api/test', testRouter);
 
