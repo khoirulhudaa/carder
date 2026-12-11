@@ -1,32 +1,97 @@
 import clsx from 'clsx';
 import {
-  BookOpen, ChevronRight, Coins, Combine, Globe, Layers, Library, LogOut, RotateCcw,
-  ShoppingBag, Sparkles, Swords, Users, Volume2, VolumeX,
+  BookOpen, Coins, Combine, Droplet, Flame, Globe, Layers, Leaf, Library, LogOut,
+  RotateCcw, ShoppingBag, Swords, Users, Volume2, VolumeX,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import PageBg from '../components/HexField.jsx';
 import { PACK_PRICE } from '../engine/constants.js';
 import { api } from '../lib/api.js';
 import { sfx } from '../lib/sfx.js';
+import Card from '../components/Card.jsx';
 import { useAuth } from '../store/useAuth.js';
 import { useStore } from '../store/useStore.js';
 
-const PANEL = 'rounded-2xl border border-white/50 bg-[#0b1740]/85';
-const PRESS = 'transition hover:bg-[#16265c] active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-300';
+const TABS = [
+  { id: 'main', label: 'Main' },
+  { id: 'cards', label: 'Kartu' },
+  { id: 'more', label: 'Lainnya' },
+];
 
-function IconButton({ label, onClick, children, className }) {
+// gaya bersama untuk bar tab dan bar info pemain
+const STRIP = 'flex h-11 w-full bg-white/90';
+const SEG = 'flex items-center border-b-4 text-xs font-bold uppercase tracking-wide transition sm:text-sm';
+const SEG_ON = 'border-pink-500 bg-[#1f2f7a] text-white';
+const SEG_OFF = 'border-transparent text-[#17235c]/70 hover:bg-white';
+
+// tiga kartu di kotak featured: elemen, gold, gradient
+const FAN = [
+  { id: 'glp_nyx', pos: '-rotate-6 translate-y-2' },          // elemen (Jellycool)
+  { id: 'ptr_susanoo', pos: 'z-10 -translate-y-2 scale-105' },    // gold (Zapzeus)
+  { id: 'api_penyihir', pos: 'rotate-6 translate-y-2' },        // gradient rainbow (Coatlquaza)
+];
+
+function CardFan() {
   return (
-    <button onClick={onClick} aria-label={label} title={label} className={clsx(PANEL, PRESS, 'grid h-12 w-12 shrink-0 place-items-center !rounded-2xl', className)}>
-      {children}
-    </button>
+    <div aria-hidden className="absolute bottom-4 right-3 flex items-end gap-1 sm:bottom-[-42px] -rotate-[15deg] sm:right-[-40px] sm:gap-2">
+      {FAN.map(({ id, pos }) => (
+        <div key={id} className={clsx('drop-shadow-xl', pos)}>
+          <Card
+            id={id}
+            size="sm"
+            className="!text-[7.5px] sm:!text-[length:clamp(8px,min(1.2vw,2.1vh),19px)]"
+          />
+        </div>
+      ))}
+    </div>
   );
 }
 
-function Bar({ value }) {
+function Tile({ title, desc, icon: Icon, big, hint, dot, featured, small, onClick, className }) {
   return (
-    <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-      <div className="h-full rounded-full bg-yellow-300" style={{ width: `${Math.min(100, value)}%` }} />
-    </div>
+    <button
+      onClick={onClick}
+      className={clsx(
+        'group relative flex flex-col items-start overflow-hidden p-3 text-left shadow-lg transition sm:p-4',
+        'hover:!bg-blue-900 hover:!text-white active:scale-[0.98]',
+        'focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#35f2c0]',
+        featured ? 'bg-[#1b4fd8] text-white' : 'bg-[#eef1f9] text-[#17235c]',
+        small ? 'min-h-[104px] sm:min-h-[124px]' : 'min-h-[170px] sm:min-h-[280px]',
+        className,
+      )}
+    >
+      <span
+        className={clsx(
+          'relative z-10 text-lg font-black uppercase leading-[1.05] tracking-tight',
+          small ? 'max-w-[70%] sm:text-xl' : 'sm:text-2xl',
+          featured && 'text-[#35f2c0]',
+        )}
+      >
+        {title}
+      </span>
+      {desc && (
+        <span className={clsx('relative z-10 mt-1 max-w-[90%] text-xs sm:text-sm', featured ? '!text-white' : 'text-[#17235c]/50 group-hover:!text-white')}>
+          {desc}
+        </span>
+      )}
+
+      {featured ? (
+        <CardFan />
+      ) : big !== undefined ? (
+        <span aria-hidden className="absolute bottom-2 right-3 text-6xl font-black tabular-nums sm:bottom-4 sm:text-8xl">{big}</span>
+      ) : (
+        <Icon
+          aria-hidden
+          strokeWidth={1.5}
+          className={clsx(
+            'absolute bottom-3 right-3 opacity-80 transition group-hover:scale-110',
+            small ? 'h-11 w-11 sm:h-14 sm:w-14' : 'h-20 w-20 sm:h-32 sm:w-32',
+          )}
+        />
+      )}
+
+      {hint && <span className="relative z-10 mt-auto hidden rounded bg-[#17235c] px-2 py-0.5 text-[10px] font-bold text-white sm:block">{hint}</span>}
+      {dot && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" />}
+    </button>
   );
 }
 
@@ -34,12 +99,12 @@ export default function Menu({ go }) {
   const { gold, stats, muted, toggleMute, resetAll, collection, decks, activeDeck } = useStore();
   const user = useAuth((s) => s.user);
   const logout = useAuth((s) => s.logout);
+  const [tab, setTab] = useState('main');
 
   const owned = Object.keys(collection).filter((id) => collection[id] > 0).length;
   const xp = stats.wins * 30 + stats.losses * 10 + owned * 5;
   const level = 1 + Math.floor(xp / 400);
   const xpNow = xp % 400;
-  const champDone = Math.min(8, stats.wins);
   const deck = decks.find((d) => d.id === activeDeck) || decks[0];
 
   const open = (id) => { sfx.click(); go(id); };
@@ -47,6 +112,10 @@ export default function Menu({ go }) {
   const onLogout = async () => {
     if (!window.confirm('Keluar dari akun?')) return;
     try { await logout(); } catch (err) { window.alert(err.message); }
+  };
+
+  const onReset = () => {
+    if (window.confirm('Hapus semua progres (koleksi, deck, koin) dan mulai dari awal?')) resetAll();
   };
 
   // titik merah di menu Teman: ada pengikut yang belum di-follow balik
@@ -74,122 +143,82 @@ export default function Menu({ go }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [go]);
 
-  const nav = [
-    { id: 'deck', label: 'Decks', icon: Layers },
-    { id: 'collection', label: 'Koleksi', icon: Library },
-    { id: 'shop', label: 'Toko', icon: ShoppingBag, dot: gold >= PACK_PRICE },
-    { id: 'fusion', label: 'Fusi', icon: Combine },
-    { id: 'friends', label: 'Teman', icon: Users, dot: newFollower },
-    { id: 'rules', label: 'Cara Main', icon: BookOpen },
-  ];
+  const tile = {
+    duel: { key: 'duel', title: 'Mulai Duel', desc: 'Pilih lawan lalu bertanding', icon: Swords, hint: 'SPACE', onClick: () => open('setup') },
+    deck: { key: 'deck', title: 'Deck Aktif', desc: deck ? deck.name : 'Belum ada deck', icon: Layers, big: deck ? deck.cards.length : 0, onClick: () => open('deck') },
+    online: { key: 'online', title: 'Duel Online', desc: 'Lawan acak atau pakai kode room', icon: Globe, onClick: () => open('online') },
+    friends: { key: 'friends', title: 'Duel Teman', icon: Users, dot: newFollower, onClick: () => open('friends') },
+    collection: { key: 'collection', title: 'Koleksi', desc: `${owned} kartu berbeda dimiliki`, icon: Library, onClick: () => open('collection') },
+    shop: { key: 'shop', title: 'Toko', icon: ShoppingBag, dot: gold >= PACK_PRICE, onClick: () => open('shop') },
+    fusion: { key: 'fusion', title: 'Fusi', icon: Combine, onClick: () => open('fusion') },
+    rules: { key: 'rules', title: 'Cara Main', desc: 'Pelajari aturan duel', icon: BookOpen, onClick: () => open('rules') },
+    sound: { key: 'sound', title: 'Suara', desc: muted ? 'Mati' : 'Nyala', icon: muted ? VolumeX : Volume2, onClick: toggleMute },
+    reset: { key: 'reset', title: 'Reset Progres', icon: RotateCcw, onClick: onReset },
+    logout: { key: 'logout', title: 'Keluar', icon: LogOut, onClick: onLogout },
+  };
+
+  // top: dua kotak tinggi + satu kotak biru lebar; bottom: kotak kecil
+  const layout = {
+    main: { top: [tile.duel, tile.deck, tile.online], bottom: [tile.friends, tile.collection, tile.shop, tile.fusion] },
+    cards: { top: [tile.deck, { ...tile.fusion, desc: 'Gabungkan kartu' }, tile.collection], bottom: [tile.shop] },
+    more: { top: [tile.rules, tile.sound, { ...tile.friends, desc: 'Cari dan ikuti pemain' }], bottom: [tile.reset, tile.logout] },
+  }[tab];
+
+  const tabDot = { main: newFollower || gold >= PACK_PRICE };
 
   return (
-    <div className="page-root no-select relative h-[100dvh] w-full overflow-hidden text-white">
-      <PageBg />
+    <div className="page-root flex justify-center items-center no-select relative h-screen w-screen overflow-hidden text-white">
       <img src="/bg3.jpg" alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
-      {/* lapisan gelap supaya teks tetap terbaca */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#060c28]/60 via-[#060c28]/40 to-[#060c28]/80" />
-      <div className="absolute inset-0 z-10 overflow-y-auto overflow-x-hidden">
-        <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-3 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:gap-4 sm:px-4 sm:pt-[max(1rem,env(safe-area-inset-top))]">
-          {/* bar atas: profil, koin, suara, reset, keluar */}
-          <header className="flex items-center gap-2">
-            <div className={clsx(PANEL, 'flex h-12 min-w-0 flex-1 items-center gap-3 px-3 py-2')}>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-yellow-300 text-sm font-black text-slate-900">{level}</span>
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex justify-between gap-2 whitespace-nowrap text-xs font-bold">
-                  <span className="hidden min-w-0 truncate sm:inline">{user?.name || 'Pemain'}</span>
-                  <span className="ml-auto tabular-nums text-white/60 sm:ml-0">{xpNow}/400 XP</span>
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#2a3578]/85 via-[#4a5aa8]/65 to-[#1c2560]/90" />
+
+      <div className="absolute h-screen flex justify-center items-center inset-0 z-10 overflow-y-auto overflow-x-hidden">
+        <div className="mx-auto flex min-h-[94vh] bg-white/20 w-full max-w-7xl flex-col px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4">
+          <main className="flex flex-1 flex-col py-3">
+            {/* tab dan info pemain: sejajar, bentuk dan gaya sama */}
+            <div className="mb-2 flex flex-col gap-2 md:flex-row md:justify-between">
+              <nav className={clsx(STRIP, 'md:flex-1')}>
+                {TABS.map(({ id, label }) => (
+                  <button
+                    key={id}
+                    onClick={() => { sfx.click(); setTab(id); }}
+                    aria-pressed={tab === id}
+                    className={clsx(SEG, 'relative flex-1 justify-center', tab === id ? SEG_ON : SEG_OFF)}
+                  >
+                    {label}
+                    {tab !== id && tabDot[id] && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500" />}
+                  </button>
+                ))}
+              </nav>
+
+              <div className={clsx(STRIP, 'md:flex-1')}>
+                <div className={clsx(SEG, SEG_ON, 'min-w-0 flex-1 gap-2 px-3')}>
+                  <span className="shrink-0 text-[#35f2c0]">LV {level}</span>
+                  <span className="truncate">{user?.name || 'Pemain'}</span>
                 </div>
-                <Bar value={(xpNow / 400) * 100} />
+                <div className={clsx(SEG, 'flex-1 flex-col justify-center gap-1 border-transparent px-3 text-[#17235c]/70')}>
+                  <span className="whitespace-nowrap leading-none tabular-nums">{xpNow}/400 XP</span>
+                  <span className="block h-1 w-full bg-[#17235c]/15">
+                    <span className="block h-full bg-pink-500" style={{ width: `${(xpNow / 400) * 100}%` }} />
+                  </span>
+                </div>
+                <button onClick={() => open('shop')} aria-label="Koin, buka toko" className={clsx(SEG, SEG_OFF, 'flex-1 justify-center gap-1.5 tabular-nums')}>
+                  <Coins size={15} className="text-amber-600" /> {gold.toLocaleString()}
+                </button>
               </div>
             </div>
-            <button onClick={() => open('shop')} className={clsx(PANEL, PRESS, 'flex h-12 shrink-0 items-center gap-1.5 !rounded-2xl px-3 text-sm font-bold tabular-nums')}>
-              <Coins size={15} className="text-yellow-300" /> {gold.toLocaleString()}
-            </button>
-            <IconButton label="Suara" onClick={toggleMute}>
-              {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-            </IconButton>
-            <IconButton
-              label="Reset progres"
-              className="!hidden sm:!grid"
-              onClick={() => { if (window.confirm('Hapus semua progres (koleksi, deck, koin) dan mulai dari awal?')) resetAll(); }}
-            >
-              <RotateCcw size={15} className="text-red-300" />
-            </IconButton>
-            <IconButton label="Keluar" onClick={onLogout}>
-              <LogOut size={15} />
-            </IconButton>
-          </header>
 
-          <main className="flex flex-1 flex-col justify-end gap-4">
-            {/* judul + tombol utama */}
-            <section className="py-2 text-center sm:py-4">
-              <style>{`
-                @keyframes lb-shine { 0% { transform: translateX(-140%) skewX(-20deg); } 60%,100% { transform: translateX(420%) skewX(-20deg); } }
-                @keyframes lb-glow { 0%,100% { opacity: .55; transform: scale(1); } 50% { opacity: .95; transform: scale(1.06); } }
-                @media (prefers-reduced-motion: reduce) { .lb-anim { animation: none !important; } }
-              `}</style>
-              {/* tombol utama: selebar wadah di HP, lebih lega di layar besar */}
-              <div className="relative mx-auto mt-5 w-[min(92vw,420px)] max-w-full sm:mt-6">
-                <span
-                  className="lb-anim pointer-events-none absolute -inset-3 rounded-full bg-yellow-300/30 blur-xl"
-                  style={{ animation: 'lb-glow 2.4s ease-in-out infinite' }}
-                />
-                <button
-                  onClick={() => open('setup')}
-                  className="group relative flex w-full items-center justify-center gap-2 overflow-hidden px-8 py-3.5 text-white transition hover:brightness-110 active:translate-y-0.5 sm:gap-3 sm:px-16 sm:py-4"
-                  style={{
-                    clipPath: 'polygon(6% 0,94% 0,100% 50%,94% 100%,6% 100%,0 50%)',
-                    background: 'linear-gradient(180deg,#ffd35a 0%,#f9981a 50%,#e2650c 100%)',
-                  }}
-                >
-                  <span className="lb-anim pointer-events-none absolute inset-y-0 left-0 w-1/5 bg-gradient-to-r from-transparent via-white/55 to-transparent" style={{ animation: 'lb-shine 3.2s ease-in-out infinite' }} />
-                  <Swords size={24} className="shrink-0 drop-shadow" />
-                  <span
-                    className="whitespace-nowrap text-xl font-black italic leading-none tracking-tight sm:text-3xl"
-                    style={{ WebkitTextStroke: '3px #7a3405', paintOrder: 'stroke fill', textShadow: '0 2px 0 #7a3405' }}
-                  >
-                    MULAI DUEL
-                  </span>
-                  <span className="absolute right-7 top-1.5 hidden rounded bg-black/55 px-1.5 text-[9px] font-bold text-white/90 sm:block">Space</span>
-                </button>
-              </div>
-
-              {/* mode multiplayer: online (acak / kode room) dan teman */}
-              <div className="mx-auto mt-4 grid w-full max-w-sm grid-cols-2 gap-2">
-                <button onClick={() => open('online')} className={clsx(PANEL, PRESS, 'flex items-center justify-center gap-2 px-3 py-3 text-sm font-bold')}>
-                  <Globe size={16} className="shrink-0 text-yellow-300" />
-                  <span className="truncate">Duel Online</span>
-                </button>
-                <button onClick={() => open('friends')} className={clsx(PANEL, PRESS, 'relative flex items-center justify-center gap-2 px-3 py-3 text-sm font-bold')}>
-                  <Users size={16} className="shrink-0 text-cyan-300" />
-                  <span className="truncate">Duel Teman</span>
-                  {newFollower && <span className="absolute right-2.5 top-2 h-2 w-2 rounded-full bg-red-500" />}
-                </button>
-              </div>
-
-              <button
-                onClick={() => open('deck')}
-                className={clsx(PANEL, PRESS, 'mx-auto mt-2 flex w-max items-center gap-2 px-4 py-3 text-sm')}
-              >
-                <Layers size={15} className="shrink-0 text-yellow-300" />
-                <span className="min-w-0 flex-1 truncate text-left font-bold">{deck ? deck.name : 'Belum ada deck'}</span>
-                <span className="shrink-0 text-xs tabular-nums text-white/60">{deck ? deck.cards.length : 0} kartu</span>
-                <ChevronRight size={15} className="shrink-0 text-white/60" />
-              </button>
-            </section>
+            {/* kotak menu */}
+            <div className="grid flex-[2] grid-cols-2 gap-2 sm:grid-cols-4">
+              {layout.top.map(({ key, ...t }, i) => (
+                <Tile key={key} {...t} featured={i === 2} className={i === 2 ? 'col-span-2 !min-h-[130px] sm:!min-h-[180px]' : undefined} />
+              ))}
+            </div>
+            <div className="mt-2 grid flex-1 grid-cols-2 gap-2 sm:flex">
+              {layout.bottom.map(({ key, desc, ...t }) => (
+                <Tile key={key} {...t} small className="sm:flex-1" />
+              ))}
+            </div>
           </main>
-
-          {/* navigasi */}
-          <nav className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-            {nav.map(({ id, label, icon: Icon, dot }) => (
-              <button key={id} onClick={() => open(id)} className={clsx(PANEL, PRESS, 'relative flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-3 text-[11px] font-bold sm:text-xs')}>
-                <Icon size={20} className="text-yellow-300" />
-                <span className="max-w-full truncate">{label}</span>
-                {dot && <span className="absolute right-3 top-2 h-2 w-2 rounded-full bg-red-500" />}
-              </button>
-            ))}
-          </nav>
         </div>
       </div>
     </div>
