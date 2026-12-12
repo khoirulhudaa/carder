@@ -239,16 +239,16 @@ export default function DeckBuilder({ onBack }) {
           </div>
 
           {pages > 1 && (
-            <div className='w-full flex items-center justify-center bg-white h-max'>
-              <div className="absolute bg-blue-700 bottom-2 mx-auto w-max p-2 flex shrink-0 items-center justify-center gap-1.5 text-xs">
-                <button className={clsx(BTN, 'h-8 w-8')} disabled={pageNo === 1} onClick={() => goPage(1)} aria-label="Halaman pertama"><ChevronsLeft size={14} /></button>
-                <button className={clsx(BTN, 'h-8 w-8')} disabled={pageNo === 1} onClick={() => goPage(pageNo - 1)} aria-label="Sebelumnya"><ChevronLeft size={14} /></button>
+            <div className='w-full flex items-center justify-center h-max'>
+              <div className="absolute bg-blue-700 border-2 border-white shadow-2xl bottom-2 mx-auto w-max p-2 flex shrink-0 items-center justify-center gap-1.5 text-xs">
+                <button className={clsx(BTN, 'h-8 w-8 border border-white')} disabled={pageNo === 1} onClick={() => goPage(1)} aria-label="Halaman pertama"><ChevronsLeft size={14} /></button>
+                <button className={clsx(BTN, 'h-8 w-8 border border-white')} disabled={pageNo === 1} onClick={() => goPage(pageNo - 1)} aria-label="Sebelumnya"><ChevronLeft size={14} /></button>
                 <span className="min-w-[5.5rem] text-center font-bold tabular-nums text-white">
                   {pageNo} / {pages}
                   <span className="block text-[10px] font-normal text-white/60">{list.length} kartu</span>
                 </span>
-                <button className={clsx(BTN, 'h-8 w-8')} disabled={pageNo === pages} onClick={() => goPage(pageNo + 1)} aria-label="Berikutnya"><ChevronRight size={14} /></button>
-                <button className={clsx(BTN, 'h-8 w-8')} disabled={pageNo === pages} onClick={() => goPage(pages)} aria-label="Halaman terakhir"><ChevronsRight size={14} /></button>
+                <button className={clsx(BTN, 'h-8 w-8 border border-white')} disabled={pageNo === pages} onClick={() => goPage(pageNo + 1)} aria-label="Berikutnya"><ChevronRight size={14} /></button>
+                <button className={clsx(BTN, 'h-8 w-8 border border-white')} disabled={pageNo === pages} onClick={() => goPage(pages)} aria-label="Halaman terakhir"><ChevronsRight size={14} /></button>
               </div>
             </div>
           )}
@@ -335,7 +335,7 @@ export default function DeckBuilder({ onBack }) {
             </span>
           </div>
 
-          <div className="min-h-[7rem] flex-1 overflow-y-auto bg-[#1f2f7a] p-1 text-white">
+          <div className="min-h-[7rem] flex-1 overflow-y-auto bg-[#1f2f7a] py-1 text-white">
             {sorted.length === 0 && <p className="p-4 text-center text-xs text-white/70">Ketuk kartu di koleksi untuk menambah, atau pakai “Isi otomatis”.</p>}
             {sorted.map((id) => (
               <DeckRow key={id} id={id} n={counts[id]} onRemove={remove} onInfo={setInfo} />
