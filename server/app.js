@@ -116,10 +116,28 @@ export function createApp({ User, Follow = FollowModel, jwtSecret, verifyGoogle,
 
   app.use('/api/progress', createProgressRouter({ User, jwtSecret }));
 
-  app.use('/api/leaderboard', createLeaderboardRouter({ User, jwtSecret }));
+app.use('/api/progress', createProgressRouter({ User, jwtSecret }));
 
-  app.use('/api/social', createSocialRouter({ User, Follow, jwtSecret }));
-  app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint tidak ditemukan' }));
+app.use('/api/leaderboard', createLeaderboardRouter({ User, jwtSecret }));
+
+app.use('/api/social', createSocialRouter({ User, Follow, jwtSecret }));
+
+// Test hanya untuk development
+if (!isProd) {
+  app.use('/api/test', testRouter);
+}
+
+// 404 harus selalu paling bawah
+app.use('/api', (req, res) =>
+  res.status(404).json({ error: 'Endpoint tidak ditemukan' })
+);
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(err.status || 500).json({
+    error: 'Terjadi kesalahan di server'
+  });
+});
 
   if (!isProd) app.use('/api/test', testRouter);
 
