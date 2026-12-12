@@ -128,11 +128,13 @@ export default function OnlineLobby({ onBack, onDeck }) {
               <button
                 onClick={() => { sfx.click(); onDeck(); }}
                 disabled={status !== 'idle'}
-                className={clsx(BTN, 'h-12 w-full px-4')}
+                className={clsx(BTN, 'h-12 w-full bg-slate-300 px-4 flex justify-between')}
               >
-                <Layers size={15} className="shrink-0" />
-                <span className="min-w-0 flex-1 truncate text-left">{deck ? deck.name : 'Belum ada deck'}</span>
-                <span className="shrink-0 tabular-nums opacity-60">{deck ? deck.cards.length : 0} kartu</span>
+                <div className='w-max flex items-center mt-[2.5px] gap-x-1'>
+                  <Layers size={15} className="shrink-0" />
+                  <span className="min-w-0 flex-1 truncate text-left">{deck ? deck.name : 'Belum ada deck'}</span>
+                </div>
+                <span className="shrink-0 mt-[2px] tabular-nums">{deck ? deck.cards.length : 0} kartu</span>
               </button>
 
               {error && <p role="alert" className="border-l-4 border-red-600 bg-red-100 px-3 py-2.5 text-xs font-bold text-red-700">{error}</p>}
@@ -177,23 +179,35 @@ export default function OnlineLobby({ onBack, onDeck }) {
 
               {(status === 'idle' || status === 'busy') && (
                 <>
+                  <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-widest text-[#17235c]/50">
+                    <span className="h-px flex-1 bg-[#17235c]/20" />
+                    cari lawan acak
+                    <span className="h-px flex-1 bg-[#17235c]/20" />
+                  </div>
+
                   <div className="space-y-2">
-                    <p className="text-center text-sm font-bold text-[#17235c]/70">Lawan pemain acak</p>
                     <button onClick={findMatch} disabled={!ready} className={clsx(BTN_PINK, 'h-14 w-full !text-lg !font-black')}>
                       {status === 'busy' ? <Loader2 size={18} className="animate-spin" /> : <Swords size={18} />} Cari Lawan
                     </button>
                   </div>
 
+
                   <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-widest text-[#17235c]/50">
                     <span className="h-px flex-1 bg-[#17235c]/20" />
-                    atau main dengan teman
+                    buat room baru
                     <span className="h-px flex-1 bg-[#17235c]/20" />
                   </div>
+
 
                   <div className="space-y-2">
                     <button onClick={host} disabled={!ready} className={clsx(BTN_ON, 'h-12 w-full')}>
                       <KeyRound size={16} /> Buat Room
                     </button>
+                    <div className="flex items-center gap-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-[#17235c]/50">
+                      <span className="h-px flex-1 bg-[#17235c]/20" />
+                      gabung sekarang
+                      <span className="h-px flex-1 bg-[#17235c]/20" />
+                    </div>
                     <form onSubmit={join} className="flex gap-2">
                       <input
                         value={joinCode}
@@ -203,7 +217,7 @@ export default function OnlineLobby({ onBack, onDeck }) {
                         autoCapitalize="characters"
                         autoComplete="off"
                         spellCheck={false}
-                        className="h-12 min-w-0 flex-1 border-b-4 border-transparent bg-white px-4 text-center font-mono text-lg font-black tracking-[0.3em] text-[#17235c] outline-none placeholder:text-[#17235c]/30 focus:border-pink-500"
+                        className="h-12 min-w-0 flex-1 border-2 border-pink bg-slate-300 px-4 text-center font-mono text-md font-black tracking-[0.3em] text-[#17235c] outline-none placeholder:text-[#17235c]/60 focus:border-pink-500"
                       />
                       <button type="submit" disabled={!ready || joinCode.length !== 5} className={clsx(BTN, 'h-12 shrink-0 px-5')}>
                         Gabung
