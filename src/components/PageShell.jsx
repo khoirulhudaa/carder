@@ -6,7 +6,7 @@ import './fifa.css';
 
 // gaya tombol bersama, sama dengan menu utama
 const BASE = 'inline-flex items-center justify-center gap-2 border-b-4 text-xs font-bold uppercase tracking-wide transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#35f2c0]';
-export const BTN = clsx(BASE, 'border-transparent bg-white text-[#17235c] hover:bg-blue-900 hover:text-white');
+export const BTN = clsx(BASE, 'border-transparent bg-white text-[#17235c] hover:bg-blue-950 hover:text-white');
 export const BTN_ON = clsx(BASE, 'border-pink-500 bg-[#1f2f7a] text-white hover:bg-blue-900');
 export const BTN_PINK = clsx(BASE, 'border-pink-800 bg-pink-500 text-white hover:bg-pink-600');
 export const BTN_DANGER = clsx(BASE, 'border-red-900 bg-red-600 text-white hover:bg-red-700');

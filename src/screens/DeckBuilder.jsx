@@ -56,8 +56,8 @@ const DeckRow = memo(function DeckRow({ id, n, onRemove, onInfo }) {
   return (
     <div className="flex items-center gap-1">
       <button onClick={() => onRemove(id)} className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left text-sm hover:bg-white/15">
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/50 bg-black/30 text-[11px] font-bold text-white">{c.cost}</span>
-        <span className="flex-1 truncate font-semibold" style={{ color: RARITY[c.rarity].color }}>{c.name}</span>
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-white/50 bg-black/30 text-[11px] font-bold text-white">{c.cost}</span>
+        <span className="flex-1 truncate text-[13px] font-semibold" style={{ color: RARITY[c.rarity].color }}>{c.name}</span>
         <i className="h-2 w-2 shrink-0 rounded-full" style={{ background: ELEMENTS[c.element].color }} />
         <span className="w-6 text-right font-extrabold">×{n}</span>
       </button>
@@ -230,24 +230,26 @@ export default function DeckBuilder({ onBack }) {
       <div className="flex min-h-0 flex-1 flex-col gap-2 lg:flex-row">
         {/* koleksi (Card Library) */}
         <section className={clsx('flex min-h-0 flex-1 flex-col gap-2', tab !== 'koleksi' && 'hidden lg:flex')}>
-          <div className="fifa-filter min-w-0 bg-[#1f2f7a] p-2">
+          <div className="fifa-filter min-w-0 bg-[#1f2f7a] p-3">
             <FilterBar f={f} />
           </div>
-          <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto bg-[#1b4fd8]/90">
+          <div ref={scrollRef} className="min-h-full flex-1 overflow-y-auto bg-[#eef1f9]">
             <MemoGrid items={gridItems} onPick={add} onInfo={setInfo} />
             {list.length === 0 && <p className="p-8 text-center text-sm text-white/70">Tidak ada kartu yang cocok.</p>}
           </div>
 
           {pages > 1 && (
-            <div className="flex shrink-0 items-center justify-center gap-1.5 text-xs">
-              <button className={clsx(BTN, 'h-9 w-9')} disabled={pageNo === 1} onClick={() => goPage(1)} aria-label="Halaman pertama"><ChevronsLeft size={14} /></button>
-              <button className={clsx(BTN, 'h-9 w-9')} disabled={pageNo === 1} onClick={() => goPage(pageNo - 1)} aria-label="Sebelumnya"><ChevronLeft size={14} /></button>
-              <span className="min-w-[5.5rem] text-center font-bold tabular-nums text-white">
-                {pageNo} / {pages}
-                <span className="block text-[10px] font-normal text-white/60">{list.length} kartu</span>
-              </span>
-              <button className={clsx(BTN, 'h-9 w-9')} disabled={pageNo === pages} onClick={() => goPage(pageNo + 1)} aria-label="Berikutnya"><ChevronRight size={14} /></button>
-              <button className={clsx(BTN, 'h-9 w-9')} disabled={pageNo === pages} onClick={() => goPage(pages)} aria-label="Halaman terakhir"><ChevronsRight size={14} /></button>
+            <div className='w-full flex items-center justify-center bg-white h-max'>
+              <div className="absolute bg-blue-700 bottom-2 mx-auto w-max p-2 flex shrink-0 items-center justify-center gap-1.5 text-xs">
+                <button className={clsx(BTN, 'h-8 w-8')} disabled={pageNo === 1} onClick={() => goPage(1)} aria-label="Halaman pertama"><ChevronsLeft size={14} /></button>
+                <button className={clsx(BTN, 'h-8 w-8')} disabled={pageNo === 1} onClick={() => goPage(pageNo - 1)} aria-label="Sebelumnya"><ChevronLeft size={14} /></button>
+                <span className="min-w-[5.5rem] text-center font-bold tabular-nums text-white">
+                  {pageNo} / {pages}
+                  <span className="block text-[10px] font-normal text-white/60">{list.length} kartu</span>
+                </span>
+                <button className={clsx(BTN, 'h-8 w-8')} disabled={pageNo === pages} onClick={() => goPage(pageNo + 1)} aria-label="Berikutnya"><ChevronRight size={14} /></button>
+                <button className={clsx(BTN, 'h-8 w-8')} disabled={pageNo === pages} onClick={() => goPage(pages)} aria-label="Halaman terakhir"><ChevronsRight size={14} /></button>
+              </div>
             </div>
           )}
         </section>
@@ -255,7 +257,7 @@ export default function DeckBuilder({ onBack }) {
         {/* deck */}
         <aside className={clsx('flex min-h-0 flex-col gap-2 overflow-y-auto bg-[#eef1f9] p-3 text-[#17235c] lg:w-80 xl:w-96', tab !== 'deck' ? 'hidden lg:flex' : 'flex-1 lg:flex-none')}>
           <div className="flex gap-2">
-            <select value={isSaved ? cur.id : ''} onChange={(e) => load(e.target.value)} className="h-10 min-w-0 flex-1 border-b-4 border-pink-500 bg-[#1f2f7a] px-3 text-sm font-bold text-white">
+            <select value={isSaved ? cur.id : ''} onChange={(e) => load(e.target.value)} className="h-10 min-w-0 flex-1 border-x border-t border-b-4 border-pink-500 bg-[#1f2f7a] px-3 text-sm font-bold text-white">
               {!isSaved && <option value="">belum disimpan</option>}
               {decks.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -264,7 +266,7 @@ export default function DeckBuilder({ onBack }) {
                 </option>
               ))}
             </select>
-            <button className={clsx(BTN, 'h-10 w-10 shrink-0')} onClick={create} title="Deck baru">
+            <button className={clsx(BTN, 'h-10 w-10 shrink-0 border border-[#17235c]')} onClick={create} title="Deck baru">
               <Plus size={14} />
             </button>
           </div>
@@ -272,7 +274,7 @@ export default function DeckBuilder({ onBack }) {
             value={cur.name}
             maxLength={24}
             onChange={(e) => setCur((d) => ({ ...d, name: e.target.value }))}
-            className="border-b-4 border-transparent bg-white px-3 py-2 text-sm font-bold text-[#17235c] outline-none focus:border-pink-500"
+            className="border-b-4 border border-[#17235c] bg-white px-3 py-2 text-sm font-bold text-[#17235c] outline-none focus:border-pink-500"
             placeholder="Nama deck"
           />
 
@@ -350,14 +352,14 @@ export default function DeckBuilder({ onBack }) {
             <select
               value=""
               onChange={(e) => e.target.value && fill(e.target.value)}
-              className="h-10 flex-1 border-0 bg-white px-3 text-xs font-bold uppercase text-[#17235c]"
+              className="h-10 flex-1 bg-white border border-[#17235c] px-3 text-xs font-bold uppercase text-[#17235c]"
             >
               <option value="">Isi otomatis…</option>
               {ELEMENT_LIST.map((e) => (
                 <option key={e.id} value={e.id}>{e.name}</option>
               ))}
             </select>
-            <button className={clsx(BTN, 'h-10 w-10')} onClick={() => setCur((d) => ({ ...d, cards: [] }))} title="Kosongkan">
+            <button className={clsx(BTN, 'h-10 w-10 border border-[#17235c]')} onClick={() => setCur((d) => ({ ...d, cards: [] }))} title="Kosongkan">
               <Eraser size={14} />
             </button>
             <button className={clsx(BTN_DANGER, 'h-10 w-10')} onClick={del} title="Hapus deck">
