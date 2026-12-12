@@ -11,6 +11,9 @@ export const SELL_VALUE = { C: 10, R: 30, E: 80, L: 250 };
 const NEW_CARDS = ['trn_kabut', 'trn_tirai', 'trn_jernih'];
 
 // jumlah kartu awal per elemen (termasuk netral), masing-masing 1 salinan
+// koin awal untuk akun baru
+export const STARTER_COINS = 300;
+
 export const STARTER_PER_ELEMENT = 10;
 const STARTER_MONSTERS = 5; // dari 10 kartu itu, sebanyak ini diusahakan monster dasar
 const RANK = { C: 0, R: 1, E: 2, L: 3 };
@@ -136,7 +139,7 @@ export const useStore = create((set, get) => ({
     const { collection, deck } = buildStarter(el);
     set({
       started: true,
-      gold: 400,
+      gold: STARTER_COINS,
       xp: 0,
       level: 0,
       collection,

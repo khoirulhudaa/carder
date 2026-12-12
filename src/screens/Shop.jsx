@@ -38,7 +38,7 @@ const THEME_GOLD = {
 
 const TIERS = [
   {
-    id: 'rare', tone: 'green', name: 'Pack Langka', mult: 3, mins: [0, 0, 1, 1, 1], boost: 1, showRank: 1,
+    id: 'rare', tone: 'green', name: 'Pack Langka', price: 200, mins: [0, 0, 1, 1, 1], boost: 1, showRank: 1,
     desc: '3 kartu Langka atau lebih terjamin.',
     theme: {
       base: 'linear-gradient(135deg,#4a5568 0%,#e2e8f0 16%,#8a97ab 32%,#f8fafc 48%,#9aa7ba 64%,#dbe4ef 80%,#4a5568 100%)',
@@ -47,7 +47,7 @@ const TIERS = [
     },
   },
   {
-    id: 'epic', tone: 'purple', name: 'Pack Epik', mult: 8, mins: [1, 1, 1, 2, 2], boost: 2, showRank: 2,
+    id: 'epic', tone: 'purple', name: 'Pack Epik', price: 275, mins: [1, 1, 1, 2, 2], boost: 2, showRank: 2,
     desc: '2 kartu Epik atau lebih terjamin, sisanya Langka+.',
     theme: {
       base: 'linear-gradient(135deg,#3b1a6b 0%,#b18cff 16%,#6d3fc0 32%,#e3d0ff 48%,#7c4ad0 64%,#b18cff 80%,#2f1458 100%)',
@@ -56,7 +56,7 @@ const TIERS = [
     },
   },
   {
-    id: 'legend', tone: 'gold', name: 'Pack Legenda', mult: 20, mins: [1, 2, 2, 2, 3], boost: 3, showRank: 3,
+    id: 'legend', tone: 'gold', name: 'Pack Legenda', price: 325, mins: [1, 2, 2, 2, 3], boost: 3, showRank: 3,
     desc: '1 Legenda terjamin, ditambah 3 kartu Epik atau lebih.',
     theme: {
       base: 'linear-gradient(135deg,#7a1d05 0%,#ffb347 16%,#d9531e 32%,#fff1b8 48%,#e0782b 64%,#ffd070 80%,#6b1704 100%)',
@@ -401,7 +401,7 @@ export default function Shop({ onBack }) {
   };
 
   const buyTier = (tier) => {
-    const price = PACK_PRICE * tier.mult;
+    const price = tier.price;
     const st = useStore.getState();
     if (st.gold < price) { setMsg('Koin tidak cukup. Menangkan duel untuk mendapat koin.'); return; }
     const have = { ...st.collection };
@@ -436,7 +436,7 @@ export default function Shop({ onBack }) {
       <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto px-3 py-1 sm:overflow-hidden">
         <div className="grid grow gap-2 sm:grid-cols-2">
           <section className="flex items-center gap-4 bg-[#1b4fd8] p-4">
-            <div className="flex shrink-0 -space-x-[1.6em] pl-0 pr-1 text-[clamp(5px,1.15vh,10px)]">
+            <div className="flex shrink-0 -space-x-[1.6em] pl-0.5 pr-1 text-[clamp(5px,1.15vh,10px)]">
               {FREE_FAN.map((id, i) => (
                 <motion.div key={id} className={clsx('drop-shadow-xl', i === 1 && 'z-10')}>
                   <Card id={id} size="sm" className="!text-[1em]" />
@@ -453,7 +453,7 @@ export default function Shop({ onBack }) {
           </section>
 
           <section className="flex items-center gap-4 bg-[#1b4fd8] p-4">
-            <div className="flex shrink-0 -space-x-[1.6em] pl-0 pr-1 text-[clamp(5px,1.15vh,10px)]">
+            <div className="flex shrink-0 -space-x-[1.6em] pl-0.5 pr-1 text-[clamp(5px,1.15vh,10px)]">
               {[0, 1, 2].map((i) => (
                 <motion.div key={i}>
                   <CardBackFace className="!text-[1em]" />
@@ -477,7 +477,7 @@ export default function Shop({ onBack }) {
           </div>
           <div className="mt-2 grid flex-1 grid-cols-3 gap-2">
             {TIERS.map((t) => {
-              const price = PACK_PRICE * t.mult;
+              const price = t.price;
               return (
                 <div key={t.id} className="flex flex-col items-center justify-center gap-2 bg-[#eef1f9] p-3 text-center text-[#17235c] sm:flex-row sm:gap-4 sm:p-4 sm:text-left">
                   <CardBackFace tone={t.tone} className={THUMB} />

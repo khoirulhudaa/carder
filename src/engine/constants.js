@@ -29,7 +29,7 @@ export const TYPE_NAMES = {
   field: 'Field',
 };
 
-export const PACK_PRICE = 120;
+export const PACK_PRICE = 125;
 export const ELEMENT_PACK_PRICE = 200;
 
 // hadiah koin minimal untuk setiap kemenangan
