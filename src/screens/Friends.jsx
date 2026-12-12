@@ -121,42 +121,45 @@ export default function Friends({ onBack }) {
   return (
     <PageShell title="Teman" onBack={onBack}>
       <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
-        <nav className="flex h-11 shrink-0 bg-white/90">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => { sfx.click(); setTab(t.id); setError(''); }}
-              aria-pressed={tab === t.id}
-              className={clsx(tab === t.id ? BTN_ON : BTN, 'flex-1 !gap-1')}
-            >
-              {t.label}
-              {t.test && people && <span className="tabular-nums opacity-70">{people.filter(t.test).length}</span>}
-            </button>
-          ))}
-        </nav>
+        <div className='px-3 pt-1'>
+          <nav className="flex h-11 shrink-0 mb-3 bg-white/90">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => { sfx.click(); setTab(t.id); setError(''); }}
+                aria-pressed={tab === t.id}
+                className={clsx(tab === t.id ? BTN_ON : BTN, 'flex-1 !gap-1')}
+              >
+                {t.label}
+                {t.test && people && <span className="tabular-nums opacity-70">{people.filter(t.test).length}</span>}
+              </button>
+            ))}
+          </nav>
 
-        {tab === 'search' && (
-          <label className="relative block">
-            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17235c]/60" />
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => { setQuery(e.target.value); setResults(null); }}
-              placeholder="Cari username…"
-              aria-label="Cari username"
-              autoCapitalize="none"
-              maxLength={20}
-              className="h-11 w-full border-b-4 border-transparent bg-white pl-10 pr-3 text-base text-[#17235c] outline-none placeholder:text-[#17235c]/45 focus:border-pink-500 sm:text-sm"
-            />
-          </label>
-        )}
+          {tab === 'search' && (
+            <label className="relative block">
+              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17235c]/60" />
+              <input
+                autoFocus
+                value={query}
+                onChange={(e) => { setQuery(e.target.value); setResults(null); }}
+                placeholder="Cari username…"
+                aria-label="Cari username"
+                autoCapitalize="none"
+                maxLength={20}
+                className="h-11 w-full border-b-4 border-transparent bg-white pl-10 pr-3 text-base text-[#17235c] outline-none placeholder:text-[#17235c]/45 focus:border-pink-500 sm:text-sm"
+              />
+            </label>
+          )}
 
-        {error && <p role="alert" className="border-l-4 border-red-600 bg-red-100 px-3 py-2 text-xs font-bold text-red-700">{error}</p>}
+          {error && <p role="alert" className="border-l-4 border-red-600 bg-red-100 px-3 py-2 text-xs font-bold text-red-700">{error}</p>}
 
-        <ul className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto lg:grid-cols-2">
-          {list?.map((u) => <PlayerRow key={u.id} user={u} busy={busyId === u.id} onToggle={toggle} presence={presence} />)}
-          {!list?.length && <li className="col-span-full p-8 text-center text-sm text-white/80">{emptyText}</li>}
-        </ul>
+          <ul className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto lg:grid-cols-2">
+            {list?.map((u) => <PlayerRow key={u.id} user={u} busy={busyId === u.id} onToggle={toggle} presence={presence} />)}
+            {!list?.length && <li className="col-span-full p-8 text-center text-sm text-white/80">{emptyText}</li>}
+          </ul>
+        </div>
+
       </div>
 
       {unfollow && (
