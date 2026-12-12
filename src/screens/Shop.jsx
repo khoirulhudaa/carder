@@ -1,9 +1,10 @@
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Coins, Gift, Sparkles } from 'lucide-react';
+import { Coins, Sparkles } from 'lucide-react';
 import PageShell, { BTN, BTN_ON, BTN_PINK } from '../components/PageShell.jsx';
 import Card, { CardBack } from '../components/Card.jsx';
+import CardBackFace from '../components/cardBackFace.jsx';
 import { useStore, duplicateInfo } from '../store/useStore.js';
 import { ELEMENT_LIST } from '../data/elements.js';
 import { CARDS } from '../data/cards.js';
@@ -37,7 +38,7 @@ const THEME_GOLD = {
 
 const TIERS = [
   {
-    id: 'rare', name: 'Pack Langka', mult: 3, mins: [0, 0, 1, 1, 1], boost: 1, showRank: 1,
+    id: 'rare', tone: 'green', name: 'Pack Langka', mult: 3, mins: [0, 0, 1, 1, 1], boost: 1, showRank: 1,
     desc: '3 kartu Langka atau lebih terjamin.',
     theme: {
       base: 'linear-gradient(135deg,#4a5568 0%,#e2e8f0 16%,#8a97ab 32%,#f8fafc 48%,#9aa7ba 64%,#dbe4ef 80%,#4a5568 100%)',
@@ -46,7 +47,7 @@ const TIERS = [
     },
   },
   {
-    id: 'epic', name: 'Pack Epik', mult: 8, mins: [1, 1, 1, 2, 2], boost: 2, showRank: 2,
+    id: 'epic', tone: 'purple', name: 'Pack Epik', mult: 8, mins: [1, 1, 1, 2, 2], boost: 2, showRank: 2,
     desc: '2 kartu Epik atau lebih terjamin, sisanya Langka+.',
     theme: {
       base: 'linear-gradient(135deg,#3b1a6b 0%,#b18cff 16%,#6d3fc0 32%,#e3d0ff 48%,#7c4ad0 64%,#b18cff 80%,#2f1458 100%)',
@@ -55,7 +56,7 @@ const TIERS = [
     },
   },
   {
-    id: 'legend', name: 'Pack Legenda', mult: 20, mins: [1, 2, 2, 2, 3], boost: 3, showRank: 3,
+    id: 'legend', tone: 'gold', name: 'Pack Legenda', mult: 20, mins: [1, 2, 2, 2, 3], boost: 3, showRank: 3,
     desc: '1 Legenda terjamin, ditambah 3 kartu Epik atau lebih.',
     theme: {
       base: 'linear-gradient(135deg,#7a1d05 0%,#ffb347 16%,#d9531e 32%,#fff1b8 48%,#e0782b 64%,#ffd070 80%,#6b1704 100%)',
@@ -64,6 +65,9 @@ const TIERS = [
     },
   },
 ];
+
+// tiga kartu hiasan di Pack Gratis (kartu tengah paling depan)
+const FREE_FAN = ['api_phoenix', 'ptr_susanoo', 'alm_lebah'];
 
 const SHOWCASE = ['api_naga', 'chy_serafim', 'glp_raja'];
 function showcaseFor(elId, tier) {
@@ -356,6 +360,13 @@ export default function Shop({ onBack }) {
   const [msg, setMsg] = useState('');
   const dup = duplicateInfo(collection);
 
+  // pesan hilang sendiri supaya tidak menggeser layout
+  useEffect(() => {
+    if (!msg) return undefined;
+    const t = setTimeout(() => setMsg(''), 3500);
+    return () => clearTimeout(t);
+  }, [msg]);
+
   // Pack Gratis: 1x tiap 6 jam. Waktunya dipegang server; skew = selisih jam server dan perangkat.
   const [free, setFree] = useState({ loading: true, error: false, nextAt: 0, skew: 0 });
   const [tick, setTick] = useState(() => Date.now());
@@ -424,93 +435,98 @@ export default function Shop({ onBack }) {
     setResult({ ids, isNew, el: null, tier: tier.id });
   };
 
+  const HEAD = 'flex shrink-0 items-baseline gap-2 border-b-2 border-pink-500 bg-[#1f2f7a] px-3 py-1.5';
+  // ukuran thumbnail kartu ikut tinggi layar
+  const THUMB = 'shrink-0 !text-[clamp(5px,1.15vh,10px)]';
+
   return (
     <PageShell
-      title="Toko"
+      title="Toko Astral"
       onBack={onBack}
       right={(
-        <span className={clsx(BTN_ON, 'px-3 tabular-nums')}>
-          <Coins size={15} className="text-yellow-300" /> {gold.toLocaleString()}
+        <span className={clsx(BTN_ON, 'px-3 tabular-nums text-[17.6px]')}>
+          <Coins size={20} className="text-yellow-300" /> {gold.toLocaleString()}
         </span>
       )}
     >
-      <div className="w-full min-h-0 flex-1 space-y-2 overflow-y-auto">
-        <section className="flex flex-col items-center gap-4 bg-[#35f2c0] p-5 text-center text-[#0b1238] sm:flex-row sm:text-left">
-          <Gift size={36} className="shrink-0" aria-hidden />
-          <div className="flex-1">
-            <h2 className="text-2xl font-black uppercase tracking-tight">Pack Gratis</h2>
-            <p className="mt-1 text-sm font-semibold opacity-80">1 Pack Standar gratis setiap 6 jam.</p>
-          </div>
-          <button className={clsx(BTN_PINK, 'h-11 min-w-[9rem] px-8 tabular-nums')} disabled={!freeReady || claiming} onClick={claimFree}>
-            {free.loading ? 'Memuat…' : free.error ? 'Tidak tersedia' : freeReady ? 'Klaim gratis' : fmtWait(freeWait)}
-          </button>
-        </section>
+      {/* satu layar: tiap bagian tumbuh mengisi tinggi, sampai ke bawah. Layar sangat pendek boleh scroll. */}
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto px-3 py-1 sm:overflow-hidden">
+        <div className="grid grow gap-2 sm:grid-cols-2">
+          <section className="flex items-center gap-4 bg-[#1b4fd8] p-4">
+            <div className="flex shrink-0 -space-x-[1.6em] pl-0.5 pr-1 text-[clamp(5px,1.15vh,10px)]">
+              {FREE_FAN.map((id, i) => (
+                <motion.div key={id} className={clsx('drop-shadow-xl', i === 1 && 'z-10')}>
+                  <Card id={id} size="sm" className="!text-[1em]" />
+                </motion.div>
+              ))}
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg font-black uppercase leading-tight tracking-tight text-[#35f2c0] sm:text-xl">Pack Gratis</h2>
+              <p className="text-xs leading-snug text-white/80">1 Pack Standar tiap 6 jam</p>
+            </div>
+            <button className={clsx(BTN_PINK, 'h-11 min-w-[8rem] px-5 text-sm tabular-nums')} disabled={!freeReady || claiming} onClick={claimFree}>
+              {free.loading ? 'Memuat…' : free.error ? 'Tidak tersedia' : freeReady ? 'Klaim gratis' : fmtWait(freeWait)}
+            </button>
+          </section>
 
-        <section className="flex flex-col items-center gap-5 bg-[#1b4fd8] p-5 text-center sm:flex-row sm:text-left">
-          <div className="flex -space-x-3">
-            {[0, 1, 2].map((i) => (
-              <motion.div key={i} animate={{ rotate: (i - 1) * 8, y: i === 1 ? -4 : 0 }}>
-                <CardBack size="sm" className="!text-[10px]" />
-              </motion.div>
-            ))}
-          </div>
-          <div className="flex-1">
-            <h2 className="text-2xl font-black uppercase tracking-tight text-[#35f2c0]">Pack Standar</h2>
-            <p className="mt-1 text-sm text-white/80">5 kartu dari semua elemen. Slot terakhir dijamin Langka atau lebih.</p>
-          </div>
-          <button className={clsx(BTN_PINK, 'h-11 px-8')} disabled={gold < PACK_PRICE} onClick={() => buy(null)}>
-            <Coins size={15} /> {PACK_PRICE}
-          </button>
-        </section>
+          <section className="flex items-center gap-4 bg-[#1b4fd8] p-4">
+            <div className="flex shrink-0 -space-x-[1.6em] pl-0.5 pr-1 text-[clamp(5px,1.15vh,10px)]">
+              {[0, 1, 2].map((i) => (
+                <motion.div key={i}>
+                  <CardBackFace className="!text-[1em]" />
+                </motion.div>
+              ))}
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg font-black uppercase leading-tight tracking-tight text-[#35f2c0] sm:text-xl">Pack Standar</h2>
+              <p className="text-xs leading-snug text-white/80">5 kartu semua elemen. Slot terakhir min. Langka.</p>
+            </div>
+            <button className={clsx(BTN_PINK, 'h-11 px-6 text-sm')} disabled={gold < PACK_PRICE} onClick={() => buy(null)}>
+              <Coins size={14} /> {PACK_PRICE}
+            </button>
+          </section>
+        </div>
 
-        <section>
-          <div className="mb-2 flex flex-col gap-1 border-b-4 border-pink-500 bg-[#1f2f7a] px-3 py-2">
-            <h2 className="text-sm font-black uppercase tracking-tight">Pack Premium</h2>
-            <p className="text-xs text-white/80">Rarity tinggi dijamin. Makin mahal, makin besar peluang kartu Legenda.</p>
+        <section className="flex grow-[2] flex-col">
+          <div className={HEAD}>
+            <h2 className="text-xs font-black uppercase tracking-tight">Pack Premium</h2>
+            <p className="truncate text-[11px] text-white/80">Rarity tinggi dijamin</p>
           </div>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="mt-2 grid flex-1 grid-cols-3 gap-2">
             {TIERS.map((t) => {
               const price = PACK_PRICE * t.mult;
               return (
-                <div key={t.id} className="flex flex-col items-center gap-3 bg-[#eef1f9] p-4 text-center text-[#17235c]">
-                  <div
-                    className="relative h-[4.6rem] w-[3.2rem] overflow-hidden rounded-[4px] border border-white/30 shadow-lg"
-                    style={{ background: t.theme.base }}
-                  >
-                    <div className="absolute inset-0" style={{ background: t.theme.tint, mixBlendMode: 'overlay', opacity: t.theme.tintOpacity }} />
-                    <div className="absolute inset-x-0 top-0 h-[10%] bg-black/25" />
-                    <div className="absolute inset-x-0 bottom-0 h-[10%] bg-black/25" />
-                    <span className="absolute inset-0 flex items-center justify-center text-lg text-white/90 drop-shadow">★</span>
+                <div key={t.id} className="flex flex-col items-center justify-center gap-2 bg-[#eef1f9] p-3 text-center text-[#17235c] sm:flex-row sm:gap-4 sm:p-4 sm:text-left">
+                  <CardBackFace tone={t.tone} className={THUMB} />
+                  <div className="flex w-full min-w-0 flex-1 flex-col items-center gap-1.5 sm:items-stretch">
+                    <h3 className="text-sm font-black uppercase leading-tight tracking-tight sm:text-base">{t.name}</h3>
+                    <p className="hidden text-xs leading-snug text-[#17235c]/65 sm:block">{t.desc}</p>
+                    <button className={clsx(BTN_PINK, 'h-10 w-full text-sm sm:h-11')} disabled={gold < price} onClick={() => buyTier(t)}>
+                      <Coins size={14} /> {price}
+                    </button>
                   </div>
-                  <div>
-                    <h3 className="text-base font-black uppercase tracking-tight">{t.name}</h3>
-                    <p className="mt-1 text-xs leading-snug text-[#17235c]/65">{t.desc}</p>
-                  </div>
-                  <button className={clsx(BTN_PINK, 'mt-auto h-11 w-full')} disabled={gold < price} onClick={() => buyTier(t)}>
-                    <Coins size={15} /> {price}
-                  </button>
                 </div>
               );
             })}
           </div>
         </section>
 
-        <section>
-          <div className="mb-2 flex flex-col gap-1 border-b-4 border-pink-500 bg-[#1f2f7a] px-3 py-2">
-            <h2 className="text-sm font-black uppercase tracking-tight">Pack Elemen</h2>
-            <p className="text-xs text-white/80">Isinya hanya kartu elemen pilihan dan netral. Cocok untuk melengkapi deck.</p>
+        <section className="flex grow-[1.2] flex-col">
+          <div className={HEAD}>
+            <h2 className="text-xs font-black uppercase tracking-tight">Pack Elemen</h2>
+            <p className="truncate text-[11px] text-white/80">Kartu elemen pilihan + netral</p>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="mt-2 grid flex-1 auto-rows-fr gap-2 [grid-template-columns:repeat(auto-fit,minmax(5.25rem,1fr))]">
             {ELEMENT_LIST.map((e) => (
               <button
                 key={e.id}
                 disabled={gold < ELEMENT_PACK_PRICE}
                 onClick={() => buy(e.id)}
-                className="relative overflow-hidden bg-[#eef1f9] p-4 text-left text-[#17235c] transition hover:bg-blue-900 hover:text-white active:scale-[.98] disabled:pointer-events-none disabled:opacity-40"
+                className="relative flex min-h-[3.5rem] flex-col items-center justify-center overflow-hidden bg-[#eef1f9] px-2 py-2 text-center text-[#17235c] transition hover:bg-blue-900 hover:text-white active:scale-[.98] disabled:pointer-events-none disabled:opacity-40"
               >
-                <i className="absolute inset-x-0 top-0 h-[3px]" style={{ background: e.color }} />
-                <div className="text-base font-black uppercase tracking-tight">{e.name}</div>
-                <div className="mt-3 flex items-center gap-1.5 text-xs font-bold">
+                <i className="absolute inset-x-0 top-0 h-1" style={{ background: e.color }} />
+                <div className="truncate text-sm font-black uppercase tracking-tight">{e.name}</div>
+                <div className="mt-1 flex items-center justify-center gap-1 text-xs font-bold">
                   <Coins size={12} className="text-amber-500" /> {ELEMENT_PACK_PRICE}
                 </div>
               </button>
@@ -518,22 +534,25 @@ export default function Shop({ onBack }) {
           </div>
         </section>
 
-        <section className="flex flex-col items-center justify-between gap-3 bg-[#eef1f9] p-4 text-[#17235c] sm:flex-row">
-          <div className="text-sm">
-            <b className="font-black uppercase">Jual kelebihan kartu</b>
-            <p className="mt-0.5 text-xs text-[#17235c]/65">
-              Salinan di atas batas deck (Biasa/Langka 3, Epik 2, Legenda 1) tidak bisa dipakai.
-              {dup.count > 0 ? ` Kamu punya ${dup.count} kelebihan.` : ' Belum ada kelebihan.'}
+        <section className="flex shrink-0 items-center justify-between gap-2 bg-[#eef1f9] p-2.5 text-[#17235c]">
+          <div className="min-w-0">
+            <b className="text-xs font-black uppercase">Jual kelebihan kartu</b>
+            <p className="text-[11px] leading-snug text-[#17235c]/65">
+              Salinan di atas batas deck tidak bisa dipakai.
+              {dup.count > 0 ? ` Ada ${dup.count} kelebihan.` : ' Belum ada kelebihan.'}
             </p>
           </div>
-          <button className={clsx(BTN_ON, 'h-11 shrink-0 px-5')} disabled={dup.count === 0} onClick={() => { const g = sellDuplicates(); setMsg(`Terjual. +${g} koin`); sfx.cast(); }}>
+          <button className={clsx(BTN_ON, 'h-10 shrink-0 px-4 text-sm')} disabled={dup.count === 0} onClick={() => { const g = sellDuplicates(); setMsg(`Terjual. +${g} koin`); sfx.cast(); }}>
             <Sparkles size={14} /> Jual · +{dup.value}
           </button>
         </section>
-
-        {msg && <p role="status" className="border-b-4 border-pink-500 bg-[#1f2f7a] p-3 text-center text-sm font-bold">{msg}</p>}
-        <p className="text-center text-xs text-white/70">Pack dibuka: {packsOpened}</p>
       </div>
+
+      {msg && (
+        <p role="status" className="pointer-events-none fixed inset-x-3 bottom-4 z-50 mx-auto max-w-md border-b-4 border-pink-500 bg-[#1f2f7a] p-3 text-center text-sm font-bold shadow-xl">
+          {msg}
+        </p>
+      )}
       <AnimatePresence>{result && <PackOpen result={result} onClose={() => setResult(null)} />}</AnimatePresence>
     </PageShell>
   );
