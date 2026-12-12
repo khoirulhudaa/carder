@@ -4,7 +4,7 @@ import {
   BookOpen, Coins, Combine,
   Globe, Layers,
   Library, LogOut,
-  RotateCcw, ShoppingBag, Swords, Users, Volume2, VolumeX
+  RotateCcw, ShoppingBag, Swords, Trophy, Users, Volume2, VolumeX
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import Card from '../components/Card.jsx';
@@ -260,6 +260,7 @@ export default function Menu({ go }) {
     collection: { key: 'collection', title: 'Koleksi', desc: `${owned} kartu berbeda dimiliki`, icon: Library, fan: FANS.collection, onClick: () => open('collection') },
     shop: { key: 'shop', title: 'Toko', icon: ShoppingBag, dot: gold >= PACK_PRICE, onClick: () => open('shop') },
     fusion: { key: 'fusion', title: 'Fusi', icon: Combine,iconClass: ICON_BIG, onClick: () => open('fusion') },
+    leaderboard: { key: 'leaderboard', title: 'Peringkat', icon: Trophy, onClick: () => open('leaderboard') },
     rules: { key: 'rules', title: 'Cara Main', desc: 'Pelajari aturan duel', icon: BookOpen, iconClass: ICON_BIG, onClick: () => open('rules') },
     sound: { key: 'sound', title: 'Suara', desc: muted ? 'Mati' : 'Nyala', icon: muted ? VolumeX : Volume2, iconClass: ICON_BIG, onClick: toggleMute },
     reset: { key: 'reset', title: 'Reset Progres', icon: RotateCcw, onClick: () => ask('reset') },
@@ -268,7 +269,7 @@ export default function Menu({ go }) {
 
   // top: dua kotak tinggi + satu kotak biru lebar; bottom: kotak kecil
   const layout = {
-    main: { top: [tile.duel, tile.deck, tile.online], bottom: [tile.friends, tile.collection, tile.shop, tile.fusion] },
+    main: { top: [tile.duel, tile.deck, tile.online], bottom: [tile.friends, tile.collection, tile.shop, tile.fusion, tile.leaderboard] },
     cards: { top: [tile.deck, { ...tile.fusion, desc: 'Gabungkan kartu' }, tile.collection], bottom: [tile.shop] },
     more: { top: [tile.rules, tile.sound, { ...tile.friends, desc: 'Cari dan ikuti pemain' }], bottom: [tile.reset, tile.logout] },
   }[tab];

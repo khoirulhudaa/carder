@@ -4,6 +4,7 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import FollowModel from './Follow.js';
+import { createLeaderboardRouter } from './leaderboard.js';
 import { createProgressRouter } from './progressRouter.js';
 import { createSocialRouter } from './socialRouter.js';
 import testRouter from './testRouter.js';
@@ -115,7 +116,10 @@ export function createApp({ User, Follow = FollowModel, jwtSecret, verifyGoogle,
 
   app.use('/api/progress', createProgressRouter({ User, jwtSecret }));
 
+  app.use('/api/leaderboard', createLeaderboardRouter({ User, jwtSecret }));
+
   app.use('/api/social', createSocialRouter({ User, Follow, jwtSecret }));
+  app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint tidak ditemukan' }));
 
   if (!isProd) app.use('/api/test', testRouter);
 

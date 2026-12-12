@@ -15,6 +15,7 @@ import DuelLog from '../components/duelLog.jsx';
 import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
 import FlipCard, { FLIP_MS } from '../components/FlipCard.jsx';
 import HandFan from '../components/handFan.jsx';
+import { finishRankedTicket, startRankedTicket } from '../lib/ranked.js';
 import { HexField } from '../components/HexField.jsx';
 import MobileBoon from '../components/mobileBoon.jsx';
 import { Floats, TILE_SIZE } from '../components/MonsterTile.jsx';
@@ -786,6 +787,8 @@ export default function Duel({ config, onExit, onRematch }) {
   const [confirmQuit, setConfirmQuit] = useState(false);
   const [reward, setReward] = useState(null);
   const doneRef = useRef(false);
+  const ticketRef = useRef(null);
+  const [ranked, setRanked] = useState(null); // PvP: { counted, delta } dari server
   const logRef = useRef(null);
   const idRef = useRef(0);
   const [cutIns, setCutIns] = useState([]);
@@ -811,6 +814,11 @@ export default function Duel({ config, onExit, onRematch }) {
   useEffect(() => {
     try { localStorage.setItem('duel:sidePanel', showSide ? '1' : '0'); } catch { /* ignore */ }
   }, [showSide]);
+
+  useEffect(() => {
+    if (online || ticketRef.current) return;
+    ticketRef.current = startRankedTicket(config.difficulty, config.deck);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // sheet kartu tangan ikut tertutup kalau layar membesar ke ukuran desktop
   useEffect(() => { if (!isMobile) setShowHand(false); }, [isMobile]);
@@ -970,15 +978,18 @@ export default function Duel({ config, onExit, onRematch }) {
     const onUpdate = (d) => { if (!mine(d)) return; meta(d); applyNext(gRef.current, d.state, d.action); };
     const onSync = (d) => { if (!mine(d)) return; meta(d); gRef.current = d.state; setG(d.state); };
     const onPresence = (d) => { if (mine(d)) setNet((n) => ({ ...n, opponentOnline: d.online })); };
+    const onRanked = (d) => { if (mine(d)) setRanked({ counted: d.counted, delta: d.delta }); };  // <-- 1. definisi
     const onConnect = () => s.emit('duel:resync');
     s.on('duel:update', onUpdate);
     s.on('duel:sync', onSync);
     s.on('duel:presence', onPresence);
+    s.on('duel:ranked', onRanked);                                                                // <-- 2. daftar listener
     s.on('connect', onConnect);
     return () => {
       s.off('duel:update', onUpdate);
       s.off('duel:sync', onSync);
       s.off('duel:presence', onPresence);
+      s.off('duel:ranked', onRanked);                                                             // <-- 3. cleanup
       s.off('connect', onConnect);
     };
   }, [online, applyNext]);
@@ -1004,15 +1015,15 @@ export default function Duel({ config, onExit, onRematch }) {
     return () => clearTimeout(t);
   }, [g.promote, g.winner, g.boonOffer, flip, act, config.difficulty, online]);
 
-  // final result
   useEffect(() => {
     if (g.winner && !doneRef.current) {
       doneRef.current = true;
       const won = g.winner === 'player';
       setReward(useStore.getState().finishDuel(won, config.difficulty));
+      if (!online) finishRankedTicket(ticketRef.current, won); // PvP dicatat server sendiri
       setTimeout(() => (won ? sfx.win() : sfx.lose()), 400);
     }
-  }, [g.winner, config.difficulty]);
+  }, [g.winner, config.difficulty, online]);
 
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
@@ -1982,6 +1993,16 @@ export default function Duel({ config, onExit, onRematch }) {
           offer={g.winner || flip ? null : myBoon}
           onPick={(id) => act({ type: 'BOON', side: 'player', id })}
         />
+      )}
+
+      {online && g.winner && !flip && ranked && (
+        <div className="pointer-events-none fixed inset-x-0 top-6 z-[60] flex justify-center">
+          <span className="rounded-full border border-yellow-200/70 bg-[#0a1c4a]/95 px-4 py-1.5 text-sm font-extrabold text-white shadow-xl">
+            {ranked.counted
+              ? `Poin peringkat ${ranked.delta > 0 ? '+' : ''}${ranked.delta}`
+              : 'Duel ini tidak dihitung ke peringkat'}
+          </span>
+        </div>
       )}
 
       {/* result */}

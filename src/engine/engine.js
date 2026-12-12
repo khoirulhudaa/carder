@@ -200,12 +200,14 @@ export function createGame({
   playerDeck, enemyDeck, playerName = 'Kamu', enemyName = 'Lawan',
   playerAvatar = '🧙', enemyAvatar = '👹', first,
   playerPendants = [], enemyPendants = [],
+  pvp = false,
 }) {
-  // lawan selalu punya pendant: kalau tidak ditentukan, diundi
-  const foePendants = enemyPendants.length ? enemyPendants : randomPendants(MAX_PENDANTS);
+  // lawan komputer selalu punya pendant; di PvP pakai persis pilihan pemain
+  const foePendants = pvp || enemyPendants.length ? enemyPendants : randomPendants(MAX_PENDANTS);
   const s = {
     seq: 0, fxSeq: 0, logSeq: 0, turn: 0, active: null, winner: null, reason: null,
     fx: [], log: [], simNoTraps: false,
+    pvp,
     // --- sistem Boon ---
     boonOffer: null, // tawaran yang sedang menunggu pilihan pemain
     boonQueue: [], // antrean sisi yang Active-nya mati
@@ -245,8 +247,8 @@ export function createGame({
     const add = extraIds.filter((id) => CARDS[id] && !ids.includes(id));
     return [...ids.slice(0, DECK_MAX - add.length), ...add];
   };
-  s.players.player = mk(withExtra(playerDeck, PLAYER_EXTRA_CARDS), playerPendants);
-  s.players.enemy = mk(withExtra(enemyDeck, FOE_EXTRA_CARDS), foePendants);
+  s.players.player = mk(pvp ? playerDeck : withExtra(playerDeck, PLAYER_EXTRA_CARDS), playerPendants);
+  s.players.enemy = mk(pvp ? enemyDeck : withExtra(enemyDeck, FOE_EXTRA_CARDS), foePendants);
 
   const starter = first || (Math.random() < 0.5 ? 'player' : 'enemy');
   s.first = starter;
@@ -778,23 +780,23 @@ function settleBoons(s, sim) {
   while (s.boonQueue?.length && !s.winner) {
     const side = s.boonQueue.shift();
     if ((s.players[side].picks?.length || 0) >= maxBoons(s.players[side])) continue; // sudah penuh
-    if (side === 'enemy') {
+    if (side === 'enemy' && !s.pvp) {
       aiPickBoon(s, 'enemy');
-      // efek instan Curse AI bisa membunuh Active pemain -> cek ulang sebelum lanjut
       checkNoMonsters(s);
       settlePromote(s, false);
       if (s.promote) return;
       continue;
     }
-    const pl = s.players.player;
-    const en = s.players.enemy;
+    const mine = s.players[side];
+    const foe = s.players[opp(side)];
     s.boonSeq = (s.boonSeq || 0) + 1;
     s.boonOffer = {
       seq: s.boonSeq,
+      side, // server memakai ini untuk tahu siapa yang ditunggu
       reason: 'Your monster was defeated',
-      options: rollOffer(pl.boons || [], en.curses || []),
+      options: rollOffer(mine.boons || [], foe.curses || []),
     };
-    return; // tunggu pilihan pemain; sisa antrean diproses setelah aksi BOON
+    return; // tunggu pilihan; sisa antrean diproses setelah aksi BOON
   }
 }
 
@@ -1304,8 +1306,10 @@ export function reduce(state, a, opts = {}) {
     case 'BOON': {
       const o = s.boonOffer;
       if (!o || !o.options.includes(a.id)) break;
+      const picker = o.side || 'player';
+      if (a.side !== picker) break; // hanya pemilik tawaran yang boleh memilih
       s.boonOffer = null;
-      applyBoon(s, 'player', a.id);
+      applyBoon(s, picker, a.id);
       break;
     }
     case 'TOGGLE': {

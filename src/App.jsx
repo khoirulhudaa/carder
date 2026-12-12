@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { InviteHost } from './components/Invites.jsx';
 import { buildEnemyDeck } from './data/opponents.js';
 import { bgm } from './lib/bgm.js';
@@ -13,6 +13,7 @@ import DuelSetup from './screens/DuelSetup.jsx';
 import Friends from './screens/Friends.jsx';
 import Fusion from './screens/Fushion.jsx';
 import Gacha from './screens/Gacha.jsx';
+import Leaderboard from './screens/Leaderboard.jsx';
 import Login from './screens/Login.jsx';
 import Menu from './screens/Menu.jsx';
 import OnlineLobby from './screens/OnlineLobby.jsx';
@@ -34,6 +35,7 @@ export default function App() {
   const [attempt, setAttempt] = useState(0);
   const [screen, setScreen] = useState('menu');
   const [cfg, setCfg] = useState(null);
+  const prevScreen = useRef('menu');
 
   useEffect(() => { init(); }, [init]);
 
@@ -54,6 +56,7 @@ export default function App() {
 
   // PvP: server mengirim 'duel:start' saat lawan ditemukan, tantangan diterima,
   // atau saat kembali ke duel yang masih berjalan (refresh / koneksi putus).
+  // 'duel:aborted' = server membatalkan duel karena error (tanpa poin).
   useEffect(() => {
     if (!userId || loadedFor !== userId) return undefined;
     const s = getSocket();
@@ -61,9 +64,26 @@ export default function App() {
       setCfg({ online: data, difficulty: 'pvp', playerName: userName, nonce: data.matchId });
       setScreen('duel');
     };
+    const onAborted = (data) => {
+      window.alert(data?.message || 'Duel dibatalkan karena kesalahan server.');
+      setCfg(null);
+      setScreen('online');
+    };
     s.on('duel:start', onStart);
-    return () => s.off('duel:start', onStart);
+    s.on('duel:aborted', onAborted);
+    return () => {
+      s.off('duel:start', onStart);
+      s.off('duel:aborted', onAborted);
+    };
   }, [userId, userName, loadedFor]);
+
+  // keluar dari layar duel online: beri tahu server supaya refresh tidak membuka duel yang sudah selesai
+  useEffect(() => {
+    if (prevScreen.current === 'duel' && screen !== 'duel' && cfg?.online) {
+      try { getSocket().emit('duel:leave'); } catch { /* socket belum siap: abaikan */ }
+    }
+    prevScreen.current = screen;
+  }, [screen, cfg]);
 
   // setelah logout, login berikutnya selalu mulai dari menu
   useEffect(() => {
@@ -137,6 +157,8 @@ export default function App() {
         return <Fusion onBack={back} />;
       case 'friends':
         return <Friends onBack={back} />;
+      case 'leaderboard':
+        return <Leaderboard onBack={back} />;
       default:
         return <Menu go={setScreen} />;
     }

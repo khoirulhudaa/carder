@@ -2,17 +2,21 @@
 // Duel PvP real-time lewat Socket.IO. Server memegang state & menjalankan engine,
 // klien hanya mengirim aksi. Fitur: antrean cari lawan, room privat pakai kode,
 // timer giliran, reconnect (grace period), kalah otomatis kalau AFK / tidak kembali,
-// dan tantangan langsung ke teman (invite).
+// tantangan langsung ke teman (invite), dan pencatatan poin ke papan peringkat.
+//
+// Catatan: state disimpan di memori proses ini, jadi jalankan satu instance saja
+// (atau pakai sticky session + adapter bila nanti perlu scale-out).
 import { randomInt, randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { Server } from 'socket.io';
 import { CARDS } from '../src/data/cards.js';
 import { PENDANT_MAP } from '../src/data/pendants.js';
 import { BENCH } from '../src/engine/constants.js';
-import { validateDeck } from '../src/engine/deck.js'; // file yang berisi validateDeck / autoDeck / rollPack
+import { validateDeck } from '../src/engine/deck.js';
 import { createGame, reduce } from '../src/engine/engine.js';
 import { MAX_PENDANTS } from '../src/engine/pendant.js';
 import { flipSide, viewFor } from './duelView.js';
+import { RULES, recordPvpDuel } from './leaderboard.js';
 
 // baca cookie dari header "a=1; token=xyz" tanpa library
 function parseCookie(header) {
@@ -37,9 +41,12 @@ const GRACE_MS = 60_000;      // waktu tunggu kalau koneksi pemain putus
 const END_LINGER_MS = 30_000; // match yang selesai disimpan sebentar (untuk reconnect lihat hasil)
 const AFK_LIMIT = 3;          // kehabisan waktu giliran 3x berturut-turut = kalah
 const INVITE_MS = 30_000;     // tantangan ke teman hangus setelah 30 detik
+const MAX_ENGINE_ERRORS = 3;  // engine error beruntun sebelum match dibatalkan
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const SEATS = ['player', 'enemy'];
 const PLAY_ACTIONS = new Set(['PLAY', 'ATTACK', 'SKILL', 'ATTACH', 'ABILITY', 'TOGGLE', 'SWAP', 'EVOLVE', 'ULTIMATE', 'END_TURN']);
+// aksi yang tidak dihitung "aktif": tidak mereset hitungan AFK
+const IDLE_ACTIONS = new Set(['TOGGLE']);
 const ACTION_KEYS = ['uid', 'slot', 'target', 'pos', 'a', 'b', 'from', 'to', 'id'];
 
 class UserError extends Error {}
@@ -87,7 +94,19 @@ async function loadLoadout(User, userId, data) {
   return { deck, pendants };
 }
 
-export function attachDuelServer(httpServer, { User, jwtSecret }) {
+/**
+ * Opsi:
+ *  - allowedOrigins : daftar origin yang boleh membuka socket (cegah cross-site WebSocket hijacking)
+ *  - canInvite(fromId, toId) : hook opsional, mis. cek pertemanan lewat Follow; return false untuk menolak
+ *  - record : pencatat hasil PvP (default recordPvpDuel; bisa diganti saat testing)
+ */
+export function attachDuelServer(httpServer, {
+  User,
+  jwtSecret,
+  allowedOrigins = null,
+  canInvite = async () => true,
+  record = recordPvpDuel,
+}) {
   const io = new Server(httpServer, { serveClient: false });
 
   const queue = [];         // [{ userId, name, socketId, loadout }]
@@ -154,6 +173,7 @@ export function attachDuelServer(httpServer, { User, jwtSecret }) {
 
   // pasang timer hanya saat "yang ditunggu" berubah, supaya tidak bisa diulur dengan aksi kecil
   function arm(m) {
+    if (m.ended) return;
     const s = m.state;
     const p = pendingOf(s);
     if (!p) return;
@@ -190,28 +210,93 @@ export function attachDuelServer(httpServer, { User, jwtSecret }) {
       a = { type: m.afk[p.side] >= AFK_LIMIT ? 'CONCEDE' : 'END_TURN', side: p.side };
     }
     m.key = null;
-    apply(m, a);
+    // kalau engine gagal, pasang timer lagi supaya match tidak menggantung
+    if (!apply(m, a) && !m.ended) {
+      m.key = null;
+      arm(m);
+    }
   }
 
-  function finish(m) {
-    m.ended = true;
-    m.deadline = 0;
-    clearTimeout(m.timer);
-    Object.values(m.grace).forEach(clearTimeout);
+  // bersihkan match; delay > 0 = simpan sebentar supaya pemain yang reconnect masih bisa lihat hasil
+  function release(m, delay) {
     setTimeout(() => {
       matches.delete(m.id);
       SEATS.forEach((seat) => {
         if (byUser.get(m.seats[seat]) === m.id) byUser.delete(m.seats[seat]);
       });
-    }, END_LINGER_MS);
+    }, delay);
   }
 
-  function apply(m, a) {
+  function close(m) {
+    m.ended = true;
+    m.deadline = 0;
+    clearTimeout(m.timer);
+    Object.values(m.grace).forEach(clearTimeout);
+  }
+
+  // match dibatalkan karena error server: tidak ada pemenang, tidak ada poin
+  function abort(m, reason) {
     if (m.ended) return;
-    m.state = reduce(m.state, a);
-    if (m.state.winner) finish(m);
+    close(m);
+    SEATS.forEach((seat) => io.to(userRoom(m.seats[seat])).emit('duel:aborted', {
+      matchId: m.id,
+      reason,
+      message: 'Duel dibatalkan karena terjadi kesalahan di server. Tidak ada poin yang dihitung.',
+    }));
+    release(m, 0);
+  }
+
+  // catat hasil ke papan peringkat. Duel yang terlalu singkat tidak dihitung
+  // (mencegah tukar-menang lewat akun kedua yang langsung menyerah)
+  function settle(m) {
+    const win = m.state.winner;
+    if (!SEATS.includes(win)) return;
+    const lose = flipSide(win);
+    const notify = (counted) => SEATS.forEach((seat) => {
+      io.to(userRoom(m.seats[seat])).emit('duel:ranked', {
+        matchId: m.id,
+        counted,
+        delta: counted ? (seat === win ? RULES.pvpWin : RULES.pvpLoss) : 0,
+      });
+    });
+    if ((Date.now() - m.startedAt) / 1000 < RULES.minDuelSeconds) {
+      notify(false);
+      return;
+    }
+    Promise.resolve(record({
+      winnerId: m.seats[win],
+      loserId: m.seats[lose],
+      winnerDeck: m.decks[win],
+      loserDeck: m.decks[lose],
+    }))
+      .then(() => notify(true))
+      .catch((err) => { console.error('Peringkat gagal dicatat:', err); notify(false); });
+  }
+
+  // return true kalau aksi berhasil diproses
+  function apply(m, a) {
+    if (m.ended) return false;
+    let next;
+    try {
+      next = reduce(m.state, a);
+    } catch (err) {
+      // error di engine tidak boleh menjatuhkan seluruh server
+      console.error('[duel] engine error', a.type, err);
+      if (++m.errors >= MAX_ENGINE_ERRORS) abort(m, 'engine');
+      else broadcast(m, 'duel:sync', null);
+      return false;
+    }
+    m.errors = 0;
+    m.state = next;
+    const over = !!next.winner;
+    if (over) close(m);
     else arm(m);
     broadcast(m, 'duel:update', a);
+    if (over) {
+      release(m, END_LINGER_MS);
+      settle(m);
+    }
+    return true;
   }
 
   function startMatch(a, b) {
@@ -228,10 +313,13 @@ export function attachDuelServer(httpServer, { User, jwtSecret }) {
     const m = {
       id: randomUUID(),
       seats: { player: p.userId, enemy: e.userId },
+      decks: { player: p.loadout.deck, enemy: e.loadout.deck },
       state,
+      startedAt: Date.now(),
       timer: null, key: null, deadline: 0, turnKey: null, turnDeadline: 0,
       afk: { player: 0, enemy: 0 },
       grace: {},
+      errors: 0,
       ended: false,
     };
     matches.set(m.id, m);
@@ -248,6 +336,8 @@ export function attachDuelServer(httpServer, { User, jwtSecret }) {
   // ---------- autentikasi: pakai cookie JWT yang sama dengan REST API ----------
   io.use(async (socket, next) => {
     try {
+      const origin = socket.handshake.headers.origin;
+      if (allowedOrigins && origin && !allowedOrigins.includes(origin)) throw new Error('bad origin');
       const cookies = parseCookie(socket.handshake.headers.cookie || '');
       const { sub } = jwt.verify(cookies.token || '', jwtSecret);
       const user = await User.findById(sub);
@@ -263,23 +353,31 @@ export function attachDuelServer(httpServer, { User, jwtSecret }) {
     const { id: uid, name } = socket.data.user;
     socket.join(userRoom(uid));
 
-    // kembali ke duel yang masih berjalan (refresh / koneksi putus)
+    // kembali ke duel (refresh / koneksi putus). Match yang sudah selesai juga dikirim
+    // selama masa simpan, supaya pemain bisa melihat hasilnya.
     const resume = matchOf(uid);
-    if (resume && !resume.ended) {
+    if (resume) {
       const seat = seatOf(resume, uid);
-      clearTimeout(resume.grace[uid]);
-      delete resume.grace[uid];
       socket.emit('duel:start', payload(resume, seat));
-      io.to(userRoom(otherOf(resume, seat))).emit('duel:presence', { matchId: resume.id, online: true });
+      if (!resume.ended) {
+        clearTimeout(resume.grace[uid]);
+        delete resume.grace[uid];
+        io.to(userRoom(otherOf(resume, seat))).emit('duel:presence', { matchId: resume.id, online: true });
+      }
     }
 
+    // batas permintaan per socket untuk semua event ber-ack (matchmaking, invite, presence)
+    const limit = { t: Date.now(), n: 0 };
     const handle = (fn) => async (data, ack) => {
       const reply = typeof ack === 'function' ? ack : () => {};
+      const now = Date.now();
+      if (now - limit.t > 10_000) { limit.t = now; limit.n = 0; }
+      if (++limit.n > 20) return reply({ ok: false, error: 'Terlalu cepat, coba lagi sebentar' });
       try {
-        reply({ ok: true, ...(await fn(data || {})) });
+        return reply({ ok: true, ...(await fn(data || {})) });
       } catch (err) {
         if (!(err instanceof UserError)) console.error('[duel]', err);
-        reply({ ok: false, error: err instanceof UserError ? err.message : 'Terjadi kesalahan di server' });
+        return reply({ ok: false, error: err instanceof UserError ? err.message : 'Terjadi kesalahan di server' });
       }
     };
 
@@ -288,6 +386,7 @@ export function attachDuelServer(httpServer, { User, jwtSecret }) {
       const loadout = await loadLoadout(User, uid, data);
       ensureFree(uid); // cek ulang setelah await
       leaveLobby(uid);
+      dropInvitesOf(uid, 'cancelled', true); // masuk antrean/room = tantangan lama dibatalkan
       return { userId: uid, name, socketId: socket.id, loadout };
     };
 
@@ -318,7 +417,7 @@ export function attachDuelServer(httpServer, { User, jwtSecret }) {
       if (!host || !isOnline(host.userId)) throw new UserError('Room tidak ditemukan');
       if (host.userId === uid) throw new UserError('Tidak bisa melawan diri sendiri');
       const entry = await entryFor(data);
-      if (rooms.get(code) !== host) throw new UserError('Room sudah tidak tersedia');
+      if (rooms.get(code) !== host || !isOnline(host.userId)) throw new UserError('Room sudah tidak tersedia');
       rooms.delete(code);
       startMatch(host, entry);
       return {};
@@ -330,10 +429,11 @@ export function attachDuelServer(httpServer, { User, jwtSecret }) {
     socket.on('invite:send', handle(async (data) => {
       const toId = typeof data.to === 'string' ? data.to : '';
       if (!toId || toId === uid) throw new UserError('Lawan tidak valid');
+      if (!(await canInvite(uid, toId))) throw new UserError('Kamu tidak bisa menantang pemain ini');
       if (!isOnline(toId)) throw new UserError('Temanmu sedang offline');
       if (inMatch(toId)) throw new UserError('Temanmu sedang berduel');
-      const entry = await entryFor(data);
-      dropInvitesOf(uid, 'cancelled', true); // satu tantangan aktif per pemain
+      const entry = await entryFor(data); // sekaligus membatalkan tantangan lama (satu aktif per pemain)
+      if (!isOnline(toId) || inMatch(toId)) throw new UserError('Temanmu sudah tidak tersedia');
       const id = randomUUID();
       invites.set(id, { id, from: entry, toId, timer: setTimeout(() => dropInvite(id, 'expired'), INVITE_MS) });
       io.to(userRoom(toId)).emit('invite:new', { id, from: { id: uid, name }, expiresIn: INVITE_MS });
@@ -386,13 +486,21 @@ export function attachDuelServer(httpServer, { User, jwtSecret }) {
         socket.emit('duel:sync', payload(m, seat));
         return;
       }
-      m.afk[seat] = 0;
+      // hanya aksi bermain nyata (selain TOGGLE) yang mereset hitungan AFK;
+      // memilih Boon/Promote tidak boleh dipakai untuk mengulur waktu
+      if (PLAY_ACTIONS.has(a.type) && !IDLE_ACTIONS.has(a.type)) m.afk[seat] = 0;
       apply(m, a);
     });
 
     socket.on('duel:resync', () => {
       const m = matchOf(uid);
       if (m) socket.emit('duel:sync', payload(m, seatOf(m, uid)));
+    });
+
+    // klien keluar dari layar hasil: refresh berikutnya tidak perlu membuka duel yang sudah selesai
+    socket.on('duel:leave', () => {
+      const m = matchOf(uid);
+      if (m?.ended && byUser.get(uid) === m.id) byUser.delete(uid);
     });
 
     socket.on('disconnect', () => {

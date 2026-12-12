@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '^/api/(auth|test|progress|social)': API,
+      '^/api/(auth|test|progress|social|leaderboard)': API,
       '/socket.io': { target: API, ws: true },
     },
   },
