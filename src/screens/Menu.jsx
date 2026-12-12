@@ -33,8 +33,8 @@ const ICON_BIG = 'h-12 w-12 sm:h-[4.5rem] sm:w-[4.5rem]'; // Swords, BookOpen, V
 // (kartu tengah = paling menonjol, tampil paling depan)
 const FANS = {
   online: ['glp_nyx', 'ptr_susanoo', 'api_penyihir'],
-  collection: ['api_pemanah', 'api_penyembur', 'api_agni'],
-  friends: ['api_phoenix', 'chy_aurelia', 'chy_michael'],
+  collection: ['api_pemanah', 'ptr_siput', 'api_penyembur'],
+  friends: ['api_phoenix', 'alm_lebah', 'api_pendekar'],
 };
 
 // pose kartu: diam vs. saat kotak di-hover (melebar, naik, dan membesar)
