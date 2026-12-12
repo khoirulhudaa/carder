@@ -7,10 +7,12 @@ import clsx from 'clsx';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Loader2, Swords, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { validateDeck } from '../engine/deck.js';
 import { getLoadout } from '../lib/loadout.js';
 import { sfx } from '../lib/sfx.js';
 import { emitAck, getSocket } from '../lib/socket.js';
 import { alertDialog } from './Dialog.jsx';
+import { BTN, BTN_ON, BTN_PINK } from './PageShell.jsx';
 
 const REASONS = {
   declined: 'Tantanganmu ditolak.',
@@ -20,10 +22,8 @@ const REASONS = {
   cancelled: null, // dibatalkan sendiri: tidak perlu pemberitahuan
 };
 
-const BTN_PRIMARY =
-  'flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#ffd35a] via-[#f9981a] to-[#e2650c] text-base font-black text-white shadow-[0_4px_0_#7a3405] transition [text-shadow:0_1px_2px_rgba(122,52,5,.8)] hover:brightness-110 active:translate-y-1 active:shadow-[0_0_0_#7a3405] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300 disabled:cursor-wait disabled:opacity-60';
-const BTN_GHOST =
-  'flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.06] text-sm font-bold text-white/85 transition hover:bg-white/[0.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-300 disabled:opacity-50';
+const BTN_PRIMARY = clsx(BTN_PINK, 'h-12 flex-1');
+const BTN_GHOST = clsx(BTN, 'h-12 flex-1');
 
 function useCountdown(endsAt) {
   const [now, setNow] = useState(() => Date.now());
@@ -40,10 +40,10 @@ function Ring({ endsAt, total }) {
   const pct = Math.min(100, (left * 1000 * 100) / total);
   return (
     <div className="space-y-1.5">
-      <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-        <div className="h-full rounded-full bg-yellow-300 transition-[width] duration-300" style={{ width: `${pct}%` }} />
+      <div className="h-1.5 overflow-hidden bg-[#17235c]/15">
+        <div className="h-full bg-pink-500 transition-[width] duration-300" style={{ width: `${pct}%` }} />
       </div>
-      <p className="text-center text-[11px] font-bold tabular-nums text-white/50">{left} detik</p>
+      <p className="text-center text-[11px] font-bold tabular-nums text-[#17235c]/60">{left} detik</p>
     </div>
   );
 }
@@ -53,7 +53,7 @@ function DuelDialog({ label, z = 'z-[90]', children }) {
   return (
     <motion.div
       className={clsx(
-        'fixed inset-0 flex items-center justify-center bg-[#030a24]/75 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))] backdrop-blur-sm',
+        'fixed inset-0 flex items-center justify-center bg-[#0b1238]/70 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))] backdrop-blur-sm',
         z,
       )}
       initial={{ opacity: 0 }}
@@ -70,15 +70,12 @@ function DuelDialog({ label, z = 'z-[90]', children }) {
         exit={{ opacity: 0, y: 10, scale: 0.97 }}
         transition={{ type: 'spring', damping: 24, stiffness: 320 }}
       >
-        {/* lencana di atas kartu */}
-        <div className="absolute -top-8 left-1/2 z-10 grid h-16 w-16 -translate-x-1/2 rotate-45 place-items-center rounded-2xl bg-gradient-to-br from-[#ffe27a] via-[#f9981a] to-[#e2650c] shadow-[0_0_32px_rgba(249,152,26,.55)] ring-4 ring-[#0b1740]">
-          <Swords size={28} className="-rotate-45 text-white drop-shadow" />
-        </div>
-        {/* bingkai gradien */}
-        <div className="rounded-[28px] bg-gradient-to-b from-yellow-200/60 via-white/10 to-cyan-300/40 p-px shadow-[0_24px_60px_rgba(0,0,0,.55)]">
-          <div className="space-y-5 rounded-[27px] bg-[#0a1338]/90 px-5 pb-5 pt-12 text-center text-white backdrop-blur-xl sm:px-7">
-            {children}
+        <div className="bg-[#eef1f9] text-center text-[#17235c] shadow-2xl">
+          <div className="flex items-center justify-center gap-2 border-b-4 border-pink-500 bg-[#1f2f7a] py-4 text-white">
+            <Swords size={20} className="text-[#35f2c0]" aria-hidden />
+            <span className="text-sm font-black uppercase tracking-wide">Duel Teman</span>
           </div>
+          <div className="space-y-5 p-5">{children}</div>
         </div>
       </motion.div>
     </motion.div>
@@ -152,9 +149,9 @@ export function InviteHost() {
       {inv && (
         <DuelDialog key={inv.id} label={`Tantangan duel dari ${inv.from.name}`}>
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-yellow-300/90">Tantangan Duel</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-pink-600">Tantangan Duel</p>
             <h2 className="mt-1 truncate text-2xl font-black tracking-tight">{inv.from.name}</h2>
-            <p className="mt-1 text-sm text-white/55">menantangmu berduel!</p>
+            <p className="mt-1 text-sm text-[#17235c]/60">menantangmu berduel!</p>
           </div>
 
           <Ring endsAt={inv.endsAt} total={inv.total} />
@@ -169,7 +166,7 @@ export function InviteHost() {
           </div>
 
           {list.length > 1 && (
-            <p className="text-[11px] font-bold text-white/45">+{list.length - 1} tantangan lain menunggu</p>
+            <p className="text-[11px] font-bold text-[#17235c]/55">+{list.length - 1} tantangan lain menunggu</p>
           )}
         </DuelDialog>
       )}
@@ -238,13 +235,7 @@ export function ChallengeButton({ user, online = true, busy = false, className }
         onClick={send}
         disabled={disabled}
         title={!online ? 'Sedang offline' : busy ? 'Sedang berduel' : `Tantang ${user.name}`}
-        className={clsx(
-          'flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-black transition active:translate-y-0.5 disabled:cursor-not-allowed',
-          disabled
-            ? 'border border-white/15 bg-white/[0.04] text-white/40'
-            : 'bg-gradient-to-b from-[#ffd35a] via-[#f9981a] to-[#e2650c] text-white shadow-[0_3px_0_#7a3405] [text-shadow:0_1px_2px_rgba(0,0,0,.5)] hover:brightness-110',
-          className,
-        )}
+        className={clsx(disabled ? BTN : BTN_ON, 'h-9 shrink-0 !gap-1.5 px-3', className)}
       >
         {sending ? <Loader2 size={14} className="animate-spin" /> : <Swords size={14} />}
         {busy ? 'Duel' : 'Tantang'}
@@ -254,10 +245,10 @@ export function ChallengeButton({ user, online = true, busy = false, className }
         {pending && (
           <DuelDialog key={pending.id} label={`Menunggu ${user.name}`} z="z-[95]">
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-yellow-300/90">Tantangan Terkirim</p>
+              <p className="text-xs font-bold uppercase tracking-widest text-pink-600">Tantangan Terkirim</p>
               <h2 className="mt-1 truncate text-2xl font-black tracking-tight">{user.name}</h2>
-              <p className="mt-1 flex items-center justify-center gap-2 text-sm text-white/55">
-                <Loader2 size={14} className="animate-spin text-yellow-300" />
+              <p className="mt-1 flex items-center justify-center gap-2 text-sm text-[#17235c]/60">
+                <Loader2 size={14} className="animate-spin text-pink-500" />
                 Menunggu jawaban…
               </p>
             </div>
@@ -304,8 +295,8 @@ export function PresenceDot({ online, busy }) {
     <span
       title={busy ? 'Sedang berduel' : online ? 'Online' : 'Offline'}
       className={clsx(
-        'inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-[#0b1740]',
-        busy ? 'bg-orange-400' : online ? 'bg-emerald-400' : 'bg-white/25',
+        'inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white',
+        busy ? 'bg-orange-400' : online ? 'bg-emerald-400' : 'bg-slate-400',
       )}
     />
   );

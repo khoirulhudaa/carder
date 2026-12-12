@@ -5,11 +5,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Card from '../components/Card.jsx';
 import CardDetailModal from '../components/cardDetailModal.jsx';
 import { FilterBar, useFilters } from '../components/Filters.jsx';
-import Header from '../components/Header.jsx';
+import PageShell, { BTN, BTN_ON } from '../components/PageShell.jsx';
 import { ALL_CARDS } from '../data/cards.js';
 import { sfx } from '../lib/sfx.js';
 import { useStore } from '../store/useStore.js';
-import PageBg from '../components/HexField.jsx';
 
 const PAD = 1.2;
 const FLIP_MS = 0.85;
@@ -51,7 +50,7 @@ function Pocket({ card, num, have, wiggle, onOpen }) {
   if (!card) {
     return (
       <div className="flex h-full flex-col items-center justify-center">
-        <div className="rounded-[0.6em] border border-dashed border-black/10 bg-black/[.03]" style={{ width: `${CARD_W}em`, height: `${CARD_H}em` }} />
+        <div className="border border-dashed border-[#17235c]/20 bg-[#17235c]/[.04]" style={{ width: `${CARD_W}em`, height: `${CARD_H}em` }} />
         <span className="mt-[0.5em] h-[1em]" />
       </div>
     );
@@ -73,7 +72,7 @@ function Pocket({ card, num, have, wiggle, onOpen }) {
         whileTap={{ scale: 0.97 }}
         animate={wiggle ? { x: [0, -5, 5, -4, 4, 0] } : { x: 0 }}
         transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-        className="group relative cursor-pointer rounded-[0.6em] border border-white/80 bg-white/35 p-[0.5em] shadow-[0_0.15em_0.4em_rgba(0,0,0,.25),inset_0_0_0.6em_rgba(255,255,255,.5)]"
+        className="group relative cursor-pointer rounded-[0.6em] border border-white bg-white/60 p-[0.5em] shadow-[0_0.15em_0.4em_rgba(23,35,92,.25)]"
         style={{ width: `${CARD_W}em`, height: `${CARD_H}em` }}
       >
         <Card id={card.id} size="md" dim={!have} glow={have > 0 && special} count={have > 1 ? have : undefined} className="!text-[1em]" />
@@ -89,7 +88,7 @@ function Pocket({ card, num, have, wiggle, onOpen }) {
         />
         <div className="pointer-events-none absolute inset-0 rounded-[0.6em] bg-gradient-to-br from-white/25 via-transparent to-transparent" />
       </motion.div>
-      <span className={clsx('mt-[0.5em] text-[0.9em] font-extrabold tabular-nums tracking-wide', have ? 'text-[#5b4a2a]' : 'text-[#5b4a2a]/40')}>
+      <span className={clsx('mt-[0.5em] text-[0.9em] font-extrabold tabular-nums tracking-wide', have ? 'text-[#17235c]' : 'text-[#17235c]/40')}>
         No. {String(num).padStart(3, '0')}
       </span>
     </div>
@@ -101,12 +100,12 @@ function Pocket({ card, num, have, wiggle, onOpen }) {
 function PageFace({ items = [], pageNo, side, blank, numOf, collection, wiggleId, onOpen, cols, rows, PW, PH, PER_PAGE }) {
   const slots = Array.from({ length: PER_PAGE }, (_, i) => items[i] || null);
   const fold = side === 'l'
-    ? 'linear-gradient(to left, rgba(90,60,10,.28), transparent 9%)'
-    : 'linear-gradient(to right, rgba(90,60,10,.28), transparent 9%)';
+    ? 'linear-gradient(to left, rgba(23,35,92,.18), transparent 9%)'
+    : 'linear-gradient(to right, rgba(23,35,92,.18), transparent 9%)';
   return (
     <div
-      className="relative flex flex-col overflow-hidden rounded-[0.4em] px-[1em] pb-[0.4em] pt-[0.8em]"
-      style={{ width: `${PW}em`, height: `${PH}em`, background: `${fold}, linear-gradient(160deg,#f6eed8,#e8dcbc)` }}
+      className="relative flex flex-col overflow-hidden px-[1em] pb-[0.4em] pt-[0.8em]"
+      style={{ width: `${PW}em`, height: `${PH}em`, background: `${fold}, linear-gradient(160deg,#ffffff,#dfe4f2)` }}
     >
       {!blank && (
         <div
@@ -126,8 +125,8 @@ function PageFace({ items = [], pageNo, side, blank, numOf, collection, wiggleId
         </div>
       )}
       {blank && <div className="flex-1" />}
-      <div className="mt-[0.2em] text-center text-[0.8em] font-bold text-[#5b4a2a]/60">{blank ? '' : `— ${pageNo} —`}</div>
-      <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_1.5em_rgba(120,90,30,.25)]" />
+      <div className="mt-[0.2em] text-center text-[0.8em] font-bold text-[#17235c]/60">{blank ? '' : `— ${pageNo} —`}</div>
+      <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_1.5em_rgba(23,35,92,.12)]" />
     </div>
   );
 }
@@ -265,44 +264,44 @@ export default function Collection({ onBack }) {
   }
 
   return (
-    <div className="page-root flex h-[100dvh] flex-col">
-      <PageBg />
-      <Header title="Card Library" onBack={onBack} />
-
-      <div className="shrink-0 space-y-2 border-b-2 border-cyan-400/50 bg-[#0a2f63]/90 p-3">
-        <div className="flex items-center gap-3 text-xs text-white">
-          <span className="whitespace-nowrap"><b>{owned}</b>/{ALL_CARDS.length} unik · {totalCopies} total</span>
-          <div className="h-2.5 flex-1 overflow-hidden rounded-full border border-white/30 bg-black/50">
-            <motion.div className="h-full bg-gradient-to-r from-yellow-200 to-green-400" initial={false} animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 80, damping: 18 }} />
+    <PageShell title="Card Library" onBack={onBack}>
+      <div className="shrink-0">
+        <div className="flex h-11 items-center bg-white/90 text-xs font-bold text-[#17235c]">
+          <span className="whitespace-nowrap px-3 uppercase tabular-nums">
+            {owned}/{ALL_CARDS.length} unik<span className="hidden sm:inline"> · {totalCopies} total</span>
+          </span>
+          <div className="h-2 flex-1 overflow-hidden bg-[#17235c]/15">
+            <motion.div className="h-full bg-pink-500" initial={false} animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 80, damping: 18 }} />
           </div>
-          <b className="tabular-nums">{pct}%</b>
-          <button className={clsx('chip', showMissing && 'chip-on')} onClick={() => setShowMissing((v) => !v)}>
-            {showMissing ? <Eye size={12} /> : <EyeOff size={12} />} Kosong
+          <span className="px-3 tabular-nums">{pct}%</span>
+          <button aria-pressed={showMissing} className={clsx(showMissing ? BTN_ON : BTN, 'h-full shrink-0 px-3')} onClick={() => setShowMissing((v) => !v)}>
+            {showMissing ? <Eye size={14} /> : <EyeOff size={14} />} Kosong
           </button>
         </div>
-        <FilterBar f={f} />
+        <div className="fifa-filter bg-[#1f2f7a] p-2">
+          <FilterBar f={f} />
+        </div>
       </div>
 
       {/* meja */}
       <div
         ref={stageRef}
-        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden"
-        style={{ background: 'radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.16), transparent 70%)' }}
+        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#1b4fd8]/90"
       >
-        <button className="btn btn-sm absolute left-3 top-1/2 z-40 hidden -translate-y-1/2 !p-2 sm:inline-flex" onClick={() => goTo(cur - 1)} disabled={cur === 0 || !!flip} aria-label="Halaman sebelumnya">
+        <button className={clsx(BTN, '!absolute left-3 top-1/2 z-40 !hidden h-12 w-10 -translate-y-1/2 sm:!inline-flex')} onClick={() => goTo(cur - 1)} disabled={cur === 0 || !!flip} aria-label="Halaman sebelumnya">
           <ChevronLeft size={18} />
         </button>
-        <button className="btn btn-sm absolute right-3 top-1/2 z-40 hidden -translate-y-1/2 !p-2 sm:inline-flex" onClick={() => goTo(cur + 1)} disabled={cur >= totalViews - 1 || !!flip} aria-label="Halaman berikutnya">
+        <button className={clsx(BTN, '!absolute right-3 top-1/2 z-40 !hidden h-12 w-10 -translate-y-1/2 sm:!inline-flex')} onClick={() => goTo(cur + 1)} disabled={cur >= totalViews - 1 || !!flip} aria-label="Halaman berikutnya">
           <ChevronRight size={18} />
         </button>
 
         {/* binder */}
         <div style={{ fontSize: `${unit}px` }}>
           <div
-            className="relative rounded-[1.2em] shadow-[0_1.5em_3em_rgba(0,0,0,.6),inset_0_0.1em_0_rgba(255,255,255,.2)]"
-            style={{ padding: `${PAD}em`, background: 'linear-gradient(145deg,#24427f,#0f214d 60%,#0a1635)' }}
+            className="relative shadow-[0_1.5em_3em_rgba(0,0,0,.45)]"
+            style={{ padding: `${PAD}em`, background: '#1f2f7a' }}
           >
-            <div className="pointer-events-none absolute inset-[0.4em] rounded-[0.9em] border border-dashed border-yellow-300/50" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[0.4em] bg-pink-500" />
 
             {/* halaman */}
             <div className="relative" style={{ width: `${wide ? PW * 2 : PW}em`, height: `${PH}em`, perspective: '3200px' }}>
@@ -315,7 +314,7 @@ export default function Collection({ onBack }) {
               {wide && (
                 <div
                   className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-[3em] -translate-x-1/2"
-                  style={{ background: 'linear-gradient(90deg, transparent, rgba(60,40,5,.35) 50%, transparent)' }}
+                  style={{ background: 'linear-gradient(90deg, transparent, rgba(23,35,92,.3) 50%, transparent)' }}
                 />
               )}
 
@@ -344,25 +343,25 @@ export default function Collection({ onBack }) {
       </div>
 
       {/* navigasi bawah */}
-      <div className="flex shrink-0 items-center gap-3 border-t-2 border-cyan-400/50 bg-[#0a2f63]/90 px-4 py-2 text-xs text-white">
-        <button className="btn btn-sm sm:!hidden" onClick={() => goTo(cur - 1)} disabled={cur === 0 || !!flip} aria-label="Sebelumnya"><ChevronLeft size={16} /></button>
+      <div className="flex h-11 shrink-0 items-center gap-3 bg-white/90 text-xs text-[#17235c]">
+        <button className={clsx(BTN, 'h-full w-11 shrink-0 sm:!hidden')} onClick={() => goTo(cur - 1)} disabled={cur === 0 || !!flip} aria-label="Sebelumnya"><ChevronLeft size={16} /></button>
         <input
           type="range" min={0} max={totalViews - 1} value={cur}
           onChange={(e) => goTo(Number(e.target.value))}
-          className="h-1.5 flex-1 cursor-pointer accent-yellow-300"
+          className="h-1.5 min-w-0 flex-1 cursor-pointer accent-pink-500 sm:ml-4"
           aria-label="Geser halaman"
         />
-        <span className="w-24 text-center font-bold tabular-nums">{cur + 1} / {totalViews}</span>
-        <button className="btn btn-sm sm:!hidden" onClick={() => goTo(cur + 1)} disabled={cur >= totalViews - 1 || !!flip} aria-label="Berikutnya"><ChevronRight size={16} /></button>
+        <span className="w-20 shrink-0 text-center font-bold tabular-nums">{cur + 1} / {totalViews}</span>
+        <button className={clsx(BTN, 'h-full w-11 shrink-0 sm:!hidden')} onClick={() => goTo(cur + 1)} disabled={cur >= totalViews - 1 || !!flip} aria-label="Berikutnya"><ChevronRight size={16} /></button>
       </div>
 
       {complete && (
         <div className="pointer-events-none fixed inset-x-0 top-16 z-40 flex justify-center">
-          <div className="panel !rounded-full px-5 py-2 text-sm font-extrabold text-yellow-200">🏆 Koleksi lengkap!</div>
+          <div className="border-b-4 border-pink-500 bg-[#1f2f7a] px-5 py-2 text-sm font-extrabold uppercase text-[#35f2c0] shadow-xl">🏆 Koleksi lengkap!</div>
         </div>
       )}
 
       <CardDetailModal id={info} onClose={() => setInfo(null)} />
-    </div>
+    </PageShell>
   );
 }

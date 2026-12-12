@@ -1,8 +1,7 @@
 import clsx from 'clsx';
 import { Search, Trophy, UserCheck, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import Header from '../components/Header.jsx';
-import PageBg from '../components/HexField.jsx';
+import PageShell, { BTN, BTN_ON, BTN_PINK, ConfirmModal } from '../components/PageShell.jsx';
 import { api } from '../lib/api.js';
 import { sfx } from '../lib/sfx.js';
 import { ChallengeButton, PresenceDot, usePresence } from '../components/Invites.jsx';
@@ -17,9 +16,9 @@ const TABS = [
 function Avatar({ user }) {
   const [broken, setBroken] = useState(false);
   if (user.avatar && !broken) {
-    return <img src={user.avatar} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="h-11 w-11 shrink-0 rounded-full object-cover" />;
+    return <img src={user.avatar} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="h-11 w-11 shrink-0 object-cover" />;
   }
-  return <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-yellow-300 text-lg font-black uppercase text-slate-900">{user.username[0]}</span>;
+  return <span className="grid h-11 w-11 shrink-0 place-items-center bg-[#1f2f7a] text-lg font-black uppercase text-white">{user.username[0]}</span>;
 }
 
 function PlayerRow({ user, busy, onToggle, presence }) {
@@ -29,16 +28,16 @@ function PlayerRow({ user, busy, onToggle, presence }) {
   const online = presence?.online.has(user.id) ?? false;
   const inDuel = presence?.busy.has(user.id) ?? false;
   return (
-    <li className="flex items-center gap-3 rounded-2xl border border-white/20 bg-[#0b1740]/85 p-3">
+    <li className="flex items-center gap-3 bg-[#eef1f9] p-3 text-[#17235c]">
       <Avatar user={user} />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 text-sm font-extrabold">
           {mutual && <PresenceDot online={online} busy={inDuel} />}
           <span className="truncate">{user.name}</span>
         </p>
-        <p className="truncate text-xs text-white/55">@{user.username}</p>
+        <p className="truncate text-xs text-[#17235c]/60">@{user.username}</p>
         {user.stats && (
-          <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-yellow-300">
+          <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-pink-600">
             <Trophy size={12} /> Level {user.stats.level} · {user.stats.wins} menang
           </p>
         )}
@@ -50,10 +49,7 @@ function PlayerRow({ user, busy, onToggle, presence }) {
           onClick={() => onToggle(user)}
           aria-label={label}
           title={label}
-          className={clsx(
-            'flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition active:scale-95 disabled:opacity-50',
-            user.following ? 'border border-white/35 bg-white/10 hover:bg-white/20' : 'bg-yellow-300 text-slate-900 hover:brightness-110',
-          )}
+          className={clsx(user.following ? BTN : BTN_PINK, 'h-9 shrink-0 !gap-1.5 px-3')}
         >
           <Icon size={14} />
           <span className={mutual ? 'hidden sm:inline' : undefined}>{label}</span>
@@ -70,6 +66,7 @@ export default function Friends({ onBack }) {
   const [results, setResults] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
+  const [unfollow, setUnfollow] = useState(null); // pemain yang akan di-unfollow
   const mutualIds = (people || []).filter((u) => u.following && u.follower).map((u) => u.id);
   const presence = usePresence(mutualIds);
 
@@ -98,8 +95,7 @@ export default function Friends({ onBack }) {
     return () => { alive = false; clearTimeout(t); };
   }, [query]);
 
-  const toggle = async (user) => {
-    if (user.following && !window.confirm(`Berhenti mengikuti @${user.username}?`)) return;
+  const apply = async (user) => {
     sfx.click();
     setBusyId(user.id);
     setError('');
@@ -114,6 +110,8 @@ export default function Friends({ onBack }) {
     }
   };
 
+  const toggle = (user) => (user.following ? setUnfollow(user) : apply(user));
+
   const current = TABS.find((t) => t.id === tab);
   const list = tab === 'search' ? results : people?.filter(current.test);
   const emptyText = tab === 'search'
@@ -121,27 +119,25 @@ export default function Friends({ onBack }) {
     : (people ? current.empty : error ? '' : 'Memuat…');
 
   return (
-    <div className="page-root flex h-[100dvh] flex-col text-white">
-      <PageBg />
-      <Header title="Teman" onBack={onBack} compact />
-
-      <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-3 p-3">
-        <div className="grid grid-cols-4 gap-1 rounded-2xl border border-white/25 bg-[#0b1740]/85 p-1">
+    <PageShell title="Teman" onBack={onBack}>
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
+        <nav className="flex h-11 shrink-0 bg-white/90">
           {TABS.map((t) => (
             <button
               key={t.id}
               onClick={() => { sfx.click(); setTab(t.id); setError(''); }}
-              className={clsx('rounded-xl py-2 text-xs font-extrabold transition', tab === t.id ? 'bg-yellow-300 text-slate-900' : 'text-white/70 hover:bg-white/10')}
+              aria-pressed={tab === t.id}
+              className={clsx(tab === t.id ? BTN_ON : BTN, 'flex-1 !gap-1')}
             >
               {t.label}
-              {t.test && people && <span className="ml-1 tabular-nums opacity-70">{people.filter(t.test).length}</span>}
+              {t.test && people && <span className="tabular-nums opacity-70">{people.filter(t.test).length}</span>}
             </button>
           ))}
-        </div>
+        </nav>
 
         {tab === 'search' && (
           <label className="relative block">
-            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-yellow-300" />
+            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17235c]/60" />
             <input
               autoFocus
               value={query}
@@ -150,18 +146,29 @@ export default function Friends({ onBack }) {
               aria-label="Cari username"
               autoCapitalize="none"
               maxLength={20}
-              className="h-11 w-full rounded-xl border border-white/30 bg-black/40 pl-10 pr-3 text-base text-white outline-none placeholder:text-white/45 focus:border-yellow-300 sm:text-sm"
+              className="h-11 w-full border-b-4 border-transparent bg-white pl-10 pr-3 text-base text-[#17235c] outline-none placeholder:text-[#17235c]/45 focus:border-pink-500 sm:text-sm"
             />
           </label>
         )}
 
-        {error && <p role="alert" className="rounded-xl bg-red-600/40 px-3 py-2 text-xs font-bold">{error}</p>}
+        {error && <p role="alert" className="border-l-4 border-red-600 bg-red-100 px-3 py-2 text-xs font-bold text-red-700">{error}</p>}
 
-        <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto">
+        <ul className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto lg:grid-cols-2">
           {list?.map((u) => <PlayerRow key={u.id} user={u} busy={busyId === u.id} onToggle={toggle} presence={presence} />)}
-          {!list?.length && <li className="p-8 text-center text-sm text-white/70">{emptyText}</li>}
+          {!list?.length && <li className="col-span-full p-8 text-center text-sm text-white/80">{emptyText}</li>}
         </ul>
       </div>
-    </div>
+
+      {unfollow && (
+        <ConfirmModal
+          title="Berhenti Mengikuti"
+          text={`Berhenti mengikuti @${unfollow.username}?`}
+          yes="Berhenti"
+          danger
+          onYes={() => apply(unfollow)}
+          onClose={() => setUnfollow(null)}
+        />
+      )}
+    </PageShell>
   );
 }

@@ -52,7 +52,7 @@ function Tile({ title, desc, icon: Icon, big, hint, dot, featured, small, onClic
       onClick={onClick}
       className={clsx(
         'group relative flex flex-col items-start overflow-hidden p-3 text-left shadow-lg transition sm:p-4',
-        'hover:!bg-blue-900 hover:!text-white active:scale-[0.98]',
+        'hover:!bg-[#1b4fd8] hover:!text-white active:scale-[0.98]',
         'focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#35f2c0]',
         featured ? 'bg-[#1b4fd8] text-white' : 'bg-[#eef1f9] text-[#17235c]',
         small ? 'min-h-[104px] sm:min-h-[124px]' : 'min-h-[170px] sm:min-h-[280px]',

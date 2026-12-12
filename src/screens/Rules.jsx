@@ -1,32 +1,31 @@
 import { BookOpen, Gem, Shield, Sparkles, Swords } from 'lucide-react';
-import Header from '../components/Header.jsx';
+import PageShell from '../components/PageShell.jsx';
 import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
 import { ELEMENT_LIST, ELEMENTS, relations } from '../data/elements.js';
 import { KEYWORDS } from '../data/effects.js';
 import { START_LP, SLOTS, BENCH, HAND_LIMIT, DECK_MIN, DECK_MAX } from '../engine/constants.js';
 import { KO_TO_WIN, MAX_BOONS, MAX_TURN } from '../engine/engine.js';
 import { ABILITIES, FLIP_MULT } from '../engine/abilities.js';
-import PageBg from '../components/HexField.jsx';
 
 // jumlah kartu awal (sama dengan OPENING_HAND di engine.js)
 const OPENING_HAND = 6;
 
 const Section = ({ title, children }) => (
-  <section className="panel space-y-2 p-4">
-    <h2 className="font-display text-lg font-extrabold text-amber-200">{title}</h2>
-    <div className="space-y-2 text-sm leading-relaxed text-slate-200">{children}</div>
+  <section>
+    <h2 className="border-b-4 border-pink-500 bg-[#eef1f9] px-4 py-3 text-base font-black uppercase tracking-tight text-[#17235c]">{title}</h2>
+    <div className="space-y-2 bg-[#1f2f7a] p-4 text-sm leading-relaxed text-slate-200">{children}</div>
   </section>
 );
 
 // kotak contoh: dipakai di banyak bagian supaya aturan langsung kebayang
 const Example = ({ title = 'Contoh', children }) => (
-  <div className="rounded-lg border border-sky-300/30 bg-sky-400/10 p-2.5 text-[13px] leading-relaxed text-slate-100">
-    <p className="mb-1 text-xs font-extrabold text-sky-200">💡 {title}</p>
+  <div className="border-l-4 border-[#35f2c0] bg-white/10 p-2.5 text-[13px] leading-relaxed text-slate-100">
+    <p className="mb-1 text-xs font-extrabold uppercase text-[#35f2c0]">💡 {title}</p>
     <div className="space-y-1">{children}</div>
   </div>
 );
 
-const Sub = ({ children }) => <h3 className="pt-1 text-sm font-extrabold text-yellow-200">{children}</h3>;
+const Sub = ({ children }) => <h3 className="pt-1 text-sm font-extrabold uppercase text-[#35f2c0]">{children}</h3>;
 
 
 // ---------------------------------------------------------------------
@@ -148,25 +147,25 @@ function BoardSide({ foe }) {
 }
 
 const ZONES = [
-  { name: 'Active', tone: 'text-yellow-200', text: 'Spot besar di tengah. Monster di sini jadi garis depan dan paling sering diserang' },
-  { name: 'Bench', tone: 'text-yellow-200', text: `${BENCH.length} spot cadangan. Tempat monster menunggu giliran dan bisa naik jadi Active lewat Retreat` },
-  { name: 'Trofi', tone: 'text-yellow-200', text: `${KO_TO_WIN} slot kecil di dekat LP. Tiap monster lawan yang kamu kalahkan, kartunya dipajang` },
-  { name: 'Energy Zone', tone: 'text-yellow-200', text: 'Orb besar = energi yang bisa dipasang sekarang. Lingkaran kecil = energi giliran depan' },
-  { name: 'Boon', tone: 'text-yellow-200', text: `${MAX_BOONS} slot di samping Active. Terisi saat kamu memilih Blessing atau Curse. Ketuk untuk detail` },
-  { name: 'Trap', tone: 'text-yellow-200', text: `Maksimal ${SLOTS} jebakan tertutup. Lawan hanya melihat tanda “?”` },
-  { name: 'Field', tone: 'text-yellow-200', text: 'Satu medan aktif. Seret kartu Field ke badge ini untuk memasangnya' },
-  { name: 'Deck & Discard', tone: 'text-yellow-200', text: 'Tumpukan di tepi papan. Ketuk Discard untuk melihat isinya. Jumlah kartu tampil di pojok' },
-  { name: 'Spell', tone: 'text-yellow-200', text: 'Dimainkan dari tangan. Ada yang butuh target. Trap tertentu bisa membatalkannya' },
-  { name: 'Relic', tone: 'text-yellow-200', text: 'Pasang ke satu kartu dan memberi stat atau sifat permanen pada kartu target' },
-  { name: 'Normal attack', tone: 'text-yellow-200', text: 'Konsumsi energi (minimal 1). Damage sebesar ATK dengan pengali elemen' },
-  { name: 'Skill attack', tone: 'text-yellow-200', text: 'Terkadang ada biaya energi & memberi efek khas: damage area, heal, stun, tarik kartu, dll' },
-  { name: 'Defend', tone: 'text-yellow-200', text: 'Menukar kartu ke posisi bench. DEF mengurangi damage serangan biasa (kecuali Pierce)' },
+  { name: 'Active', tone: 'text-[#35f2c0]', text: 'Spot besar di tengah. Monster di sini jadi garis depan dan paling sering diserang' },
+  { name: 'Bench', tone: 'text-[#35f2c0]', text: `${BENCH.length} spot cadangan. Tempat monster menunggu giliran dan bisa naik jadi Active lewat Retreat` },
+  { name: 'Trofi', tone: 'text-[#35f2c0]', text: `${KO_TO_WIN} slot kecil di dekat LP. Tiap monster lawan yang kamu kalahkan, kartunya dipajang` },
+  { name: 'Energy Zone', tone: 'text-[#35f2c0]', text: 'Orb besar = energi yang bisa dipasang sekarang. Lingkaran kecil = energi giliran depan' },
+  { name: 'Boon', tone: 'text-[#35f2c0]', text: `${MAX_BOONS} slot di samping Active. Terisi saat kamu memilih Blessing atau Curse. Ketuk untuk detail` },
+  { name: 'Trap', tone: 'text-[#35f2c0]', text: `Maksimal ${SLOTS} jebakan tertutup. Lawan hanya melihat tanda “?”` },
+  { name: 'Field', tone: 'text-[#35f2c0]', text: 'Satu medan aktif. Seret kartu Field ke badge ini untuk memasangnya' },
+  { name: 'Deck & Discard', tone: 'text-[#35f2c0]', text: 'Tumpukan di tepi papan. Ketuk Discard untuk melihat isinya. Jumlah kartu tampil di pojok' },
+  { name: 'Spell', tone: 'text-[#35f2c0]', text: 'Dimainkan dari tangan. Ada yang butuh target. Trap tertentu bisa membatalkannya' },
+  { name: 'Relic', tone: 'text-[#35f2c0]', text: 'Pasang ke satu kartu dan memberi stat atau sifat permanen pada kartu target' },
+  { name: 'Normal attack', tone: 'text-[#35f2c0]', text: 'Konsumsi energi (minimal 1). Damage sebesar ATK dengan pengali elemen' },
+  { name: 'Skill attack', tone: 'text-[#35f2c0]', text: 'Terkadang ada biaya energi & memberi efek khas: damage area, heal, stun, tarik kartu, dll' },
+  { name: 'Defend', tone: 'text-[#35f2c0]', text: 'Menukar kartu ke posisi bench. DEF mengurangi damage serangan biasa (kecuali Pierce)' },
 ];
 
 const ZoneLegend = () => (
   <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
     {ZONES.map((z) => (
-      <li key={z.name} className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-black/25 px-3 p-2.5">
+      <li key={z.name} className="flex items-start gap-2.5 bg-black/25 px-3 p-2.5">
         <div className="min-w-0">
           <p className={`text-[13px] font-extrabold ${z.tone}`}>{z.name}</p>
           <p className="text-xs leading-snug text-slate-300">{z.text}</p>
@@ -178,10 +177,8 @@ const ZoneLegend = () => (
 
 export default function Rules({ onBack }) {
   return (
-    <div className="page-root flex h-[100dvh] flex-col">
-      <PageBg />
-      <Header title="Cara Main" onBack={onBack} />
-      <div className="mx-auto w-full max-w-8xl flex-1 space-y-4 overflow-y-auto p-4 pb-10">
+    <PageShell title="Cara Main" onBack={onBack}>
+      <div className="w-full min-h-0 flex-1 space-y-2 overflow-y-auto">
         {/* ------------------------------------------------------------ */}
         <Section title="⚡ Ringkasnya">
           <ul className="list-disc space-y-1 pl-5">
@@ -203,7 +200,7 @@ export default function Rules({ onBack }) {
             <li>Lawan menyerah (Concede).</li>
           </ul>
           <p>Kamu kalah jika kondisi yang sama terjadi padamu.</p>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-300">
             Deck habis <b>tidak</b> membuatmu kalah, kamu hanya berhenti menarik kartu. Token (monster panggilan dari efek kartu) tidak menambah Trofi.
           </p>
           <Sub>Batas giliran</Sub>
@@ -224,7 +221,7 @@ export default function Rules({ onBack }) {
           <Example title="Contoh: satu giliran dengan semua aksi">
             <p>Kamu pasang <b>Relic</b> ke Active (ATK naik), memainkan <b>Spell</b> untuk melukai Bench lawan, lalu <b>Attack biasa</b> ke monster lawan. Monster Bench-mu yang sedang terluka kamu ubah ke posisi <b>Defend</b> supaya lebih tahan serangan, sementara monster lain yang energinya penuh memakai <b>Attack skill</b>.</p>
           </Example>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-300">
             Di desktop, tanganmu ada di kiri Bench, panel detail kartu di sisi kiri layar, dan riwayat duel bisa dibuka di sisi kanan. Di HP, tangan dibuka lewat tombol View cards.
           </p>
         </Section>
@@ -298,7 +295,7 @@ export default function Rules({ onBack }) {
             </p>
             <p>Giliran 1 kamu pasang energi 🔥 ke monster. Giliran berikutnya monster itu sudah bisa menyerang biasa. Setelah kamu memasang satu energi lagi (jenis apa pun), skill-nya juga bisa dipakai. Energinya tetap menempel, jadi tiap giliran berikutnya monster itu bisa menyerang atau memakai skill lagi.</p>
           </Example>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-300">
             Monster Netral punya biaya skill serba ★, jadi bisa dibayar energi apa pun.
           </p>
         </Section>
@@ -423,17 +420,17 @@ export default function Rules({ onBack }) {
         {/* ------------------------------------------------------------ */}
         <Section title="🌈 Elemen & Kelemahan">
           <p>Damage elemen ×1.5 jika kuat, ×0.75 jika lemah. Lingkarannya:</p>
-          <p className="rounded-lg bg-black/30 p-2 text-center text-lg">
+          <p className="bg-black/30 p-2 text-center text-lg">
             🔥 → 🌿 → 🪨 → ⚡ → 🌪️ → 💧 → 🔥
           </p>
-          <p className="text-xs text-slate-400">(panah = “kuat melawan”) · ✨ Cahaya dan 🌑 Gelap saling kuat satu sama lain (×1.5 dua arah).</p>
+          <p className="text-xs text-slate-300">(panah = “kuat melawan”) · ✨ Cahaya dan 🌑 Gelap saling kuat satu sama lain (×1.5 dua arah).</p>
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             {ELEMENT_LIST.map((e) => {
               const r = relations(e.id);
               return (
-                <div key={e.id} className="rounded-lg bg-black/25 p-2 text-xs">
+                <div key={e.id} className="bg-black/25 p-2 text-xs">
                   <b style={{ color: e.color }}>{e.icon} {e.name}</b> — {e.desc}
-                  <div className="text-slate-400">
+                  <div className="text-slate-300">
                     Kuat: {r.strong.map((x) => ELEMENTS[x].icon).join(' ') || '—'} · Lemah: {r.weak.map((x) => ELEMENTS[x].icon).join(' ') || '—'}
                   </div>
                 </div>
@@ -453,7 +450,7 @@ export default function Rules({ onBack }) {
             ))}
           </ul>
           <Sub>Status di papan</Sub>
-          <p className="text-xs text-slate-400">Status muncul sebagai ikon bulat di sisi kiri kartu monster.</p>
+          <p className="text-xs text-slate-300">Status muncul sebagai ikon bulat di sisi kiri kartu monster.</p>
           <ul className="list-disc space-y-1 pl-5">
             <li>🛡️ <b>Defending</b> — posisi Bertahan, tidak bisa menyerang, DEF mengurangi damage.</li>
             <li>🔰 <b>Shield</b> — menahan 1 serangan sepenuhnya.</li>
@@ -474,7 +471,7 @@ export default function Rules({ onBack }) {
           </p>
           <div className="flex flex-wrap gap-1.5 text-xs">
             {Object.entries(FLIP_MULT).map(([color, mult]) => (
-              <span key={color} className="rounded-full bg-black/35 px-2.5 py-1 font-bold">
+              <span key={color} className="bg-black/35 px-2.5 py-1 font-bold">
                 {color}: ×{mult}
               </span>
             ))}
@@ -493,7 +490,7 @@ export default function Rules({ onBack }) {
               <li key={a.name}><b>{a.name}</b> — {a.desc}</li>
             ))}
           </ul>
-          <p className="text-xs text-slate-400">Contoh ability pasif lain di kartu:</p>
+          <p className="text-xs text-slate-300">Contoh ability pasif lain di kartu:</p>
           <ul className="list-disc space-y-1 pl-5">
             <li><b>Bench Sniper</b>: selama di Bench, memberi damage kecil ke monster lawan acak tiap awal giliran.</li>
             <li><b>Forced Swap</b>: tiap awal giliran memaksa Active lawan mundur ke Bench.</li>
@@ -586,6 +583,6 @@ export default function Rules({ onBack }) {
           </ul>
         </Section>
       </div>
-    </div>
+    </PageShell>
   );
 }

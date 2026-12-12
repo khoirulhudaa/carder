@@ -1,7 +1,8 @@
+import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Coins, Sparkles } from 'lucide-react';
-import Header from '../components/Header.jsx';
+import PageShell, { BTN, BTN_ON, BTN_PINK } from '../components/PageShell.jsx';
 import Card, { CardBack } from '../components/Card.jsx';
 import { useStore, duplicateInfo } from '../store/useStore.js';
 import { ELEMENT_LIST } from '../data/elements.js';
@@ -10,7 +11,6 @@ import { PACK_PRICE, ELEMENT_PACK_PRICE } from '../engine/constants.js';
 import { sfx } from '../lib/sfx.js';
 import { tearSound } from '../lib/sfxtear.js';
 import { TEST_UNLIMITED_COINS, TEST_COINS, MAX_RANK, drawCard, rankOf } from '../lib/pulls.js';
-import PageBg from '../components/HexField.jsx';
 
 /* ------------------------------------------------------------------ */
 /*  Bungkus pack foil + efek sobek                                    */
@@ -284,11 +284,11 @@ function PackOpen({ result, onClose }) {
   };
 
   return (
-    <motion.div className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-5 overflow-y-auto bg-[#031634]/92 p-4 backdrop-blur" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-5 overflow-y-auto bg-[#0b1238]/95 p-4 backdrop-blur" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       {phase === 'sealed' ? (
         <>
           <PackTear theme={theme} label={label} cards={showcaseFor(result.el, tier)} onDone={() => setPhase('open')} />
-          <button className="btn btn-sm" onClick={() => setPhase('open')}>Lewati animasi</button>
+          <button className={clsx(BTN, 'h-9 px-4')} onClick={() => setPhase('open')}>Lewati animasi</button>
         </>
       ) : (
         <>
@@ -321,15 +321,15 @@ function PackOpen({ result, onClose }) {
                     )}
                   </AnimatePresence>
                   {on && result.isNew[i] && (
-                    <span className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 rounded-full bg-yellow-300 px-2 py-0.5 text-[10px] font-extrabold text-slate-900">Baru</span>
+                    <span className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 bg-pink-500 px-2 py-0.5 text-[10px] font-extrabold uppercase text-white">Baru</span>
                   )}
                 </motion.button>
               );
             })}
           </div>
           <div className="flex gap-2">
-            {!all && <button className="btn" onClick={flipAll}>Balik semua</button>}
-            <button className="btn btn-primary" onClick={onClose}>{all ? 'Selesai' : 'Lewati'}</button>
+            {!all && <button className={clsx(BTN, 'h-11 px-5')} onClick={flipAll}>Balik semua</button>}
+            <button className={clsx(BTN_PINK, 'h-11 px-6')} onClick={onClose}>{all ? 'Selesai' : 'Lewati'}</button>
           </div>
         </>
       )}
@@ -376,11 +376,17 @@ export default function Shop({ onBack }) {
   };
 
   return (
-    <div className="page-root flex h-[100dvh] flex-col">
-      <PageBg />
-      <Header title="Shop" onBack={onBack} />
-      <div className="mx-auto w-full max-w-8xl flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
-        <section className="panel flex flex-col items-center gap-5 p-5 text-center sm:flex-row sm:text-left">
+    <PageShell
+      title="Toko"
+      onBack={onBack}
+      right={(
+        <span className={clsx(BTN_ON, 'px-3 tabular-nums')}>
+          <Coins size={15} className="text-yellow-300" /> {gold.toLocaleString()}
+        </span>
+      )}
+    >
+      <div className="w-full min-h-0 flex-1 space-y-2 overflow-y-auto">
+        <section className="flex flex-col items-center gap-5 bg-[#1b4fd8] p-5 text-center sm:flex-row sm:text-left">
           <div className="flex -space-x-3">
             {[0, 1, 2].map((i) => (
               <motion.div key={i} animate={{ rotate: (i - 1) * 8, y: i === 1 ? -4 : 0 }}>
@@ -389,24 +395,24 @@ export default function Shop({ onBack }) {
             ))}
           </div>
           <div className="flex-1">
-            <h2 className="text-lg font-extrabold tracking-tight">Pack Standar</h2>
+            <h2 className="text-2xl font-black uppercase tracking-tight text-[#35f2c0]">Pack Standar</h2>
             <p className="mt-1 text-sm text-white/80">5 kartu dari semua elemen. Slot terakhir dijamin Langka atau lebih.</p>
           </div>
-          <button className="btn btn-primary !px-6 !py-2.5" disabled={gold < PACK_PRICE} onClick={() => buy(null)}>
+          <button className={clsx(BTN_PINK, 'h-11 px-8')} disabled={gold < PACK_PRICE} onClick={() => buy(null)}>
             <Coins size={15} /> {PACK_PRICE}
           </button>
         </section>
 
         <section>
-          <div className="mb-2 flex flex-col items-center gap-1 text-center">
-            <span className="tcg-select">Pack Premium</span>
+          <div className="mb-2 flex flex-col gap-1 border-b-4 border-pink-500 bg-[#1f2f7a] px-3 py-2">
+            <h2 className="text-sm font-black uppercase tracking-tight">Pack Premium</h2>
             <p className="text-xs text-white/80">Rarity tinggi dijamin. Makin mahal, makin besar peluang kartu Legenda.</p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-3">
             {TIERS.map((t) => {
               const price = PACK_PRICE * t.mult;
               return (
-                <div key={t.id} className="panel flex flex-col items-center gap-3 p-4 text-center">
+                <div key={t.id} className="flex flex-col items-center gap-3 bg-[#eef1f9] p-4 text-center text-[#17235c]">
                   <div
                     className="relative h-[4.6rem] w-[3.2rem] overflow-hidden rounded-[4px] border border-white/30 shadow-lg"
                     style={{ background: t.theme.base }}
@@ -417,10 +423,10 @@ export default function Shop({ onBack }) {
                     <span className="absolute inset-0 flex items-center justify-center text-lg text-white/90 drop-shadow">★</span>
                   </div>
                   <div>
-                    <h3 className="text-sm font-extrabold tracking-tight">{t.name}</h3>
-                    <p className="mt-1 text-xs leading-snug text-white/75">{t.desc}</p>
+                    <h3 className="text-base font-black uppercase tracking-tight">{t.name}</h3>
+                    <p className="mt-1 text-xs leading-snug text-[#17235c]/65">{t.desc}</p>
                   </div>
-                  <button className="btn btn-primary mt-auto w-full" disabled={gold < price} onClick={() => buyTier(t)}>
+                  <button className={clsx(BTN_PINK, 'mt-auto h-11 w-full')} disabled={gold < price} onClick={() => buyTier(t)}>
                     <Coins size={15} /> {price}
                   </button>
                 </div>
@@ -430,45 +436,45 @@ export default function Shop({ onBack }) {
         </section>
 
         <section>
-          <div className="mb-2 flex flex-col items-center gap-1 text-center">
-            <span className="tcg-select">Pack Elemen</span>
+          <div className="mb-2 flex flex-col gap-1 border-b-4 border-pink-500 bg-[#1f2f7a] px-3 py-2">
+            <h2 className="text-sm font-black uppercase tracking-tight">Pack Elemen</h2>
             <p className="text-xs text-white/80">Isinya hanya kartu elemen pilihan dan netral. Cocok untuk melengkapi deck.</p>
           </div>
-          <div className="tcg-strip grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {ELEMENT_LIST.map((e) => (
               <button
                 key={e.id}
                 disabled={gold < ELEMENT_PACK_PRICE}
                 onClick={() => buy(e.id)}
-                className="tcg-item overflow-hidden rounded-md border border-white/30 bg-white/10 p-4 text-left hover:bg-white/20 active:scale-[.98] disabled:opacity-40"
+                className="relative overflow-hidden bg-[#eef1f9] p-4 text-left text-[#17235c] transition hover:bg-blue-900 hover:text-white active:scale-[.98] disabled:pointer-events-none disabled:opacity-40"
               >
                 <i className="absolute inset-x-0 top-0 h-[3px]" style={{ background: e.color }} />
-                <div className="text-sm font-extrabold tracking-tight">{e.name}</div>
-                <div className="mt-3 flex items-center gap-1.5 text-xs text-yellow-200">
-                  <Coins size={12} /> {ELEMENT_PACK_PRICE}
+                <div className="text-base font-black uppercase tracking-tight">{e.name}</div>
+                <div className="mt-3 flex items-center gap-1.5 text-xs font-bold">
+                  <Coins size={12} className="text-amber-500" /> {ELEMENT_PACK_PRICE}
                 </div>
               </button>
             ))}
           </div>
         </section>
 
-        <section className="panel flex flex-col items-center justify-between gap-3 p-4 sm:flex-row">
+        <section className="flex flex-col items-center justify-between gap-3 bg-[#eef1f9] p-4 text-[#17235c] sm:flex-row">
           <div className="text-sm">
-            <b className="font-extrabold">Jual kelebihan kartu</b>
-            <p className="mt-0.5 text-xs text-white/75">
+            <b className="font-black uppercase">Jual kelebihan kartu</b>
+            <p className="mt-0.5 text-xs text-[#17235c]/65">
               Salinan di atas batas deck (Biasa/Langka 3, Epik 2, Legenda 1) tidak bisa dipakai.
               {dup.count > 0 ? ` Kamu punya ${dup.count} kelebihan.` : ' Belum ada kelebihan.'}
             </p>
           </div>
-          <button className="btn" disabled={dup.count === 0} onClick={() => { const g = sellDuplicates(); setMsg(`Terjual. +${g} koin`); sfx.cast(); }}>
+          <button className={clsx(BTN_ON, 'h-11 shrink-0 px-5')} disabled={dup.count === 0} onClick={() => { const g = sellDuplicates(); setMsg(`Terjual. +${g} koin`); sfx.cast(); }}>
             <Sparkles size={14} /> Jual · +{dup.value}
           </button>
         </section>
 
-        {msg && <p className="text-center text-sm font-bold text-yellow-200">{msg}</p>}
-        <p className="text-center text-xs text-white/50">Pack dibuka: {packsOpened}</p>
+        {msg && <p role="status" className="border-b-4 border-pink-500 bg-[#1f2f7a] p-3 text-center text-sm font-bold">{msg}</p>}
+        <p className="text-center text-xs text-white/70">Pack dibuka: {packsOpened}</p>
       </div>
       <AnimatePresence>{result && <PackOpen result={result} onClose={() => setResult(null)} />}</AnimatePresence>
-    </div>
+    </PageShell>
   );
 }

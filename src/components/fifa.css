@@ -1,0 +1,30 @@
+/* gaya menu untuk komponen bersama (FilterBar, chip) di halaman .fifa */
+.fifa .chip {
+  clip-path: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: #fff;
+  color: #17235c;
+  text-shadow: none;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.fifa .chip:hover { background: #1e3a8a; color: #fff; filter: none; }
+.fifa .chip-on { background: #1f2f7a; color: #fff; border-bottom-color: #ec4899; }
+
+.fifa .fifa-filter input,
+.fifa .fifa-filter select {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background-color: #fff !important;
+  color: #17235c !important;
+}
+.fifa .fifa-filter .btn {
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  color: #17235c;
+  box-shadow: none;
+  text-shadow: none;
+}

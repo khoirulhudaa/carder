@@ -1,7 +1,8 @@
+import clsx from 'clsx';
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { FlaskConical, Plus } from 'lucide-react';
-import Header from '../components/Header.jsx';
+import PageShell, { BTN, BTN_PINK } from '../components/PageShell.jsx';
 import Card from '../components/Card.jsx';
 import { useStore } from '../store/useStore.js';
 import { ALL_CARDS, CARDS } from '../data/cards.js';
@@ -9,7 +10,6 @@ import { describeCard } from '../data/describe.js';
 import { sfx } from '../lib/sfx.js';
 import { bgm } from '../lib/bgm.js';
 import { FUSE_COPIES, canDonate, fuse, previewFused } from '../lib/fusion.js';
-import PageBg from '../components/HexField.jsx';
 
 function lines(id) {
   try { return describeCard(CARDS[id]); } catch (e) { return []; }
@@ -17,14 +17,14 @@ function lines(id) {
 
 function PickGrid({ items, selectedId, onPick, count, empty }) {
   return (
-    <div className="grid max-h-72 grid-cols-[repeat(auto-fill,minmax(104px,1fr))] justify-items-center gap-2 overflow-y-auto rounded-xl border border-white/[0.07] bg-white/[0.02] p-2">
+    <div className="grid max-h-72 grid-cols-[repeat(auto-fill,minmax(104px,1fr))] justify-items-center gap-2 overflow-y-auto bg-[#1b4fd8]/90 p-2">
       {items.map((c) => (
         <div key={c.id} className="relative">
           <Card id={c.id} size="sm" className="!text-[10px]" selected={selectedId === c.id} onClick={() => onPick(c.id)} />
           <span className="pointer-events-none absolute -right-1 -top-1 rounded-full bg-black/80 px-1.5 text-[10px] font-semibold tabular-nums text-white">×{count(c.id)}</span>
         </div>
       ))}
-      {items.length === 0 && <p className="col-span-full p-4 text-center text-xs text-slate-500">{empty}</p>}
+      {items.length === 0 && <p className="col-span-full p-4 text-center text-xs text-white/80">{empty}</p>}
     </div>
   );
 }
@@ -182,7 +182,7 @@ function FusionScene({ baseId, donorId, id, onClose }) {
           >
             {merging ? 'Pusaran energi…' : 'Menyatukan kekuatan…'}
           </motion.p>
-          <button className="btn btn-sm absolute bottom-8" onClick={() => setPhase('flash')}>Lewati</button>
+          <button className={clsx(BTN, '!absolute bottom-8 h-9 px-4')} onClick={() => setPhase('flash')}>Lewati</button>
         </motion.div>
       )}
 
@@ -237,7 +237,7 @@ function FusionScene({ baseId, donorId, id, onClose }) {
               <Card id={id} size="lg" glow className="!text-[15px] sm:!text-[18px]" />
             </motion.div>
             <motion.div
-              className="w-full max-w-sm space-y-1.5 rounded-lg border border-white/10 bg-white/[0.05] p-3 text-xs leading-snug backdrop-blur"
+              className="w-full max-w-sm space-y-1.5 border-b-4 border-pink-500 bg-[#1f2f7a]/90 p-3 text-xs leading-snug backdrop-blur"
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.8 }}
@@ -247,7 +247,7 @@ function FusionScene({ baseId, donorId, id, onClose }) {
               ))}
               <p className="pt-1 text-center text-slate-400">Kartu baru sudah masuk ke koleksimu. Deck yang memakai kartu dasar otomatis diperbarui.</p>
             </motion.div>
-            <motion.button className="btn btn-primary" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1 }}>
+            <motion.button className={clsx(BTN_PINK, 'h-11 shrink-0 px-8')} onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1 }}>
               Selesai
             </motion.button>
           </div>
@@ -297,14 +297,12 @@ export default function Fusion({ onBack }) {
   };
 
   return (
-    <div className="page-root flex h-[100dvh] flex-col">
-      <PageBg />
-      <Header title="Fusi Skill" onBack={onBack} />
-      <div className="mx-auto w-full max-w-8xl flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
-        <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-          <div className="space-y-6">
+    <PageShell title="Fusi Skill" onBack={onBack}>
+      <div className="w-full min-h-0 flex-1 overflow-y-auto">
+        <div className="grid gap-2 lg:grid-cols-[1fr_1fr]">
+          <div className="space-y-2">
             <section>
-              <h2 className="eyebrow mb-2">1. Kartu dasar (punya ≥{FUSE_COPIES})</h2>
+              <h2 className="border-b-4 border-pink-500 bg-[#1f2f7a] px-3 py-2 text-xs font-black uppercase tracking-wide">1. Kartu dasar (punya ≥{FUSE_COPIES})</h2>
               <PickGrid
                 items={bases}
                 selectedId={baseId}
@@ -315,13 +313,13 @@ export default function Fusion({ onBack }) {
             </section>
 
             <section className={baseId ? '' : 'pointer-events-none opacity-40'}>
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <h2 className="eyebrow">2. Kartu donor (Biasa/Langka)</h2>
+              <div className="flex items-center justify-between gap-2 border-b-4 border-pink-500 bg-[#1f2f7a] pr-2">
+                <h2 className="px-3 py-2 text-xs font-black uppercase tracking-wide">2. Kartu donor (Biasa/Langka)</h2>
                 <input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                   placeholder="Cari nama…"
-                  className="w-36 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-xs outline-none focus:border-white/30"
+                  className="w-36 bg-white px-2 py-1 text-xs font-bold text-[#17235c] outline-none focus:ring-2 focus:ring-[#35f2c0]"
                 />
               </div>
               <PickGrid
@@ -335,8 +333,8 @@ export default function Fusion({ onBack }) {
           </div>
 
           {/* pratinjau */}
-          <section className="panel flex flex-col items-center gap-4 p-5">
-            <h2 className="eyebrow self-start">3. Hasil fusi</h2>
+          <section className="flex flex-col items-center gap-4 bg-[#eef1f9] p-5 text-[#17235c]">
+            <h2 className="self-start text-sm font-black uppercase tracking-tight">3. Hasil fusi</h2>
             {preview ? (
               <>
                 <div className="flex items-center gap-3">
@@ -345,7 +343,7 @@ export default function Fusion({ onBack }) {
                   <Card id={donorId} size="sm" className="!text-[9px] opacity-80" />
                 </div>
                 <Card id={preview.id} size="md" glow />
-                <div className="w-full space-y-1.5 rounded-lg border border-white/[0.07] bg-white/[0.03] p-3 text-xs leading-snug">
+                <div className="w-full space-y-1.5 bg-[#1f2f7a] p-3 text-xs leading-snug">
                   {lines(preview.id).map((l, i) => (
                     <p key={i}><b className={l.skill ? 'text-violet-300' : 'text-amber-200'}>{l.k}:</b> <span className="text-slate-300">{l.text}</span></p>
                   ))}
@@ -353,8 +351,8 @@ export default function Fusion({ onBack }) {
                 <p className="text-center text-xs text-slate-500">
                   Biaya: {FUSE_COPIES}× {CARDS[baseId].name}. {CARDS[donorId].name} tetap kamu miliki.
                 </p>
-                {msg && <p className="text-xs font-semibold text-rose-300">{msg}</p>}
-                <button className="btn btn-primary w-full" onClick={doFuse}>
+                {msg && <p className="text-xs font-bold text-red-600">{msg}</p>}
+                <button className={clsx(BTN_PINK, 'h-12 w-full shrink-0')} onClick={doFuse}>
                   <FlaskConical size={15} /> Fusikan
                 </button>
               </>
@@ -369,6 +367,6 @@ export default function Fusion({ onBack }) {
       <AnimatePresence>
         {scene && <FusionScene key={scene.id} baseId={scene.baseId} donorId={scene.donorId} id={scene.id} onClose={() => setScene(null)} />}
       </AnimatePresence>
-    </div>
+    </PageShell>
   );
 }

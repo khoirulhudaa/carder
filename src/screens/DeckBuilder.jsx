@@ -2,11 +2,10 @@ import clsx from 'clsx';
 import { Eraser, Info, Plus, Save, Trash2, Wand2, ChevronLeft, Pencil, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CardGrid from '../components/CardGrid.jsx';
-import Header from '../components/Header.jsx';
+import PageShell, { BTN, BTN_DANGER, BTN_ON, BTN_PINK, ConfirmModal } from '../components/PageShell.jsx';
 // import CardModal from '../components/CardModal.jsx';
 import CardDetailModal from '../components/cardDetailModal.jsx';
 import { FilterBar, useFilters } from '../components/Filters.jsx';
-import PageBg from '../components/HexField.jsx';
 import PendantBox, { MAX_PENDANTS, PendantPicker } from '../components/PendantBox.jsx';
 import { RETIRED_CARDS, getPendant } from '../data/pendants.js';
 import { ALL_CARDS, CARDS } from '../data/cards.js';
@@ -56,7 +55,7 @@ const DeckRow = memo(function DeckRow({ id, n, onRemove, onInfo }) {
   const c = CARDS[id];
   return (
     <div className="flex items-center gap-1">
-      <button onClick={() => onRemove(id)} className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-white/15">
+      <button onClick={() => onRemove(id)} className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left text-sm hover:bg-white/15">
         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/50 bg-black/30 text-[11px] font-bold text-white">{c.cost}</span>
         <span className="flex-1 truncate font-semibold" style={{ color: RARITY[c.rarity].color }}>{c.name}</span>
         <i className="h-2 w-2 shrink-0 rounded-full" style={{ background: ELEMENTS[c.element].color }} />
@@ -92,6 +91,7 @@ export default function DeckBuilder({ onBack }) {
   const [pickPendant, setPickPendant] = useState(false);
   const [toast, setToast] = useState('');
   const f = useFilters();
+  const [ask, setAsk] = useState(null); // isi modal konfirmasi
 
   const [abSel, setAbSel] = useState({ ability: [], kw: [], fx: [] });
   const [showAb, setShowAb] = useState(false);
@@ -146,20 +146,20 @@ export default function DeckBuilder({ onBack }) {
     setCur((d) => ({ ...d, cards: d.cards.filter((_, k) => k !== i) }));
   }, []);
 
-  const load = (id) => {
-    if (dirty && !window.confirm('Perubahan belum disimpan. Pindah deck?')) return;
-    const d = decks.find((x) => x.id === id);
-    if (!d) return;
-    const next = clean(d);
+  const open = (next, savedAs = JSON.stringify(next)) => {
     setCur(next);
-    setSaved(JSON.stringify(next));
+    setSaved(savedAs);
   };
-  const create = () => {
-    if (dirty && !window.confirm('Perubahan belum disimpan. Buat deck baru?')) return;
-    const b = blank();
-    setCur(b);
-    setSaved('');
+  // jalankan langsung, atau tanya dulu kalau ada perubahan yang belum disimpan
+  const guard = (title, yes, run) => {
+    if (!dirty) return run();
+    setAsk({ title, yes, text: 'Perubahan belum disimpan dan akan hilang.', onYes: run });
   };
+  const load = (id) => {
+    const d = decks.find((x) => x.id === id);
+    if (d) guard('Pindah Deck', 'Pindah', () => open(clean(d)));
+  };
+  const create = () => guard('Deck Baru', 'Buat Baru', () => open(blank(), ''));
   const save = () => {
     saveDeck(cur);
     setSaved(JSON.stringify(cur));
@@ -167,12 +167,17 @@ export default function DeckBuilder({ onBack }) {
   };
   const del = () => {
     if (!decks.some((d) => d.id === cur.id)) return create();
-    if (!window.confirm(`Hapus "${cur.name}"?`)) return;
-    deleteDeck(cur.id);
-    const rest = decks.filter((d) => d.id !== cur.id);
-    const next = rest[0] ? clean(rest[0]) : blank();
-    setCur(next);
-    setSaved(JSON.stringify(next));
+    setAsk({
+      title: 'Hapus Deck',
+      text: `Deck "${cur.name}" akan dihapus permanen.`,
+      yes: 'Hapus',
+      danger: true,
+      onYes: () => {
+        deleteDeck(cur.id);
+        const rest = decks.filter((d) => d.id !== cur.id);
+        open(rest[0] ? clean(rest[0]) : blank());
+      },
+    });
   };
   const fill = (el) => {
     const ids = autoDeck([el], DECK_MAX, collection).slice(0, DECK_MAX);
@@ -209,58 +214,57 @@ export default function DeckBuilder({ onBack }) {
   const isSaved = decks.some((d) => d.id === cur.id);
 
   return (
-    <div className="page-root flex h-[100dvh] flex-col">
-      <PageBg />
-      <Header title="Decks" onBack={onBack} compact>
-        <div className="flex gap-1 lg:hidden">
+    <PageShell
+      title="Decks"
+      onBack={onBack}
+      right={(
+        <div className="flex lg:hidden">
           {['koleksi', 'deck'].map((t) => (
-            <button key={t} className={clsx('chip', tab === t && 'chip-on')} onClick={() => setTab(t)}>
+            <button key={t} aria-pressed={tab === t} className={clsx(tab === t ? BTN_ON : BTN, 'px-3')} onClick={() => setTab(t)}>
               {t === 'koleksi' ? 'Koleksi' : `Deck ${cur.cards.length}`}
             </button>
           ))}
         </div>
-      </Header>
-
-      <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 lg:flex-row">
+      )}
+    >
+      <div className="flex min-h-0 flex-1 flex-col gap-2 lg:flex-row">
         {/* koleksi (Card Library) */}
         <section className={clsx('flex min-h-0 flex-1 flex-col gap-2', tab !== 'koleksi' && 'hidden lg:flex')}>
-          <div className="flex flex-wrap items-start gap-2">
-          <div className="min-w-0 flex-1">
+          <div className="fifa-filter min-w-0 bg-[#1f2f7a] p-2">
             <FilterBar f={f} />
           </div>
-        </div>
-          <div ref={scrollRef} className="tcg-paper min-h-0 flex-1 overflow-y-auto rounded-md">
+          <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto bg-[#1b4fd8]/90">
             <MemoGrid items={gridItems} onPick={add} onInfo={setInfo} />
             {list.length === 0 && <p className="p-8 text-center text-sm text-white/70">Tidak ada kartu yang cocok.</p>}
           </div>
 
           {pages > 1 && (
             <div className="flex shrink-0 items-center justify-center gap-1.5 text-xs">
-              <button className="btn btn-sm" disabled={pageNo === 1} onClick={() => goPage(1)} aria-label="Halaman pertama"><ChevronsLeft size={14} /></button>
-              <button className="btn btn-sm" disabled={pageNo === 1} onClick={() => goPage(pageNo - 1)} aria-label="Sebelumnya"><ChevronLeft size={14} /></button>
+              <button className={clsx(BTN, 'h-9 w-9')} disabled={pageNo === 1} onClick={() => goPage(1)} aria-label="Halaman pertama"><ChevronsLeft size={14} /></button>
+              <button className={clsx(BTN, 'h-9 w-9')} disabled={pageNo === 1} onClick={() => goPage(pageNo - 1)} aria-label="Sebelumnya"><ChevronLeft size={14} /></button>
               <span className="min-w-[5.5rem] text-center font-bold tabular-nums text-white">
                 {pageNo} / {pages}
                 <span className="block text-[10px] font-normal text-white/60">{list.length} kartu</span>
               </span>
-              <button className="btn btn-sm" disabled={pageNo === pages} onClick={() => goPage(pageNo + 1)} aria-label="Berikutnya"><ChevronRight size={14} /></button>
-              <button className="btn btn-sm" disabled={pageNo === pages} onClick={() => goPage(pages)} aria-label="Halaman terakhir"><ChevronsRight size={14} /></button>
+              <button className={clsx(BTN, 'h-9 w-9')} disabled={pageNo === pages} onClick={() => goPage(pageNo + 1)} aria-label="Berikutnya"><ChevronRight size={14} /></button>
+              <button className={clsx(BTN, 'h-9 w-9')} disabled={pageNo === pages} onClick={() => goPage(pages)} aria-label="Halaman terakhir"><ChevronsRight size={14} /></button>
             </div>
           )}
         </section>
 
         {/* deck */}
-        <aside className={clsx('panel flex min-h-0 flex-col gap-2 p-3 lg:w-80 xl:w-96', tab !== 'deck' ? 'hidden lg:flex' : 'flex-1 lg:flex-none')}>
+        <aside className={clsx('flex min-h-0 flex-col gap-2 overflow-y-auto bg-[#eef1f9] p-3 text-[#17235c] lg:w-80 xl:w-96', tab !== 'deck' ? 'hidden lg:flex' : 'flex-1 lg:flex-none')}>
           <div className="flex gap-2">
-            <select value={isSaved ? cur.id : ''} onChange={(e) => load(e.target.value)} className="tcg-select min-w-0 flex-1 !px-5 !py-2">
+            <select value={isSaved ? cur.id : ''} onChange={(e) => load(e.target.value)} className="h-10 min-w-0 flex-1 border-b-4 border-pink-500 bg-[#1f2f7a] px-3 text-sm font-bold text-white">
               {!isSaved && <option value="">belum disimpan</option>}
               {decks.map((d) => (
-                <option key={d.id} value={d.id} className="!text-white">
+                <option key={d.id} value={d.id}>
                   {d.name}
                   {d.id === activeDeck ? ' (aktif)' : ''}
                 </option>
               ))}
             </select>
-            <button className="btn btn-sm" onClick={create} title="Deck baru">
+            <button className={clsx(BTN, 'h-10 w-10 shrink-0')} onClick={create} title="Deck baru">
               <Plus size={14} />
             </button>
           </div>
@@ -268,12 +272,12 @@ export default function DeckBuilder({ onBack }) {
             value={cur.name}
             maxLength={24}
             onChange={(e) => setCur((d) => ({ ...d, name: e.target.value }))}
-            className="rounded-md border border-white/40 bg-black/40 px-3 py-1.5 text-sm font-bold text-white outline-none focus:border-yellow-300"
+            className="border-b-4 border-transparent bg-white px-3 py-2 text-sm font-bold text-[#17235c] outline-none focus:border-pink-500"
             placeholder="Nama deck"
           />
 
          {/* slot pendant: hover = deskripsi langsung muncul, ketuk = pilih / ganti */}
-          <div className="relative rounded-md border border-white/25 bg-black/30 p-2">
+          <div className="relative bg-[#1f2f7a] p-2 text-white">
             <div className="flex items-center gap-3">
               {Array.from({ length: MAX_PENDANTS }, (_, i) => {
                 const id = cur.pendants?.[i];
@@ -295,7 +299,7 @@ export default function DeckBuilder({ onBack }) {
                   onClick={() => { sfx.click(); setHoverPd(null); setPickPendant(true); }}
                   aria-label="Edit pendant"
                   title="Edit pendant"
-                  className="grid h-[41.5px] w-[41.5px] shrink-0 place-items-center rounded-[18%] border-2 border-dashed border-white/60 bg-white/20 text-white/80 transition hover:border-yellow-300 hover:text-yellow-200 hover:brightness-110"
+                  className="grid h-[41.5px] w-[41.5px] shrink-0 place-items-center border-2 border-dashed border-white/60 bg-white/20 text-white/80 transition hover:border-yellow-300 hover:text-yellow-200 hover:brightness-110"
                 >
                   <Pencil size={18} />
                 </button>
@@ -304,7 +308,7 @@ export default function DeckBuilder({ onBack }) {
 
             {/* tooltip selebar kotak pendant, supaya tidak terpotong di tepi panel */}
             {hoverPd && getPendant(hoverPd) && (
-              <div className="pointer-events-none absolute inset-x-0 top-full z-30 mt-1 rounded-md border border-yellow-200/60 bg-[#0a1c4a]/95 p-2.5 text-[11px] text-justify leading-snug text-white shadow-2xl">
+              <div className="pointer-events-none absolute inset-x-0 top-full z-30 mt-1 border-b-4 border-pink-500 bg-[#0b1238]/95 p-2.5 text-[11px] text-justify leading-snug text-white shadow-2xl">
                 <p className="mb-0.5 font-extrabold text-justify text-yellow-200">
                   {getPendant(hoverPd).name} <span className="font-normal text-white/60">· Rank {getPendant(hoverPd).rank}</span>
                 </p>
@@ -321,15 +325,15 @@ export default function DeckBuilder({ onBack }) {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs">
-            <span className={clsx('font-extrabold', check.ok ? 'text-green-300' : 'text-yellow-300')}>
+            <span className={clsx('font-extrabold', check.ok ? 'text-emerald-700' : 'text-pink-600')}>
               {cur.cards.length}/{DECK_MIN}–{DECK_MAX} kartu
             </span>
-            <span className="text-white/70">
+            <span className="text-[#17235c]/60">
               {typeCount('monster')} monster · {typeCount('spell')} sihir · {typeCount('relic')} relik · {typeCount('trap')} jebakan · {typeCount('field')} medan
             </span>
           </div>
 
-          <div className="tcg-strip min-h-[7rem] flex-1 overflow-y-auto !p-1">
+          <div className="min-h-[7rem] flex-1 overflow-y-auto bg-[#1f2f7a] p-1 text-white">
             {sorted.length === 0 && <p className="p-4 text-center text-xs text-white/70">Ketuk kartu di koleksi untuk menambah, atau pakai “Isi otomatis”.</p>}
             {sorted.map((id) => (
               <DeckRow key={id} id={id} n={counts[id]} onRemove={remove} onInfo={setInfo} />
@@ -337,7 +341,7 @@ export default function DeckBuilder({ onBack }) {
           </div>
 
           {!check.ok && cur.cards.length > 0 && (
-            <ul className="space-y-0.5 rounded-md border border-yellow-300/40 bg-black/40 p-2 text-[11px] text-yellow-200">
+            <ul className="space-y-0.5 border-l-4 border-pink-500 bg-pink-50 p-2 text-[11px] font-bold text-pink-700">
               {check.errors.slice(0, 3).map((e) => <li key={e}>• {e}</li>)}
             </ul>
           )}
@@ -346,26 +350,26 @@ export default function DeckBuilder({ onBack }) {
             <select
               value=""
               onChange={(e) => e.target.value && fill(e.target.value)}
-              className="tcg-select bg-white flex-1 !py-2"
+              className="h-10 flex-1 border-0 bg-white px-3 text-xs font-bold uppercase text-[#17235c]"
             >
               <option value="">Isi otomatis…</option>
               {ELEMENT_LIST.map((e) => (
-                <option key={e.id} value={e.id} className="!text-white">{e.name}</option>
+                <option key={e.id} value={e.id}>{e.name}</option>
               ))}
             </select>
-            <button className="btn btn-sm" onClick={() => setCur((d) => ({ ...d, cards: [] }))} title="Kosongkan">
+            <button className={clsx(BTN, 'h-10 w-10')} onClick={() => setCur((d) => ({ ...d, cards: [] }))} title="Kosongkan">
               <Eraser size={14} />
             </button>
-            <button className="btn btn-sm btn-danger" onClick={del} title="Hapus deck">
+            <button className={clsx(BTN_DANGER, 'h-10 w-10')} onClick={del} title="Hapus deck">
               <Trash2 size={14} />
             </button>
           </div>
           <div className="flex gap-2">
-            <button className="btn btn-primary flex-1" onClick={save} disabled={!dirty && isSaved}>
+            <button className={clsx(BTN_PINK, 'h-11 flex-1')} onClick={save} disabled={!dirty && isSaved}>
               <Save size={15} /> Simpan
             </button>
             <button
-              className="btn flex-1"
+              className={clsx(BTN_ON, 'h-11 flex-1')}
               disabled={!isSaved || dirty || !check.ok}
               onClick={() => { setActiveDeck(cur.id); say('Dijadikan deck aktif'); }}
             >
@@ -377,9 +381,10 @@ export default function DeckBuilder({ onBack }) {
 
       {toast && (
         <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
-          <div className="panel !rounded-full px-4 py-2 text-sm font-bold">{toast}</div>
+          <div className="border-b-4 border-pink-500 bg-[#1f2f7a] px-4 py-2 text-sm font-bold text-white shadow-xl">{toast}</div>
         </div>
       )}
+      {ask && <ConfirmModal {...ask} onClose={() => setAsk(null)} />}
       <CardDetailModal id={info} onClose={() => setInfo(null)} />
       {pickPendant && (
         <PendantPicker
@@ -388,6 +393,6 @@ export default function DeckBuilder({ onBack }) {
           onPick={(ids) => { setCur((d) => ({ ...d, pendants: ids || [] })); setPickPendant(false); }}
         />
       )}
-    </div>
+    </PageShell>
   );
 }
