@@ -345,7 +345,7 @@ function Slot({ g, side, slot, sel, mode, hidden, floats, flash, attacking, onCl
       {/* occupied = HP number + short bar in the top-right corner; empty = slot name */}
       {m ? (!hidden && (
         <span
-          className="pointer-events-none absolute -right-2 -top-2 z-10 flex w-[max(30px,calc(var(--u,12px)*3.2))] flex-col items-center gap-0.5"
+          className="pointer-events-none absolute -right-2 -top-2 z-10 flex w-[max(30px,calc(var(--u,12px)*3.2))] flex-col items-center gap-0.5 [translate:0_-0.8em]"
           title={`HP ${m.hp}/${m.maxHp}`}
         >
           <b
@@ -386,7 +386,7 @@ function Slot({ g, side, slot, sel, mode, hidden, floats, flash, attacking, onCl
       ) : (
         <div
           className={clsx(
-            'absolute inset-y-0 left-1/2 aspect-[10/16] -translate-x-1/2 rounded-[0.5em] border-2 transition-colors',
+            'absolute inset-y-0 left-1/2 aspect-[10/16] -translate-x-1/2 rounded-[0.5em] border-2 transition-colors [translate:0_-0.8em]',
             !dropState && 'border-dashed border-white bg-white/45 shadow-[inset_0_0_12px_rgba(255,255,255,.6),0_2px_6px_rgba(0,0,0,.25)]',
             dropState === 'ok' && 'border-yellow-300 bg-white/45',
             dropState === 'over' && 'border-green-300 bg-green-300/35',
@@ -404,6 +404,8 @@ function Slot({ g, side, slot, sel, mode, hidden, floats, flash, attacking, onCl
         />
       )}
       <Floats items={floats.filter((f) => f.key === key)} />
+      {/* balok tempat kartu melayang */}
+      <i aria-hidden className={clsx('slot-block', side === 'enemy' ? 'is-foe' : 'is-me')} />
     </div>
   );
 }
@@ -609,7 +611,7 @@ function BoardCard({ inst, side, hidden, selected, targetable, flash, attack, on
       tabIndex={0}
       data-board-card
       aria-label={CARDS[inst.id].name}
-      className="relative h-full w-full cursor-pointer"
+      className="relative h-full w-full cursor-pointer [translate:0_-0.8em] transition-[translate] duration-200 hover:[translate:0_-1.2em]"
       animate={{ y: attack ? [0, side === 'player' ? -28 : 28, 0] : 0 }}
       transition={{ duration: 0.4 }}
       onClick={onClick}
@@ -621,7 +623,7 @@ function BoardCard({ inst, side, hidden, selected, targetable, flash, attack, on
         id={inst.id}
         hideStats
         className={clsx(
-          'shadow-[0_4px_10px_rgba(0,0,0,.5)]',
+          'card-thick',
           selected && 'outline outline-[3px] outline-yellow-300',
           targetable && 'animate-pulse outline outline-[3px] outline-red-500',
           flash && `fx-${flash}`,

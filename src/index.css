@@ -1,4 +1,4 @@
-  @tailwind base;
+@tailwind base;
   @tailwind components;
   @tailwind utilities;
 
@@ -449,3 +449,37 @@
   @keyframes pdPop { 0%{transform:scale(1)} 40%{transform:scale(1.35) rotate(-6deg)} 100%{transform:scale(1)} }
   @keyframes pdRing { 0%{opacity:1; transform:scale(1)} 100%{opacity:0; transform:scale(1.7)} }
   @media (prefers-reduced-motion: reduce) { .pd-proc, .pd-proc::after { animation: none; } }
+
+  /* =====================================================================
+    PAPAN DUEL 3D: kartu tebal melayang di atas balok
+    ===================================================================== */
+  /* balok di bawah tiap slot: sisi atas terang, sisi depan gelap */
+  .slot-block {
+    --blk-front-1: #8396c0;
+    --blk-front-2: #55678f;
+    position: absolute; z-index: -1; pointer-events: none;
+    left: -3%; right: -3%; bottom: -0.55em; height: 2.3em;
+    border-radius: 0.5em;
+    background: linear-gradient(180deg, #fafcff 0%, #d3dcf0 58%, var(--blk-front-1) 58%, var(--blk-front-2) 100%);
+    box-shadow:
+      inset 0 0.12em 0 rgba(255,255,255,.95),
+      inset 0 -0.1em 0 rgba(0,0,0,.25),
+      0 0.45em 0.6em rgba(0,0,0,.38);
+  }
+  .slot-block.is-foe { --blk-front-1: #b88aa6; --blk-front-2: #7d5470; }
+  /* bayangan kartu yang jatuh di atas balok */
+  .slot-block::after {
+    content: ''; position: absolute; left: 10%; right: 10%; top: 0.7em; height: 1em;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,.5), transparent 70%);
+  }
+
+  /* ketebalan kartu: sisi bawah berlapis seperti tumpukan kertas tebal + bayangan jatuh */
+  .card-thick {
+    box-shadow:
+      0 0.1em 0 #eef1f8,
+      0 0.2em 0 #d6dcea,
+      0 0.3em 0 #bcc4d8,
+      0 0.4em 0 #a2abc4,
+      0 0.5em 0 #8792ae,
+      0 1em 0.8em -0.15em rgba(0,0,0,.45);
+  }
