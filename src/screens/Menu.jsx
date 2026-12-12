@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   BookOpen, Coins, Combine,
   Globe, Layers,
@@ -27,35 +28,68 @@ const SEG_OFF = 'border-transparent text-[#17235c]/70 hover:bg-white';
 
 // ukuran ikon yang dikecilkan (bawaan: kotak besar 80/128px, kotak kecil 44/56px)
 const ICON_BIG = 'h-12 w-12 sm:h-[4.5rem] sm:w-[4.5rem]'; // Swords, BookOpen, Volume
-const ICON_SMALL = 'h-7 w-7 sm:h-9 sm:w-9'; // Library
 
-// tiga kartu di kotak featured: elemen, gold, gradient
-const FAN = [
-  { id: 'glp_nyx', pos: '-rotate-6 translate-y-2' },          // elemen (Jellycool)
-  { id: 'ptr_susanoo', pos: 'z-10 -translate-y-2 scale-105' },    // gold (Zapzeus)
-  { id: 'api_penyihir', pos: 'rotate-6 translate-y-2' },        // gradient rainbow (Coatlquaza)
+// tiga kartu di kotak featured: tiap menu featured punya trio sendiri
+// (kartu tengah = paling menonjol, tampil paling depan)
+const FANS = {
+  online: ['glp_nyx', 'ptr_susanoo', 'api_penyihir'],
+  collection: ['api_pemanah', 'api_penyembur', 'api_agni'],
+  friends: ['api_phoenix', 'chy_aurelia', 'chy_michael'],
+};
+
+// pose kartu: diam vs. saat kotak di-hover (melebar, naik, dan membesar)
+const FAN_REST = [
+  { x: 0, y: 8, rotate: -6, scale: 1 },
+  { x: 0, y: -8, rotate: 0, scale: 1.05 },
+  { x: 0, y: 8, rotate: 6, scale: 1 },
+];
+const FAN_HOT = [
+  { x: -22, y: -14, rotate: -13, scale: 1.2 },
+  { x: 0, y: -30, rotate: 0, scale: 1.32 },
+  { x: 22, y: -14, rotate: 13, scale: 1.2 },
 ];
 
-function CardFan() {
+function CardFan({ cards, hot }) {
+  const reduce = useReducedMotion();
   return (
     <div aria-hidden className="absolute bottom-4 right-3 flex items-end gap-1 sm:bottom-[-42px] -rotate-[15deg] sm:right-[-40px] sm:gap-2">
-      {FAN.map(({ id, pos }) => (
-        <div key={id} className={clsx('drop-shadow-xl', pos)}>
-          <Card
-            id={id}
-            size="sm"
-            className="!text-[7.5px] sm:!text-[length:clamp(8px,min(1.2vw,2.1vh),19px)]"
-          />
-        </div>
+      {cards.map((id, i) => (
+        // lapisan luar: berpindah pose (spring); lapisan dalam: melayang pelan selama di-hover
+        <motion.div
+          key={id}
+          className={clsx('drop-shadow-xl', i === 1 && 'z-10')}
+          style={{ transformOrigin: '50% 100%' }}
+          initial={false}
+          animate={hot ? FAN_HOT[i] : FAN_REST[i]}
+          transition={{ type: 'spring', stiffness: 230, damping: 17, delay: hot ? i * 0.04 : 0 }}
+        >
+          <motion.div
+            animate={hot && !reduce ? { y: [0, -9, 0], rotate: [0, i === 1 ? 0 : (i - 1) * 2.5, 0] } : { y: 0, rotate: 0 }}
+            transition={hot && !reduce
+              ? { duration: 1.6, ease: 'easeInOut', repeat: Infinity, delay: 0.4 + i * 0.2 }
+              : { duration: 0.25 }}
+          >
+            <Card
+              id={id}
+              size="sm"
+              className="!text-[7.5px] sm:!text-[length:clamp(8px,min(1.2vw,2.1vh),19px)]"
+            />
+          </motion.div>
+        </motion.div>
       ))}
     </div>
   );
 }
 
-function Tile({ title, desc, icon: Icon, iconClass, big, hint, dot, featured, small, onClick, className }) {
+function Tile({ title, desc, icon: Icon, iconClass, fan, big, hint, dot, featured, small, onClick, className }) {
+  const [hot, setHot] = useState(false); // hover / fokus: menggerakkan kartu di kotak featured
   return (
     <button
       onClick={onClick}
+      onMouseEnter={() => setHot(true)}
+      onMouseLeave={() => setHot(false)}
+      onFocus={() => setHot(true)}
+      onBlur={() => setHot(false)}
       className={clsx(
         'group relative flex flex-col items-start overflow-hidden p-3 text-left shadow-lg transition sm:p-4',
         'hover:!bg-[#1b4fd8] hover:!text-white active:scale-[0.98]',
@@ -81,7 +115,7 @@ function Tile({ title, desc, icon: Icon, iconClass, big, hint, dot, featured, sm
       )}
 
       {featured ? (
-        <CardFan />
+        <CardFan cards={fan || FANS.online} hot={hot} />
       ) : big !== undefined ? (
         <span aria-hidden className="absolute bottom-1 right-3 text-6xl font-black tabular-nums sm:bottom-3 sm:text-7xl">{big}</span>
       ) : (
@@ -221,9 +255,9 @@ export default function Menu({ go }) {
   const tile = {
     duel: { key: 'duel', title: 'Mulai Duel', desc: 'Pilih lawan lalu bertanding', icon: Swords, iconClass: ICON_BIG, hint: 'SPACE', onClick: () => open('setup') },
     deck: { key: 'deck', title: 'Deck Aktif', desc: deck ? deck.name : 'Belum ada deck', icon: Layers, big: deck ? deck.cards.length : 0, onClick: () => open('deck') },
-    online: { key: 'online', title: 'Duel Online', desc: 'Lawan acak atau pakai kode room', icon: Globe, onClick: () => open('online') },
-    friends: { key: 'friends', title: 'Duel Teman', icon: Users, dot: newFollower, onClick: () => open('friends') },
-    collection: { key: 'collection', title: 'Koleksi', desc: `${owned} kartu berbeda dimiliki`, icon: Library, onClick: () => open('collection') },
+    online: { key: 'online', title: 'Duel Online', desc: 'Lawan acak atau pakai kode room', icon: Globe, fan: FANS.online, onClick: () => open('online') },
+    friends: { key: 'friends', title: 'Duel Teman', icon: Users, fan: FANS.friends, dot: newFollower, onClick: () => open('friends') },
+    collection: { key: 'collection', title: 'Koleksi', desc: `${owned} kartu berbeda dimiliki`, icon: Library, fan: FANS.collection, onClick: () => open('collection') },
     shop: { key: 'shop', title: 'Toko', icon: ShoppingBag, dot: gold >= PACK_PRICE, onClick: () => open('shop') },
     fusion: { key: 'fusion', title: 'Fusi', icon: Combine,iconClass: ICON_BIG, onClick: () => open('fusion') },
     rules: { key: 'rules', title: 'Cara Main', desc: 'Pelajari aturan duel', icon: BookOpen, iconClass: ICON_BIG, onClick: () => open('rules') },
