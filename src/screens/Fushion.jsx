@@ -17,7 +17,7 @@ function lines(id) {
 
 function PickGrid({ items, selectedId, onPick, count, empty }) {
   return (
-    <div className="grid max-h-72 grid-cols-[repeat(auto-fill,minmax(104px,1fr))] justify-items-center gap-2 overflow-y-auto bg-[#1b4fd8]/90 p-2">
+    <div className="grid max-h-full grid-cols-[repeat(auto-fill,minmax(104px,1fr))] justify-items-center gap-2 overflow-y-auto bg-[#1b4fd8]/90 p-2">
       {items.map((c) => (
         <div key={c.id} className="relative">
           <Card id={c.id} size="sm" className="!text-[10px]" selected={selectedId === c.id} onClick={() => onPick(c.id)} />
@@ -299,7 +299,7 @@ export default function Fusion({ onBack }) {
   return (
     <PageShell title="Fusi Skill" onBack={onBack}>
       <div className="w-full min-h-0 flex-1 overflow-y-auto">
-        <div className="grid gap-2 lg:grid-cols-[1fr_1fr]">
+        <div className="grid gap-2 bg-white h-full lg:grid-cols-[1fr_1fr]">
           <div className="space-y-2">
             <section>
               <h2 className="border-b-4 border-pink-500 bg-[#1f2f7a] px-3 py-2 text-xs font-black uppercase tracking-wide">1. Kartu dasar (punya ≥{FUSE_COPIES})</h2>
@@ -312,8 +312,8 @@ export default function Fusion({ onBack }) {
               />
             </section>
 
-            <section className={baseId ? '' : 'pointer-events-none opacity-40'}>
-              <div className="flex items-center justify-between gap-2 border-b-4 border-pink-500 bg-[#1f2f7a] pr-2">
+            <section className={baseId ? '' : 'pointer-events-none'}>
+              <div className="flex h-full items-center justify-between gap-2 border-b-4 border-pink-500 bg-[#1f2f7a] pr-2">
                 <h2 className="px-3 py-2 text-xs font-black uppercase tracking-wide">2. Kartu donor (Biasa/Langka)</h2>
                 <input
                   value={q}

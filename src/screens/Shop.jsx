@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Coins, Sparkles } from 'lucide-react';
+import { Coins, Gift, Sparkles } from 'lucide-react';
 import PageShell, { BTN, BTN_ON, BTN_PINK } from '../components/PageShell.jsx';
 import Card, { CardBack } from '../components/Card.jsx';
 import { useStore, duplicateInfo } from '../store/useStore.js';
@@ -340,6 +340,12 @@ function PackOpen({ result, onClose }) {
 /* ------------------------------------------------------------------ */
 /*  Toko                                                              */
 /* ------------------------------------------------------------------ */
+const pad = (n) => String(n).padStart(2, '0');
+function fmtWait(ms) {
+  const t = Math.ceil(ms / 1000);
+  return `${pad(Math.floor(t / 3600))}:${pad(Math.floor((t % 3600) / 60))}:${pad(t % 60)}`;
+}
+
 export default function Shop({ onBack }) {
   const { gold, buyPack, sellDuplicates, collection, packsOpened } = useStore();
 
@@ -349,6 +355,49 @@ export default function Shop({ onBack }) {
   const [result, setResult] = useState(null);
   const [msg, setMsg] = useState('');
   const dup = duplicateInfo(collection);
+
+  // Pack Gratis: 1x tiap 6 jam. Waktunya dipegang server; skew = selisih jam server dan perangkat.
+  const [free, setFree] = useState({ loading: true, error: false, nextAt: 0, skew: 0 });
+  const [tick, setTick] = useState(() => Date.now());
+  const [claiming, setClaiming] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/progress/free-pack', { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('gagal'))))
+      .then((d) => alive && setFree({ loading: false, error: false, nextAt: d.nextAt, skew: d.now - Date.now() }))
+      .catch(() => alive && setFree((f) => ({ ...f, loading: false, error: true })));
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    const t = setInterval(() => setTick(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const freeWait = Math.max(0, free.nextAt - (tick + free.skew));
+  const freeReady = !free.loading && !free.error && freeWait === 0;
+
+  const claimFree = async () => {
+    if (!freeReady || claiming) return;
+    setClaiming(true);
+    try {
+      const res = await fetch('/api/progress/free-pack', { method: 'POST', credentials: 'same-origin' });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (d.nextAt) setFree({ loading: false, error: false, nextAt: d.nextAt, skew: d.now - Date.now() });
+        setMsg(d.error || 'Gagal mengklaim pack gratis.');
+        return;
+      }
+      setFree({ loading: false, error: false, nextAt: d.nextAt, skew: d.now - Date.now() });
+      setMsg('');
+      setResult({ ...useStore.getState().claimFreePack(), el: null });
+    } catch {
+      setMsg('Gagal terhubung ke server. Coba lagi.');
+    } finally {
+      setClaiming(false);
+    }
+  };
 
   const buy = (el) => {
     const r = buyPack(el);
@@ -386,6 +435,17 @@ export default function Shop({ onBack }) {
       )}
     >
       <div className="w-full min-h-0 flex-1 space-y-2 overflow-y-auto">
+        <section className="flex flex-col items-center gap-4 bg-[#35f2c0] p-5 text-center text-[#0b1238] sm:flex-row sm:text-left">
+          <Gift size={36} className="shrink-0" aria-hidden />
+          <div className="flex-1">
+            <h2 className="text-2xl font-black uppercase tracking-tight">Pack Gratis</h2>
+            <p className="mt-1 text-sm font-semibold opacity-80">1 Pack Standar gratis setiap 6 jam.</p>
+          </div>
+          <button className={clsx(BTN_PINK, 'h-11 min-w-[9rem] px-8 tabular-nums')} disabled={!freeReady || claiming} onClick={claimFree}>
+            {free.loading ? 'Memuat…' : free.error ? 'Tidak tersedia' : freeReady ? 'Klaim gratis' : fmtWait(freeWait)}
+          </button>
+        </section>
+
         <section className="flex flex-col items-center gap-5 bg-[#1b4fd8] p-5 text-center sm:flex-row sm:text-left">
           <div className="flex -space-x-3">
             {[0, 1, 2].map((i) => (

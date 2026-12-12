@@ -31,3 +31,6 @@ export const TYPE_NAMES = {
 
 export const PACK_PRICE = 120;
 export const ELEMENT_PACK_PRICE = 200;
+
+// hadiah koin minimal untuk setiap kemenangan
+export const MIN_WIN_COINS = 150;

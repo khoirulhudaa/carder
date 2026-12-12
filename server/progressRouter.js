@@ -2,6 +2,7 @@ import { Router } from 'express';
 import jwt from 'jsonwebtoken';
 
 const KEY = /^[\w-]{1,60}$/;
+const FREE_PACK_MS = 6 * 60 * 60 * 1000; // 1 pack gratis tiap 6 jam
 const num = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 const ids = (v, max) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && KEY.test(x)).slice(0, max) : []);
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -23,6 +24,8 @@ function clean(p) {
   return {
     started: p.started === true,
     gold: num(p.gold),
+    xp: num(p.xp),       // akun baru / data lama tanpa xp => 0
+    level: num(p.level), // akun baru / data lama tanpa level => 0
     collection,
     decks,
     activeDeck: typeof p.activeDeck === 'string' ? p.activeDeck.slice(0, 40) : null,
@@ -64,6 +67,32 @@ export function createProgressRouter({ User, jwtSecret }) {
     );
     if (!result.matchedCount) return res.status(409).json({ error: 'Progres lebih baru ada di server' });
     return res.json({ rev: rev + 1 });
+  });
+
+  // ---- Pack Gratis: 1x tiap 6 jam, waktu dihitung server ----
+  // nextAt = 0 artinya sudah bisa diklaim. `now` dikirim supaya klien bisa menghitung selisih jamnya.
+  router.get('/free-pack', async (req, res) => {
+    const user = await User.findById(req.userId).select('freePackAt');
+    if (!user) return res.status(401).json({ error: 'Belum login' });
+    const now = Date.now();
+    const next = user.freePackAt ? user.freePackAt.getTime() + FREE_PACK_MS : 0;
+    return res.json({ now, nextAt: next > now ? next : 0 });
+  });
+
+  router.post('/free-pack', async (req, res) => {
+    const now = Date.now();
+    // satu operasi atomik: hanya berhasil jika belum pernah klaim atau sudah lewat 6 jam
+    const result = await User.updateOne(
+      { _id: req.userId, $or: [{ freePackAt: null }, { freePackAt: { $lte: new Date(now - FREE_PACK_MS) } }] },
+      { $set: { freePackAt: new Date(now) } },
+    );
+    if (!result.matchedCount) {
+      const user = await User.findById(req.userId).select('freePackAt');
+      if (!user) return res.status(401).json({ error: 'Belum login' });
+      const next = user.freePackAt ? user.freePackAt.getTime() + FREE_PACK_MS : 0;
+      return res.status(429).json({ error: 'Pack gratis belum tersedia', now, nextAt: next });
+    }
+    return res.json({ now, nextAt: now + FREE_PACK_MS });
   });
 
   return router;

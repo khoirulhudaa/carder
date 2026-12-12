@@ -126,7 +126,7 @@ const P = (id, name, rank, icon, flavor, rules, procs) => ({
 });
 const C = (cardId, id, ...rest) => {
   PENDANT_FROM_CARD[cardId] = id;
-  RETIRED_CARDS.add(cardId);
+  // RETIRED_CARDS.add(cardId);
   return P(id, ...rest);
 };
 

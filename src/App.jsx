@@ -153,8 +153,8 @@ export default function App() {
         return <Rules onBack={back} />;
       case 'gacha':
         return <Gacha onBack={back} />;
-      case 'fusion':
-        return <Fusion onBack={back} />;
+      // case 'fusion':
+      //   return <Fusion onBack={back} />;
       case 'friends':
         return <Friends onBack={back} />;
       case 'leaderboard':

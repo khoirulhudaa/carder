@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  BookOpen, Coins, Combine,
+  BookOpen, Coins,
   Globe, Layers,
   Library, LogOut,
   RotateCcw, ShoppingBag, Swords, Trophy, Users, Volume2, VolumeX
@@ -258,8 +258,8 @@ export default function Menu({ go }) {
     online: { key: 'online', title: 'Duel Online', desc: 'Lawan acak atau pakai kode room', icon: Globe, fan: FANS.online, onClick: () => open('online') },
     friends: { key: 'friends', title: 'Duel Teman', icon: Users, fan: FANS.friends, dot: newFollower, onClick: () => open('friends') },
     collection: { key: 'collection', title: 'Koleksi', desc: `${owned} kartu berbeda dimiliki`, icon: Library, fan: FANS.collection, onClick: () => open('collection') },
-    shop: { key: 'shop', title: 'Toko', icon: ShoppingBag, dot: gold >= PACK_PRICE, onClick: () => open('shop') },
-    fusion: { key: 'fusion', title: 'Fusi', icon: Combine,iconClass: ICON_BIG, onClick: () => open('fusion') },
+    shop: { key: 'shop', title: 'Toko', icon: ShoppingBag, dot: gold >= PACK_PRICE, iconClass: ICON_BIG, onClick: () => open('shop') },
+    // fusion: { key: 'fusion', title: 'Fusi', icon: Combine,iconClass: ICON_BIG, onClick: () => open('fusion') },
     leaderboard: { key: 'leaderboard', title: 'Peringkat', icon: Trophy, onClick: () => open('leaderboard') },
     rules: { key: 'rules', title: 'Cara Main', desc: 'Pelajari aturan duel', icon: BookOpen, iconClass: ICON_BIG, onClick: () => open('rules') },
     sound: { key: 'sound', title: 'Suara', desc: muted ? 'Mati' : 'Nyala', icon: muted ? VolumeX : Volume2, iconClass: ICON_BIG, onClick: toggleMute },
@@ -267,11 +267,10 @@ export default function Menu({ go }) {
     logout: { key: 'logout', title: 'Keluar', icon: LogOut, onClick: () => ask('logout') },
   };
 
-  // top: dua kotak tinggi + satu kotak biru lebar; bottom: kotak kecil
   const layout = {
-    main: { top: [tile.duel, tile.deck, tile.online], bottom: [tile.friends, tile.collection, tile.shop, tile.fusion, tile.leaderboard] },
-    cards: { top: [tile.deck, { ...tile.fusion, desc: 'Gabungkan kartu' }, tile.collection], bottom: [tile.shop] },
-    more: { top: [tile.rules, tile.sound, { ...tile.friends, desc: 'Cari dan ikuti pemain' }], bottom: [tile.reset, tile.logout] },
+    main: { top: [tile.duel, tile.deck, tile.online], bottom: [tile.friends, tile.collection, tile.shop, tile.leaderboard] },
+    cards: { top: [tile.deck, tile.shop, tile.collection], bottom: [tile.reset] },
+    more: { top: [tile.rules, tile.sound, { ...tile.friends, desc: 'Cari dan ikuti pemain' }], bottom: [tile.logout] },
   }[tab];
 
   const tabDot = { main: newFollower || gold >= PACK_PRICE };
@@ -323,11 +322,13 @@ export default function Menu({ go }) {
                 <Tile key={key} {...t} featured={i === 2} className={i === 2 ? 'col-span-2 !min-h-[130px] sm:!min-h-[180px]' : undefined} />
               ))}
             </div>
-            <div className="mt-2 grid flex-1 grid-cols-2 gap-2 sm:flex">
-              {layout.bottom.map(({ key, desc, ...t }) => (
-                <Tile key={key} {...t} small className="sm:flex-1" />
-              ))}
-            </div>
+            {layout.bottom.length > 0 && (
+              <div className="mt-2 grid flex-1 grid-cols-2 gap-2 sm:flex">
+                {layout.bottom.map(({ key, desc, ...t }) => (
+                  <Tile key={key} {...t} small className="sm:flex-1" />
+                ))}
+              </div>
+            )}
           </main>
         </div>
       </div>

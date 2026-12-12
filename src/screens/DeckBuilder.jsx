@@ -233,7 +233,10 @@ export default function DeckBuilder({ onBack }) {
           <div className="fifa-filter min-w-0 bg-[#1f2f7a] p-3">
             <FilterBar f={f} />
           </div>
-          <div ref={scrollRef} className="min-h-full flex-1 overflow-y-auto bg-[#eef1f9]">
+          <div
+            ref={scrollRef}
+            className={clsx('min-h-0 flex-1 overflow-y-auto bg-[#eef1f9]', pages > 1 && 'pb-16')}
+          >
             <MemoGrid items={gridItems} onPick={add} onInfo={setInfo} />
             {list.length === 0 && <p className="p-8 text-center text-sm text-white/70">Tidak ada kartu yang cocok.</p>}
           </div>
