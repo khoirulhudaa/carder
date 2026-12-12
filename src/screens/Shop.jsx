@@ -424,11 +424,11 @@ export default function Shop({ onBack }) {
 
   return (
     <PageShell
-      title="Toko"
+      title="Toko Astral"
       onBack={onBack}
       right={(
-        <span className={clsx(BTN_ON, 'px-3 tabular-nums')}>
-          <Coins size={15} className="text-yellow-300" /> {gold.toLocaleString()}
+        <span className={clsx(BTN_ON, 'px-3 text-[17px] tabular-nums')}>
+          <Coins size={19} className="text-yellow-300" /> {gold.toLocaleString()}
         </span>
       )}
     >
