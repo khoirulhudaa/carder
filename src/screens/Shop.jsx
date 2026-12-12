@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Coins, Sparkles } from 'lucide-react';
 import PageShell, { BTN, BTN_ON, BTN_PINK } from '../components/PageShell.jsx';
-import Card, { CardBack } from '../components/Card.jsx';
+import Card from '../components/Card.jsx';
 import CardBackFace from '../components/cardBackFace.jsx';
 import { useStore, duplicateInfo } from '../store/useStore.js';
 import { ELEMENT_LIST } from '../data/elements.js';
@@ -170,7 +170,7 @@ function PackTear({ theme, label, cards, onDone }) {
 
   useEffect(() => {
     if (!tearing) return undefined;
-    const t = setTimeout(onDone, 1600);
+    const t = setTimeout(onDone, 450);
     return () => clearTimeout(t);
   }, [tearing, onDone]);
 
@@ -196,23 +196,6 @@ function PackTear({ theme, label, cards, onDone }) {
                 className="absolute inset-0"
                 style={{ transform: 'translate(8px, 6px)', clipPath: PILLOW, background: 'linear-gradient(160deg,#6b430a,#2b1a03)', zIndex: 9 }}
               />
-            )}
-
-            {tearing && (
-              <div className="pointer-events-none absolute inset-x-0 top-[8%] flex h-0 justify-center">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <motion.div
-                    key={i}
-                    className="absolute"
-                    initial={{ x: 0, y: 0, rotate: 0, opacity: 0, scale: 0.85 }}
-                    animate={{ x: (i - 2) * 32, y: -95 + Math.abs(i - 2) * 8, rotate: (i - 2) * 8, opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.4 + i * 0.07, type: 'spring', stiffness: 160, damping: 16 }}
-                    style={{ zIndex: i }}
-                  >
-                    <CardBack size="sm" className="!text-[10px]" />
-                  </motion.div>
-                ))}
-              </div>
             )}
 
             <motion.div
@@ -320,7 +303,7 @@ function PackOpen({ result, onClose }) {
                       </motion.div>
                     ) : (
                       <motion.div key="back" exit={{ rotateY: 90 }} transition={{ duration: 0.2 }}>
-                        <CardBack size="md" className="sm:!text-[15px]" />
+                        <CardBackFace tone={tier?.tone} className="!text-[12px] sm:!text-[15px]" />
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -441,11 +424,11 @@ export default function Shop({ onBack }) {
 
   return (
     <PageShell
-      title="Toko Astral"
+      title="Toko"
       onBack={onBack}
       right={(
-        <span className={clsx(BTN_ON, 'px-3 tabular-nums text-[17.6px]')}>
-          <Coins size={20} className="text-yellow-300" /> {gold.toLocaleString()}
+        <span className={clsx(BTN_ON, 'px-3 tabular-nums')}>
+          <Coins size={15} className="text-yellow-300" /> {gold.toLocaleString()}
         </span>
       )}
     >
@@ -453,7 +436,7 @@ export default function Shop({ onBack }) {
       <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto px-3 py-1 sm:overflow-hidden">
         <div className="grid grow gap-2 sm:grid-cols-2">
           <section className="flex items-center gap-4 bg-[#1b4fd8] p-4">
-            <div className="flex shrink-0 -space-x-[1.6em] pl-0.5 pr-1 text-[clamp(5px,1.15vh,10px)]">
+            <div className="flex shrink-0 -space-x-[1.6em] pl-0 pr-1 text-[clamp(5px,1.15vh,10px)]">
               {FREE_FAN.map((id, i) => (
                 <motion.div key={id} className={clsx('drop-shadow-xl', i === 1 && 'z-10')}>
                   <Card id={id} size="sm" className="!text-[1em]" />
@@ -470,7 +453,7 @@ export default function Shop({ onBack }) {
           </section>
 
           <section className="flex items-center gap-4 bg-[#1b4fd8] p-4">
-            <div className="flex shrink-0 -space-x-[1.6em] pl-0.5 pr-1 text-[clamp(5px,1.15vh,10px)]">
+            <div className="flex shrink-0 -space-x-[1.6em] pl-0 pr-1 text-[clamp(5px,1.15vh,10px)]">
               {[0, 1, 2].map((i) => (
                 <motion.div key={i}>
                   <CardBackFace className="!text-[1em]" />
