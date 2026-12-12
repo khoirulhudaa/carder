@@ -1,13 +1,15 @@
 import clsx from 'clsx';
 import {
-  BookOpen, Coins, Combine, Droplet, Flame, Globe, Layers, Leaf, Library, LogOut,
-  RotateCcw, ShoppingBag, Swords, Users, Volume2, VolumeX,
+  BookOpen, Coins, Combine,
+  Globe, Layers,
+  Library, LogOut,
+  RotateCcw, ShoppingBag, Swords, Users, Volume2, VolumeX
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import Card from '../components/Card.jsx';
 import { PACK_PRICE } from '../engine/constants.js';
 import { api } from '../lib/api.js';
 import { sfx } from '../lib/sfx.js';
-import Card from '../components/Card.jsx';
 import { useAuth } from '../store/useAuth.js';
 import { useStore } from '../store/useStore.js';
 
@@ -22,6 +24,10 @@ const STRIP = 'flex h-11 w-full bg-white/90';
 const SEG = 'flex items-center border-b-4 text-xs font-bold uppercase tracking-wide transition sm:text-sm';
 const SEG_ON = 'border-pink-500 bg-[#1f2f7a] text-white';
 const SEG_OFF = 'border-transparent text-[#17235c]/70 hover:bg-white';
+
+// ukuran ikon yang dikecilkan (bawaan: kotak besar 80/128px, kotak kecil 44/56px)
+const ICON_BIG = 'h-12 w-12 sm:h-[4.5rem] sm:w-[4.5rem]'; // Swords, BookOpen, Volume
+const ICON_SMALL = 'h-7 w-7 sm:h-9 sm:w-9'; // Library
 
 // tiga kartu di kotak featured: elemen, gold, gradient
 const FAN = [
@@ -46,7 +52,7 @@ function CardFan() {
   );
 }
 
-function Tile({ title, desc, icon: Icon, big, hint, dot, featured, small, onClick, className }) {
+function Tile({ title, desc, icon: Icon, iconClass, big, hint, dot, featured, small, onClick, className }) {
   return (
     <button
       onClick={onClick}
@@ -77,14 +83,14 @@ function Tile({ title, desc, icon: Icon, big, hint, dot, featured, small, onClic
       {featured ? (
         <CardFan />
       ) : big !== undefined ? (
-        <span aria-hidden className="absolute bottom-2 right-3 text-6xl font-black tabular-nums sm:bottom-4 sm:text-8xl">{big}</span>
+        <span aria-hidden className="absolute bottom-1 right-3 text-6xl font-black tabular-nums sm:bottom-3 sm:text-7xl">{big}</span>
       ) : (
         <Icon
           aria-hidden
           strokeWidth={1.5}
           className={clsx(
             'absolute bottom-3 right-3 opacity-80 transition group-hover:scale-110',
-            small ? 'h-11 w-11 sm:h-14 sm:w-14' : 'h-20 w-20 sm:h-32 sm:w-32',
+            iconClass || (small ? 'h-11 w-11 sm:h-14 sm:w-14' : 'h-20 w-20 sm:h-32 sm:w-32'),
           )}
         />
       )}
@@ -213,15 +219,15 @@ export default function Menu({ go }) {
   }, [go]);
 
   const tile = {
-    duel: { key: 'duel', title: 'Mulai Duel', desc: 'Pilih lawan lalu bertanding', icon: Swords, hint: 'SPACE', onClick: () => open('setup') },
+    duel: { key: 'duel', title: 'Mulai Duel', desc: 'Pilih lawan lalu bertanding', icon: Swords, iconClass: ICON_BIG, hint: 'SPACE', onClick: () => open('setup') },
     deck: { key: 'deck', title: 'Deck Aktif', desc: deck ? deck.name : 'Belum ada deck', icon: Layers, big: deck ? deck.cards.length : 0, onClick: () => open('deck') },
     online: { key: 'online', title: 'Duel Online', desc: 'Lawan acak atau pakai kode room', icon: Globe, onClick: () => open('online') },
     friends: { key: 'friends', title: 'Duel Teman', icon: Users, dot: newFollower, onClick: () => open('friends') },
     collection: { key: 'collection', title: 'Koleksi', desc: `${owned} kartu berbeda dimiliki`, icon: Library, onClick: () => open('collection') },
     shop: { key: 'shop', title: 'Toko', icon: ShoppingBag, dot: gold >= PACK_PRICE, onClick: () => open('shop') },
-    fusion: { key: 'fusion', title: 'Fusi', icon: Combine, onClick: () => open('fusion') },
-    rules: { key: 'rules', title: 'Cara Main', desc: 'Pelajari aturan duel', icon: BookOpen, onClick: () => open('rules') },
-    sound: { key: 'sound', title: 'Suara', desc: muted ? 'Mati' : 'Nyala', icon: muted ? VolumeX : Volume2, onClick: toggleMute },
+    fusion: { key: 'fusion', title: 'Fusi', icon: Combine,iconClass: ICON_BIG, onClick: () => open('fusion') },
+    rules: { key: 'rules', title: 'Cara Main', desc: 'Pelajari aturan duel', icon: BookOpen, iconClass: ICON_BIG, onClick: () => open('rules') },
+    sound: { key: 'sound', title: 'Suara', desc: muted ? 'Mati' : 'Nyala', icon: muted ? VolumeX : Volume2, iconClass: ICON_BIG, onClick: toggleMute },
     reset: { key: 'reset', title: 'Reset Progres', icon: RotateCcw, onClick: () => ask('reset') },
     logout: { key: 'logout', title: 'Keluar', icon: LogOut, onClick: () => ask('logout') },
   };
