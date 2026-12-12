@@ -1,4 +1,3 @@
-// api/[...path].js
 
 import mongoose from 'mongoose';
 import { OAuth2Client } from 'google-auth-library';
@@ -12,12 +11,16 @@ const {
   VITE_GOOGLE_CLIENT_ID,
 } = process.env;
 
-// Koneksi MongoDB digunakan kembali selama instance Function masih hidup.
+// ======================================
+// MONGODB CONNECTION
+// ======================================
 
-let connectionPromise;
+let connectionPromise = null;
 
 async function connectDB() {
-  if (mongoose.connection.readyState === 1) return;
+  if (mongoose.connection.readyState === 1) {
+    return;
+  }
 
   if (!MONGODB_URI) {
     throw new Error('MONGODB_URI belum diatur');
@@ -25,8 +28,12 @@ async function connectDB() {
 
   if (!connectionPromise) {
     connectionPromise = mongoose.connect(MONGODB_URI)
+      .then(() => {
+        console.log('MongoDB berhasil terhubung');
+      })
       .catch((err) => {
         connectionPromise = null;
+        console.error('MongoDB connection error:', err);
         throw err;
       });
   }
@@ -34,6 +41,9 @@ async function connectDB() {
   await connectionPromise;
 }
 
+// ======================================
+// GOOGLE OAUTH
+// ======================================
 
 const google = new OAuth2Client(VITE_GOOGLE_CLIENT_ID);
 
@@ -50,7 +60,10 @@ async function verifyGoogle(idToken) {
   return ticket.getPayload();
 }
 
-// Buat Express app satu kali per instance Function.
+// ======================================
+// EXPRESS APP
+// ======================================
+
 const app = createApp({
   User,
   jwtSecret: JWT_SECRET,
@@ -58,24 +71,68 @@ const app = createApp({
   isProd: true,
 });
 
-// Semua request /api/* diteruskan ke Express.
+// ======================================
+// VERCEL SERVERLESS HANDLER
+// ======================================
+
 export default async function handler(req, res) {
-  console.log('API REQUEST:', req.method, req.url);
+  console.log(
+    '[VERCEL API]',
+    req.method,
+    req.url
+  );
 
   try {
+    // Periksa environment variables
     if (!MONGODB_URI || !JWT_SECRET) {
+      console.error('Missing environment variables');
+
       return res.status(500).json({
-        error: 'Environment variable belum lengkap',
+        success: false,
+        error: 'MONGODB_URI atau JWT_SECRET belum diatur',
       });
     }
 
+    // Pastikan koneksi database aktif
     await connectDB();
+
+    // ==================================
+    // NORMALISASI URL
+    // ==================================
+
+    const originalUrl = req.url || '/';
+
+    if (!originalUrl.startsWith('/api/')) {
+      req.url = `/api${originalUrl.startsWith('/')
+        ? originalUrl
+        : `/${originalUrl}`}`;
+    }
+
+    console.log(
+      '[EXPRESS REQUEST]',
+      req.method,
+      req.url
+    );
+
+    // ==================================
+    // TERUSKAN KE EXPRESS
+    // ==================================
+
     return app(req, res);
+
   } catch (err) {
-    console.error('Vercel API error:', err);
+    console.error('[VERCEL API ERROR]', err);
+
+    if (res.headersSent) {
+      return;
+    }
 
     return res.status(500).json({
-      error: err.message,
+      success: false,
+      error: 'Terjadi kesalahan di server',
+      message: process.env.NODE_ENV === 'development'
+        ? err.message
+        : undefined,
     });
   }
 }

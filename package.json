@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "description": "Elementra - game kartu elemental (React + Tailwind) ala Pokemon x Yu-Gi-Oh",
   "type": "module",
-  "scripts": {
+ "scripts": {
     "dev": "vite",
-    "test": "node tests/mechanics.test.mjs",
+    "test": "node --test",
     "build": "vite build",
     "preview": "vite preview",
     "simulate": "node scripts/simulate.mjs"
