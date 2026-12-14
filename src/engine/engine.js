@@ -19,7 +19,7 @@ const ITEM_LUCK_CHANCE = 0.9; // peluang menarik kartu non-monster
 // kartu yang selalu ikut di deck lawan (kosongkan [] kalau tidak mau)
 const FOE_EXTRA_CARDS = ['trn_peramal', 'trn_kartografer'];
 // 5 kartu baru dimasukkan ke deck pemain untuk dicoba (kosongkan kalau sudah selesai)
-const PLAYER_EXTRA_CARDS = ['trn_logistik', 'trn_arsip', 'trn_kurir', 'trn_kronos', 'trn_arloji'];
+const PLAYER_EXTRA_CARDS = ['trn_logistik', 'trn_arsip', 'trn_kurir', 'trn_kronos', 'trn_arloji', 'trn_gema'];
 
 export const opp = (side) => (side === 'player' ? 'enemy' : 'player');
 const round10 = (n) => Math.round(n / 10) * 10;
@@ -378,10 +378,25 @@ function saveSnapshot(s) {
 
 const pastTurn = (s) => (s.history || []).find((h) => h.turn === s.turn - 1);
 
+// giliran mundur untuk kedua pihak, tapi hanya sisi `side` yang dipulihkan
+function rewindOwnSide(s, past, side) {
+  const back = structuredClone(s);
+  back.players[side] = structuredClone(past.snap.players[side]);
+  back.turn = past.turn;
+  back.active = past.snap.active;
+  back.winner = null;
+  // lawan tidak boleh menyerang, memasang energi, atau bertukar untuk kedua kalinya
+  const foe = back.players[opp(side)];
+  foe.attached = true;
+  foe.swapped = true;
+  foe.monsters.forEach((m) => { if (m) m.acted = true; });
+  return back;
+}
+
 // kembalikan duel ke awal giliran sebelumnya
-function rewindState(s, side, uid) {
+function rewindState(s, { side, selfOnly }, uid) {
   const past = pastTurn(s);
-  const back = structuredClone(past.snap);
+  const back = selfOnly ? rewindOwnSide(s, past, side) : structuredClone(past.snap);
   // kartu waktu yang sudah dipakai tidak boleh ikut kembali
   back.spent = [...(s.spent || []), { side, uid }];
   back.spent.forEach((x) => {
@@ -392,10 +407,13 @@ function rewindState(s, side, uid) {
     p.deck = p.deck.filter((c) => c.uid !== x.uid);
     p.grave.push(card);
   });
-  back.history = [{ turn: past.turn, snap: past.snap }];
+  back.history = [];
+  if (!selfOnly) back.history.push({ turn: past.turn, snap: past.snap });
   back.fxSeq = s.fxSeq; // id animasi & log tetap naik terus
   back.logSeq = s.logSeq;
   back.fx = [];
+  delete back.rewind;
+  if (selfOnly) saveSnapshot(back); // keadaan campuran ini jadi awal giliran yang baru
   emit(back, { type: 'rewind', side, from: s.turn, to: past.turn });
   log(back, `${back.names[side]} memutar waktu ke awal giliran ${past.turn}.`, side);
   return back;
@@ -768,7 +786,7 @@ function applyOne(s, ctx, e) {
       log(s, `${s.names[ctx.side]}: peluang menarik kartu non-monster kini 90%.`, ctx.side);
       break;
     case 'rewind':
-      s.rewind = ctx.side; // dijalankan di akhir reduce()
+      s.rewind = { side: ctx.side, selfOnly: !!e.selfOnly }; // dijalankan di akhir reduce()
       break;
     case 'negate':
       ctx.negated = true;

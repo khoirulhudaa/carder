@@ -2,7 +2,8 @@
 // Mengubah state engine (milik server) menjadi state yang aman dikirim ke SATU pemain:
 //  1) sudut pandang dibalik, supaya pemain itu selalu menjadi 'player' di kliennya
 //  2) info rahasia disamarkan: tangan & deck lawan, urutan deck sendiri, jebakan lawan,
-//     Boon lawan yang disembunyikan, isi tawaran Boon milik lawan, kantong energi.
+//     Boon lawan yang disembunyikan, isi tawaran Boon milik lawan, kantong energi,
+//     serta snapshot mesin waktu (berisi tangan & urutan deck kedua pemain).
 
 export const flipSide = (v) => (v === 'player' ? 'enemy' : v === 'enemy' ? 'player' : v);
 const swap = (o) => (o ? { player: o.enemy, enemy: o.player } : o);
@@ -59,7 +60,12 @@ function redact(v) {
 
   const fx = (v.fx || []).map((e) => (e.type === 'cast' && e.hidden && e.side === 'enemy' ? { ...e, id: null } : e));
 
-  return { ...v, players, boonOffer, fx };
+  // klien hanya perlu tahu giliran mana yang tersimpan (untuk mengecek kartu waktu
+  // bisa dimainkan); isi snapshot tidak boleh ikut terkirim
+  const history = (v.history || []).map((h) => ({ turn: h.turn }));
+  const { spent, ...safe } = v;
+
+  return { ...safe, players, boonOffer, fx, history };
 }
 
 export function viewFor(state, seat) {

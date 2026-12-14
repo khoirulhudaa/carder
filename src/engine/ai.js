@@ -70,6 +70,7 @@ function peekBonus(s, side, a) {
   const op = CARDS[card?.id]?.fx?.[0]?.op;
   const me = s.players[side];
   const foe = s.players[opp(side)];
+  if (op === 'itemLuck') return !me.itemLuck && me.deck.length ? 30 : 0;
   if (op === 'hideBoon') return !me.hideBoon ? 30 : 0;
   if (op === 'hideBench') {
     const hasBench = me.monsters.some((m, i) => m && i > 0);

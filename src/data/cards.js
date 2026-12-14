@@ -734,6 +734,10 @@ spell('trn_arloji', 'Timekeeper Vera', 'netral', 'L', 5, null, [{ op: 'rewind' }
   tag: 'TRAINER', desc: "Rewind time: the whole duel returns to the start of the previous turn. This card stays used.",
 });
 
+spell('trn_gema', 'Echo Weaver Liora', 'netral', 'L', 5, null, [{ op: 'rewind', selfOnly: true }], '🪞', 'Waktu berbalik, tapi hanya kamu yang mengulangnya.', {
+  tag: 'TRAINER', desc: "The duel goes back to the previous turn, but only your side is restored. Your opponent's side stays as it is now. This card stays used.",
+});
+
 // ---------- ITEM ----------
 trn('trn_ramuanagung', 'Hyper Elixir', 'R', 2, 'allyMonster', [heal('T', 1200)], '🍶', 'Setetes saja, luka terdalam pun menutup.', '#e11d48', '#4c0519');
 trn('trn_pemantik', 'Spark Lighter', 'C', 1, 'enemyMonster', [burn('T', 300)], '🔦', 'Kecil, murah, dan sangat menyebalkan.', '#ea580c', '#431407');
