@@ -14,6 +14,8 @@ import Card from './Card.jsx';
 import CardBackFace from './cardBackFace.jsx';
 import EnergyIcon, { EnergyCost } from './EnergyIcon.jsx';
 import { createPortal } from 'react-dom';
+import { skillDesc } from '../data/skillText.js';
+import { ABILITIES } from '../engine/abilities.js';
 
 // bikin tile noise (PNG) lewat canvas; rgb = '255,255,255' atau '0,0,0'
 const makeNoise = (rgb, maxAlpha, size = 160) => {
@@ -33,12 +35,29 @@ const makeNoise = (rgb, maxAlpha, size = 160) => {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const isSummon = (l) => /dipanggil/i.test(l.k || '');
 
-// skill & "dipanggil" = badge merah (ability), pasif/lainnya = badge perak (rarity)
 const LineBadge = ({ l }) => (
   <b className={clsx(l.skill || isSummon(l) ? 'ability-badge' : 'rarity-badge', '!m-0 shrink-0 !text-[11px]')}>
-    {labelEN(l.k)}
+    {l.raw ? l.k : labelEN(l.k)}
   </b>
 );
+
+// susun teks dengan sumber yang sama seperti di Card.jsx
+function detailLines(c) {
+  if (!c) return [];
+
+  const base = c.desc
+    ? [{ k: 'Effect', text: c.desc }]
+    : describeCard(c).map((l) => (
+        l.skill && l.k.startsWith('Skill') ? { ...l, text: skillDesc(c) } : l
+      ));
+
+  const ability = c.ability ? ABILITIES[c.ability] : null;
+  const extra = ability
+    ? [{ k: `Ability · ${ability.name}`, text: ability.desc, skill: true, raw: true }]
+    : [];
+
+  return [...extra, ...base].filter((l) => l.text && l.text !== '.');
+}
 
 // tunggu semua gambar & font siap sebelum difoto
 const waitReady = async (root) => {
@@ -150,7 +169,7 @@ export default function CardDetailModal({ id, onClose }) {
   const mon = c?.type === 'monster';
   const weak = mon ? Object.keys(ELEMENTS).find((k) => k !== c.element && elementMultiplier(k, c.element) > 1) : null;
   const rc = mon ? retreatCost(c) : [];
-  const lines = c ? describeCard(c) : [];
+  const lines = detailLines(c);
   const showingBack = Math.abs(Math.round(rot.y / 180)) % 2 === 1;
 
   const exportRef = useRef(null);
