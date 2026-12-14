@@ -375,6 +375,7 @@ function Slot({ g, side, slot, sel, mode, hidden, floats, flash, attacking, onCl
       {m ? (
         <BoardCard
           inst={m}
+          bubble={(m.pdShield || 0) >= g.turn}
           side={side}
           selected={sel?.kind === 'mon' && sel.side === side && sel.slot === slot}
           targetable={targetable}
@@ -597,7 +598,7 @@ const STATUS_ICONS = {
 };
 
 // Monster on the board: same card face as in hand, plus numbers, status and attached energy
-function BoardCard({ inst, side, hidden, selected, targetable, flash, attack, onClick, onHover }) {
+function BoardCard({ inst, side, bubble, selected, targetable, flash, attack, onClick, onHover }) {
   const badges = [
     inst.pos === 'def' && 'def',
     inst.shield && 'shield',
@@ -637,6 +638,8 @@ function BoardCard({ inst, side, hidden, selected, targetable, flash, attack, on
           </div>
         )}
       </CardFit>
+
+      {bubble && <span aria-hidden className={clsx('pd-bubble', flash === 'dmg' && 'is-hit')} />}
 
       {/* status icons: column on the card's left edge */}
       {badges.length > 0 && (

@@ -57,6 +57,8 @@ const RULE_TEXT = {
   ironBench: () => "When your last Bench monster is KO'd, your monsters can't be attacked next turn.",
   boonSlot: (n) => `+${n} Boon slot.`,
   lastBreath: () => 'Once per duel, when your LP would hit 0, stay alive with 25% LP.',
+  openingShield: () => "Monsters you place on your first turn get a barrier that blocks all damage until the end of the opponent's next turn.",
+  guardShield: () => 'When your Active drops below 100 HP (50 if its base HP is 100 or less), it gets a barrier that blocks all damage until the end of the opponent\'s next turn. Once per monster.',
   firstStrike: () => 'Your opening monster can attack on its first turn.',
   openingDraw: (n) => `+${n} card in your opening hand.`,
   foeOpeningMinus: (n) => `Opponent starts with ${n} fewer card.`,
@@ -270,6 +272,9 @@ export const PENDANTS = [
     [t('foeKo', 'draw', 1), t('attack', 'drain', 1, 'active', 3)]),
   P('pd_aegis', 'Aegis of Dawn', 'S+', '🌅', 'Fajar menutup gerbang, tak peduli siapa yang gugur.', { ironActive: true, ironBench: true },
     [t('allyKo', 'heal', 20, 'all'), t('turn', 'shield', 1, 'all', 3)]),
+     // ============================ barrier (baru) ============================
+  P('pd_bastion', 'Bastion Orb', 'S', '🫧', 'Gelembung pertama selalu yang paling kokoh.', { openingShield: true }, []),
+  P('pd_sigil', 'Guardian Sigil', 'A', '🧿', 'Saat nyaris tumbang, segel itu menyala.', { guardShield: true }, []), 
 ];
 
 export const PENDANT_MAP = Object.fromEntries(PENDANTS.map((p) => [p.id, p]));

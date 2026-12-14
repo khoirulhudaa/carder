@@ -14,7 +14,7 @@ function boardValue(s, side) {
     const st = statsOf(s, side, slot);
     v += st.atk + st.def * 0.35 + m.hp * 0.75;
     if (slot === 0) v += 12;
-    if (m.shield) v += 22;
+    if (m.shield || (m.pdShield || 0) >= s.turn) v += 22;
     if (st.kw.includes('taunt')) v += 10;
     if (st.kw.includes('lifesteal')) v += 12;
     if (st.kw.includes('pierce')) v += 12;

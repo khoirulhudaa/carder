@@ -56,6 +56,25 @@ export const isImmune = (s, side) => (s.players[side].immuneTurn || 0) === s.tur
 const HARMFUL_OPS = new Set(['dmg', 'volley', 'destroy', 'stun', 'burn', 'bounce', 'drainEnergy']);
 const pdFire = (s, side, id, text) => emit(s, { type: 'pendant', side, pendant: id, text });
 
+// Barrier pendant: kebal semua damage & efek merugikan selama nomor giliran <= pdShield
+export const isShielded = (s, side, slot) => (s.players[side]?.monsters[slot]?.pdShield || 0) >= s.turn;
+
+// Guardian Sigil: Active di bawah ambang HP -> barrier sampai akhir giliran lawan berikutnya (sekali per monster)
+function guardCheck(s, side, slot) {
+  if (slot !== ACTIVE) return;
+  const p = s.players[side];
+  const m = p.monsters[slot];
+  const pd = pdWith(p, 'guardShield')[0];
+  if (!m || !pd || m.guardUsed || isShielded(s, side, slot)) return;
+  const line = CARDS[m.id].hp > 100 ? 100 : 50;
+  if (m.hp >= line) return;
+  m.guardUsed = true;
+  m.pdShield = s.active === side ? s.turn + 1 : s.turn + 2;
+  pdFire(s, side, pd.id, 'Barrier!');
+  emit(s, { type: 'shieldup', side, slot });
+  log(s, `Barrier melindungi ${CARDS[m.id].name}!`, side);
+}
+
 function grantImmunity(s, side, id, why) {
   const p = s.players[side];
   // giliran lawan berikutnya: +1 kalau sekarang giliranmu, +2 kalau sekarang giliran lawan
@@ -521,6 +540,11 @@ function damageMonster(s, side, slot, amount, o = {}) {
   const res = { dealt: 0, killed: false, overflow: 0 };
   if (!m || amount <= 0) return res;
   const d = CARDS[m.id];
+  if ((m.pdShield || 0) >= s.turn) {
+    emit(s, { type: 'dmg', side, slot, value: 0, mult: 1 });
+    log(s, `Barrier ${d.name} menahan semua damage!`, side);
+    return res;
+  }
   if (m.shield) {
     m.shield = false;
     emit(s, { type: 'shield', side, slot });
@@ -545,6 +569,8 @@ function damageMonster(s, side, slot, amount, o = {}) {
   } else if (m.hp <= 0) {
     res.killed = true;
     destroyMonster(s, side, slot);
+  } else {
+    guardCheck(s, side, slot);
   }
   return res;
 }
@@ -589,7 +615,7 @@ function applyOne(s, ctx, e) {
   // kebal: efek merugikan dari lawan tidak mengenai monster (LP tetap bisa kena)
   if (HARMFUL_OPS.has(e.op)) {
     const before = targets.length;
-    targets = targets.filter((t) => t.player || t.side === ctx.side || !isImmune(s, t.side));
+    targets = targets.filter((t) => t.player || t.side === ctx.side || (!isImmune(s, t.side) && !isShielded(s, t.side, t.slot)));
     if (before && !targets.length && e.op !== 'discard') {
       log(s, 'Serangan tidak mempan: target sedang kebal.', opp(ctx.side));
     }
@@ -958,6 +984,7 @@ function startTurn(s, side) {
   // Boon: regen / wither pada monster Active
   boonTurnStart(s, side);
   if (s.winner) return;
+  guardCheck(s, side, ACTIVE); // Active yang sudah terluka sebelum naik ke spot Activez  
   pendant.queue(s, side, 'turn');
   pendantTurnStart(s, side);
   expireFields(s);
@@ -1190,6 +1217,11 @@ function doPlay(s, side, a) {
     // Pendant: monster pembuka boleh langsung beraksi
     if (chk.opening && pendantMods(p).firstStrike) m.sick = false;
     p.monsters[slot] = m;
+    // Bastion Orb: monster yang dipasang di giliran pertama sendiri dapat barrier
+    if (p.energyCount === 1) {
+      const ob = pdWith(p, 'openingShield')[0];
+      if (ob) { m.pdShield = s.turn + 1; pdFire(s, side, ob.id, 'Barrier!'); }
+    }
     emit(s, { type: 'summon', side, slot });
     pendant.queue(s, side, 'summon', slot);
     log(s, `${s.names[side]} memanggil ${d.name} (${m.pos === 'atk' ? 'Serang' : 'Bertahan'}).`, side);
@@ -1281,6 +1313,8 @@ function doAttack(s, side, slot, target) {
   const pierce = A.kw.includes('pierce');
   const raw = round10(A.atk * elementMultiplier(A.element, T.element) * mods.mult);
   let toTarget = t.pos === 'def' && !pierce ? Math.max(0, raw - T.def) : raw;
+  const barrier = isShielded(s, eSide, target);
+  if (barrier) toTarget = 0;
   const tc = CARDS[t.id];
   if (!(t.silence > 0)) {
     if (tc.reduce) toTarget = Math.max(0, toTarget - tc.reduce);
@@ -1296,7 +1330,7 @@ function doAttack(s, side, slot, target) {
     log(s, `${CARDS[t.id].name} menahan serangan sepenuhnya.`, eSide);
   }
   // damage 0 karena flip/koin: lewati strike supaya tidak memicu efek apa pun
-  const r = mods.mult === 0
+  const r = mods.mult === 0 || barrier
     ? { dealt: 0, killed: false, overflow: 0 }
     : mech.strike(s, side, slot, eSide, target, toTarget, A.element, elementMultiplier(A.element, T.element));
   if (mods.sweep && mods.mult > 0) {
