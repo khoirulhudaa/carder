@@ -154,6 +154,9 @@ function FlipStage({ id, rot, setRot }) {
   );
 }
 
+const TOOL_BTN = 'grid h-11 w-12 place-items-center border-b-4 border-transparent bg-white text-[#17235c] transition hover:border-pink-500 hover:bg-[#1f2f7a] hover:text-white active:scale-[0.98] disabled:opacity-50 focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#35f2c0]';
+const BOX = 'bg-white p-3';
+
 export default function CardDetailModal({ id, onClose }) {
   const c = id ? CARDS[id] : null;
   const [rot, setRot] = useState({ x: 0, y: 0 });
@@ -208,97 +211,106 @@ export default function CardDetailModal({ id, onClose }) {
     <AnimatePresence>
       {c && (
         <motion.div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0b1238]/70 p-3 backdrop-blur-sm"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           onClick={onClose}
         >
           <motion.div
-            className="panel relative flex max-h-[94dvh] w-full max-w-5xl flex-col overflow-y-auto md:flex-row md:overflow-hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="card-title"
+            className="flex max-h-[94dvh] w-full max-w-5xl flex-col overflow-hidden bg-[#eef1f9] text-left shadow-2xl"
             initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.94, y: 12 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <button className="btn btn-sm absolute right-3 top-3 z-10 !p-1.5" onClick={onClose} aria-label="Close"><X size={14} /></button>
-
-            {/* kiri: kartu 3D */}
-            <div className="flex shrink-0 flex-col items-center justify-center gap-6 bg-black/25 px-6 py-10 md:w-[26rem] lg:w-[30rem]">
-              <FlipStage id={id} rot={rot} setRot={setRot} />
-              <div className="flex items-center gap-2">
-                <button className="btn btn-sm" onClick={() => setRot((r) => ({ x: 0, y: Math.round(r.y / 180) * 180 + 180 }))}>
-                  <RotateCw size={14} /> 
-                </button>
-                <button className="btn btn-sm" onClick={() => setRot({ x: 0, y: 0 })}><RotateCcw size={14} /> 
-                </button>
-                <button className="btn btn-sm active:scale-[0.98] duration-100" disabled={!!exporting} onClick={() => download(showingBack ? 'back' : 'front')}>
-                  <Download size={14} /> 
-                </button>
-              </div>
+            {/* header: sama seperti modal logout */}
+            <div className="flex shrink-0 items-center gap-3 border-b-4 border-pink-500 bg-[#1f2f7a] px-5 py-3 text-white">
+              <h2 id="card-title" className="min-w-0 flex-1 truncate text-lg font-black uppercase leading-tight tracking-tight">
+                {c.name}
+              </h2>
+              <button className="grid h-8 w-8 shrink-0 place-items-center bg-white/15 transition hover:bg-pink-500" onClick={onClose} aria-label="Tutup">
+                <X size={16} />
+              </button>
             </div>
 
-            {/* kanan: detail */}
-            <div className="min-h-0 flex-1 space-y-3 p-5 md:overflow-y-auto md:p-6">
-              <div className="pr-10">
-                <h2 className="text-2xl font-extrabold leading-tight tracking-tight">{c.name}</h2>
-                <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
+              {/* kiri: kartu 3D */}
+              <div className="flex shrink-0 bg-[#1b4fd8] px-6 py-6 md:w-[26rem] md:overflow-y-auto lg:w-[30rem]">
+                <div className="m-auto flex flex-col items-center gap-5">
+                  <FlipStage id={id} rot={rot} setRot={setRot} />
+                  <div className="flex gap-2">
+                    <button className={TOOL_BTN} aria-label="Balik kartu" onClick={() => setRot((r) => ({ x: 0, y: Math.round(r.y / 180) * 180 + 180 }))}>
+                      <RotateCw size={16} />
+                    </button>
+                    <button className={TOOL_BTN} aria-label="Reset posisi" onClick={() => setRot({ x: 0, y: 0 })}>
+                      <RotateCcw size={16} />
+                    </button>
+                    <button className={TOOL_BTN} aria-label="Download kartu" disabled={!!exporting} onClick={() => download(showingBack ? 'back' : 'front')}>
+                      <Download size={16} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* kanan: detail */}
+              <div className="min-h-0 flex-1 space-y-2 p-4 text-[#17235c] md:overflow-y-auto">
+                <div className="flex flex-wrap gap-1.5">
                   {[TYPE_NAMES[c.type], ELEMENTS[c.element]?.name, RARITY[c.rarity]?.name, c.race].filter(Boolean).map((t) => (
-                    <span key={t} className="rounded-full border border-white/30 bg-black/30 px-2.5 py-0.5 font-bold text-white">{t}</span>
+                    <span key={t} className="border-b-4 border-pink-500 bg-[#1f2f7a] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white">{t}</span>
                   ))}
                 </div>
+
+                {mon && (
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    {[['HP', c.hp], ['ATK', c.atk], ['DEF', c.def]].map(([k, v]) => (
+                      <div key={k} className="bg-white py-2">
+                        <div className="text-[10px] font-bold text-[#17235c]/60">{k}</div>
+                        <div className="text-xl font-black tabular-nums">{v}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {mon && (
+                  <div className={clsx(BOX, 'flex flex-wrap items-center gap-x-6 gap-y-2 text-xs')}>
+                    <span className="flex items-center gap-2">
+                      <b className="uppercase text-[#17235c]/60">Retreat</b>
+                      {rc.length ? <EnergyCost cost={rc} size="sm" className="!ml-0" /> : <b>Free</b>}
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <b className="uppercase text-[#17235c]/60">Weakness</b>
+                      {weak ? <><EnergyIcon type={weak} size="sm" /><b>×{elementMultiplier(weak, c.element)}</b></> : <b>—</b>}
+                    </span>
+                  </div>
+                )}
+
+                {lines.length > 0 && (
+                  <div className={clsx(BOX, 'space-y-3 text-sm leading-relaxed')}>
+                    {lines.map((l, i) => (
+                      <div key={i} className="flex flex-col items-start gap-1.5">
+                        <LineBadge l={l} />
+                        <p className="text-[#17235c]/80">{l.text}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {c.kw?.length > 0 && (
+                  <ul className={clsx(BOX, 'space-y-1.5 text-xs leading-snug text-[#17235c]/75')}>
+                    {c.kw.map((k) => <li key={k}><b className="text-[#17235c]">{KEYWORDS[k]?.name ?? k}</b> — {KEYWORDS[k]?.desc}</li>)}
+                  </ul>
+                )}
+
+                {c.flavor && !c.token && <p className="px-1 text-xs italic text-[#17235c]/55">{c.flavor}</p>}
               </div>
-
-              {mon && (
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  {[['HP', c.hp], ['ATK', c.atk], ['DEF', c.def]].map(([k, v]) => (
-                    <div key={k} className="rounded-md border border-white/25 bg-black/35 py-2">
-                      <div className="text-[10px] font-bold text-white/60">{k}</div>
-                      <div className="text-lg font-black tabular-nums">{v}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {mon && (
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border border-white/25 bg-black/35 px-3 py-2 text-xs">
-                  <span className="flex items-center gap-2">
-                    <b className="text-white/70">Retreat</b>
-                    {rc.length ? <EnergyCost cost={rc} size="sm" className="!ml-0" /> : <b>Free</b>}
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <b className="text-white/70">Weakness</b>
-                    {weak ? <><EnergyIcon type={weak} size="sm" /><b>×{elementMultiplier(weak, c.element)}</b></> : <b>—</b>}
-                  </span>
-                </div>
-              )}
-
-              {lines.length > 0 && (
-                <div className="space-y-2.5 rounded-md border border-white/25 bg-black/35 p-3 text-sm leading-snug">
-                  {lines.map((l, i) => (
-                    <div key={i} className="flex flex-col gap-y-2.5 items-start">
-                      <LineBadge l={l} />
-                      <span className="min-w-0 flex-1 text-white/90">{l.text}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {c.kw?.length > 0 && (
-                <ul className="space-y-1.5 rounded-md border border-white/25 bg-black/35 p-3 text-xs leading-snug text-white/75">
-                  {c.kw.map((k) => <li key={k}><b className="text-white">{KEYWORDS[k]?.name ?? k}</b> — {KEYWORDS[k]?.desc}</li>)}
-                </ul>
-              )}
-
-              {c.flavor && !c.token && <p className="text-xs italic text-white/55">{c.flavor}</p>}
             </div>
 
-            {exporting && c && createPortal(
+            {exporting && createPortal(
               <div
                 ref={exportRef}
                 aria-hidden
                 className="export-card pointer-events-none fixed left-0 top-0 -z-10 w-max"
-                style={{
-                  fontSize: 27,
-                  '--noise-l': `url(${noise.l})`,
-                  '--noise-d': `url(${noise.d})`,
-                }}
+                style={{ fontSize: 27, '--noise-l': `url(${noise.l})`, '--noise-d': `url(${noise.d})` }}
               >
                 {exporting === 'front'
                   ? <Card id={id} size="xl" />
@@ -306,7 +318,6 @@ export default function CardDetailModal({ id, onClose }) {
               </div>,
               document.body,
             )}
-
           </motion.div>
         </motion.div>
       )}

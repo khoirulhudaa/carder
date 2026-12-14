@@ -412,7 +412,7 @@ const renderSkill = (sb, i) => {
         rest.onMouseLeave?.(e);
       }}
       className={clsx(
-        'card3d relative w-full shrink-0 select-none transition-transform duration-150',
+        'card3d relative w-full shrink-0 select-none text-left transition-transform duration-150',
         SIZE[size],
         onClick && 'cursor-pointer',
         dim && 'brightness-[.25] saturate-20',
