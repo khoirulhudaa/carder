@@ -450,36 +450,130 @@
   @keyframes pdRing { 0%{opacity:1; transform:scale(1)} 100%{opacity:0; transform:scale(1.7)} }
   @media (prefers-reduced-motion: reduce) { .pd-proc, .pd-proc::after { animation: none; } }
 
-  /* =====================================================================
-    PAPAN DUEL 3D: kartu tebal melayang di atas balok
+    /* =====================================================================
+    PAPAN DUEL 3D: kartu dicolok ke slot tipis
     ===================================================================== */
-  /* balok di bawah tiap slot: sisi atas terang, sisi depan gelap */
+  /* bagian belakang slot + celah gelap (di BELAKANG kartu) */
   .slot-block {
-    --blk-front-1: #8396c0;
-    --blk-front-2: #55678f;
+    --blk-1: #f4f7ff;
+    --blk-2: #c3cfea;
     position: absolute; z-index: -1; pointer-events: none;
-    left: -3%; right: -3%; bottom: -0.55em; height: 2.3em;
-    border-radius: 0.5em;
-    background: linear-gradient(180deg, #fafcff 0%, #d3dcf0 58%, var(--blk-front-1) 58%, var(--blk-front-2) 100%);
-    box-shadow:
-      inset 0 0.12em 0 rgba(255,255,255,.95),
-      inset 0 -0.1em 0 rgba(0,0,0,.25),
-      0 0.45em 0.6em rgba(0,0,0,.38);
+    left: 2%; right: 2%; bottom: 0.3em; height: 1.5em;
+    border-radius: 0.45em;
+    background: linear-gradient(180deg, var(--blk-1), var(--blk-2));
+    box-shadow: inset 0 0.1em 0 #fff;
   }
-  .slot-block.is-foe { --blk-front-1: #b88aa6; --blk-front-2: #7d5470; }
-  /* bayangan kartu yang jatuh di atas balok */
   .slot-block::after {
-    content: ''; position: absolute; left: 10%; right: 10%; top: 0.7em; height: 1em;
-    background: radial-gradient(ellipse at center, rgba(0,0,0,.5), transparent 70%);
+    content: ''; position: absolute; left: 4%; right: 4%; top: 0.22em; height: 0.55em;
+    border-radius: 99px;
+    background: #17213f;
+    box-shadow: inset 0 0.14em 0.2em rgba(0,0,0,.7), 0 0.08em 0 #fff;
   }
 
-  /* ketebalan kartu: sisi bawah berlapis seperti tumpukan kertas tebal + bayangan jatuh */
-  .card-thick {
+  /* bibir depan slot (di DEPAN kartu, menutupi ujung bawahnya) */
+  .slot-lip {
+    --lip-1: #e3e9f8;
+    --lip-2: #95a6cd;
+    --led: #38bdf8;
+    position: absolute; z-index: 5; pointer-events: none;
+    left: 2%; right: 2%; bottom: 0.3em; height: 0.95em;
+    border-radius: 0.15em 0.15em 0.45em 0.45em;
+    background: linear-gradient(180deg, var(--lip-1), var(--lip-2));
     box-shadow:
-      0 0.1em 0 #eef1f8,
-      0 0.2em 0 #d6dcea,
-      0 0.3em 0 #bcc4d8,
-      0 0.4em 0 #a2abc4,
-      0 0.5em 0 #8792ae,
-      0 1em 0.8em -0.15em rgba(0,0,0,.45);
+      inset 0 0.12em 0 #fff,
+      inset 0 -0.1em 0 rgba(0,0,0,.25),
+      0 -0.12em 0.22em rgba(0,0,0,.4),
+      0 0.3em 0.45em rgba(0,0,0,.35);
   }
+  .slot-lip::after {
+    content: ''; position: absolute; left: 35%; right: 35%; top: 50%;
+    height: 0.18em; margin-top: -0.05em; border-radius: 99px;
+    background: var(--led); box-shadow: 0 0 0.4em var(--led);
+  }
+  .slot-lip.is-foe { --lip-1: #f1dfea; --lip-2: #b489a5; --led: #fb7185; }
+
+  /* kartu tipis, tanpa tumpukan tebal di bawahnya */
+  .card-thick {
+    box-shadow: 0 0 0 1px rgba(255,255,255,.7), 0 0.3em 0.6em rgba(0,0,0,.35);
+  }
+
+  /* bibir depan slot: dibuat lewat CSS, menutupi ujung bawah kartu */
+div:has(> .slot-block)::after {
+  content: ''; position: absolute; z-index: 5; pointer-events: none;
+  left: 2%; right: 2%; bottom: 0.3em; height: 1.2em;
+  border-radius: 0.15em 0.15em 0.45em 0.45em;
+  background:
+    linear-gradient(var(--led, #38bdf8), var(--led, #38bdf8)) center / 30% 0.18em no-repeat,
+    linear-gradient(180deg, var(--lip-1, #e3e9f8), var(--lip-2, #95a6cd));
+  box-shadow:
+    inset 0 0.12em 0 #fff,
+    inset 0 -0.1em 0 rgba(0,0,0,.25),
+    0 -0.15em 0.25em rgba(0,0,0,.45),
+    0 0.3em 0.45em rgba(0,0,0,.35);
+}
+div:has(> .slot-block.is-foe)::after { --lip-1: #f1dfea; --lip-2: #b489a5; --led: #fb7185; }
+
+/* bibir dari JSX (kalau sempat ditambahkan) dimatikan agar tidak dobel */
+.slot-lip { display: none; }
+
+/* ikon energi naik supaya tidak tertutup slot */
+[data-board-card] .bottom-\[2\%\] { bottom: 9%; }
+
+/* ===== slot lebih ramping ===== */
+div:has(> .slot-block) > div[class*="aspect-"] { width: 7.2em !important; }
+div[style*="12.6em"]:has(> .slot-block) > div[class*="aspect-"] { width: 7.85em !important; }
+div:has(> .slot-block)::after, div:has(> .slot-block) > .slot-block { left: 5%; right: 5%; }
+div[style*="12.6em"]:has(> .slot-block)::after, div[style*="12.6em"] > .slot-block { left: 3.5%; right: 3.5%; }
+
+/* ===== slot untuk Deck & Discard ===== */
+.duel-root [data-fx$=":deck"],
+.duel-root [data-fx$=":discard"] { overflow: visible !important; font-size: var(--u, 12px); }
+
+[data-fx$=":deck"]::before,
+[data-fx$=":discard"]::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  left: -7%; right: -7%; bottom: -0.45em; height: 1.6em;
+  border-radius: 0.45em;
+  background:
+    linear-gradient(#17213f, #17213f) center 0.22em / 90% 0.55em no-repeat,
+    linear-gradient(180deg, #f4f7ff, #c3cfea);
+}
+[data-fx$=":deck"]::after,
+[data-fx$=":discard"]::after {
+  content: ''; position: absolute; z-index: 5; pointer-events: none;
+  left: -7%; right: -7%; bottom: -0.45em; height: 1.2em;
+  border-radius: 0.15em 0.15em 0.45em 0.45em;
+  background:
+    linear-gradient(var(--led, #38bdf8), var(--led, #38bdf8)) center / 30% 0.18em no-repeat,
+    linear-gradient(180deg, var(--lip-1, #e3e9f8), var(--lip-2, #95a6cd));
+  box-shadow:
+    inset 0 0.12em 0 #fff,
+    0 -0.15em 0.25em rgba(0,0,0,.45),
+    0 0.3em 0.45em rgba(0,0,0,.35);
+}
+[data-fx^="enemy:"]:is([data-fx$=":deck"], [data-fx$=":discard"])::after { --lip-1: #f1dfea; --lip-2: #b489a5; --led: #fb7185; }
+
+/* ===== rapikan Deck & Discard ===== */
+/* tanpa border, supaya posisi slot discard dan deck sama persis */
+.duel-root [data-fx$=":deck"],
+.duel-root [data-fx$=":discard"],
+.duel-root .duel-zone [data-fx$=":discard"].border-dashed {
+  border-width: 0 !important;
+}
+
+/* jarak antar tumpukan */
+.duel-root [data-fx$=":deck"],
+.duel-root [data-fx$=":discard"] {
+  margin-inline: 0.6em;
+}
+
+/* slot tidak terlalu melebar keluar kartu */
+[data-fx$=":deck"]::before, [data-fx$=":deck"]::after,
+[data-fx$=":discard"]::before, [data-fx$=":discard"]::after {
+  left: -5%; right: -5%;
+}
+
+/* ===== angka & bar darah kartu diturunkan ===== */
+div:has(> .slot-block) > span[title^="HP "] {
+  translate: 0 0.3em;
+}

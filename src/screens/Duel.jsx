@@ -7,7 +7,6 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BoonPicker, { BoonCardFace, BoonIcons } from '../components/BoonPicker.jsx';
 import Card, { AbilityBadge } from '../components/Card.jsx';
-import { getPendant } from '../data/pendants.js';
 import CardBackFace from '../components/cardBackFace.jsx';
 import CardDetailModal from '../components/cardDetailModal.jsx';
 import CutIns from '../components/CutIn.jsx';
@@ -15,7 +14,6 @@ import DuelLog from '../components/duelLog.jsx';
 import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
 import FlipCard, { FLIP_MS } from '../components/FlipCard.jsx';
 import HandFan from '../components/handFan.jsx';
-import { finishRankedTicket, startRankedTicket } from '../lib/ranked.js';
 import { HexField } from '../components/HexField.jsx';
 import MobileBoon from '../components/mobileBoon.jsx';
 import { Floats, TILE_SIZE } from '../components/MonsterTile.jsx';
@@ -28,6 +26,7 @@ import { CARDS } from '../data/cards.js';
 import { describeCard } from '../data/describe.js';
 import { KEYWORDS } from '../data/effects.js';
 import { ELEMENTS } from '../data/elements.js';
+import { getPendant } from '../data/pendants.js';
 import { ABILITIES, FLIP_MULT, abilityOf, canUseAbility } from '../engine/abilities.js';
 import { chooseAction } from '../engine/ai.js';
 import {
@@ -49,6 +48,7 @@ import { canEvolve } from '../engine/evolution.js';
 import { canSwap } from '../engine/lanes.js';
 import { discountRetreat } from '../engine/pendant.js';
 import { explainAction, startEntries } from '../lib/explain.js';
+import { finishRankedTicket, startRankedTicket } from '../lib/ranked.js';
 import { sfx } from '../lib/sfx.js';
 import { sfxx } from '../lib/sfxfx.js';
 import { getSocket } from '../lib/socket.js';
@@ -596,7 +596,7 @@ const STATUS_ICONS = {
 };
 
 // Monster on the board: same card face as in hand, plus numbers, status and attached energy
-function BoardCard({ inst, side, hidden, selected, targetable, flash, attack, onClick, onHover }) {
+function BoardCard({ inst, side, selected, targetable, flash, attack, onClick, onHover }) {
   const badges = [
     inst.pos === 'def' && 'def',
     inst.shield && 'shield',
@@ -615,6 +615,7 @@ function BoardCard({ inst, side, hidden, selected, targetable, flash, attack, on
       animate={{ y: attack ? [0, side === 'player' ? -28 : 28, 0] : 0 }}
       transition={{ duration: 0.4 }}
       onClick={onClick}
+      style={{ zIndex: attack ? 6 : undefined }}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}
       onMouseEnter={() => onHover({})}
       onMouseLeave={() => onHover(null)}
