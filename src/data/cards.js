@@ -1117,6 +1117,7 @@ const TRAINER_IMG = {
   trn_peramal: 97,         // Seer Mirelle
   trn_kartografer: 98,     // Pathfinder Orin
   trn_kabut: 99, trn_tirai: 100, trn_jernih: 101,
+  trn_kronos: 102, trn_gema: 103, trn_arloji: 104,
 };
 
 LIST.forEach((c) => {

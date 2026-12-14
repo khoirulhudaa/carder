@@ -10,7 +10,7 @@ const TYPE_ORDER = ['monster', 'spell', 'relic', 'trap', 'field'];
 const EL_ORDER = ['api', 'air', 'tanah', 'angin', 'petir', 'alam', 'cahaya', 'gelap', 'netral'];
 
 // satu gaya untuk semua dropdown supaya seragam dan sejajar
-const SELECT_CLS = 'chip bg-[#151a23] !py-1.5';
+const SELECT_CLS = 'chip filter-select';
 
 export function useFilters() {
   const [el, setEl] = useState('all');
@@ -81,7 +81,7 @@ export function FilterBar({ f }) {
           Punya saja
         </button>
 
-        <label className="chip min-w-0 flex-1 gap-1.5">
+        <label className="chip min-w-0 flex-1 gap-1.5 hover:!bg-transparent">
           <Search size={13} className="shrink-0 opacity-60" />
           <input
             value={f.q}

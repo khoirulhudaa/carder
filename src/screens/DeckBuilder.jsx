@@ -304,7 +304,7 @@ export default function DeckBuilder({ onBack }) {
                   onClick={() => { sfx.click(); setHoverPd(null); setPickPendant(true); }}
                   aria-label="Edit pendant"
                   title="Edit pendant"
-                  className="grid h-[41.5px] w-[41.5px] shrink-0 place-items-center border-2 border-dashed border-white/60 bg-white/20 text-white/80 transition hover:border-yellow-300 hover:text-yellow-200 hover:brightness-110"
+                  className="grid rounded-md h-[41.5px] w-[41.5px] shrink-0 place-items-center border-2 border-dashed border-white/60 bg-white/20 text-white/80 transition hover:border-yellow-300 hover:text-yellow-200 hover:brightness-110"
                 >
                   <Pencil size={18} />
                 </button>

@@ -28,3 +28,50 @@
   box-shadow: none;
   text-shadow: none;
 }
+
+/* ===== tiga dropdown filter: select jenis, select kelangkaan, tombol ability ===== */
+.fifa .chip.filter-select {
+  height: 32px;
+  padding: 0 12px;
+  border: 0 !important;
+  border-bottom: 3px solid transparent !important;
+  border-radius: 0 !important;
+  background-color: #fff !important;
+  color: #17235c !important;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.fifa .chip.filter-select:hover,
+.fifa .chip.filter-select[aria-expanded="true"] {
+  border-bottom-color: #ec4899 !important;
+}
+
+/* panah select disamakan dengan chevron tombol ability */
+.fifa select.chip.filter-select {
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2317235c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+.fifa select.filter-select option {
+  background: #fff;
+  color: #17235c;
+}
+
+/* daftar pilihan ability dibuat putih juga */
+.fifa [role="listbox"] {
+  background: #fff !important;
+  border: 1px solid #c3cad6 !important;
+  border-radius: 0 !important;
+}
+.fifa [role="listbox"] p,
+.fifa [role="listbox"] [role="option"] { color: #17235c !important; }
+.fifa [role="listbox"] [role="option"]:hover { background: #e8ecf7; }
+.fifa [role="listbox"] [role="option"][aria-selected="false"] > span { border-color: #17235c; }
+.fifa [role="listbox"] > div:last-child {
+  background: #fff;
+  border-color: #c3cad6;
+}

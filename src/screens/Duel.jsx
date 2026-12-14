@@ -1396,7 +1396,9 @@ export default function Duel({ config, onExit, onRematch }) {
     ? ALL_SLOTS.some((i) => canEvolve(g, 'player', i, c.uid).ok)
     : canPlayCard(g, 'player', c.uid).ok);
   const playable = myTurn ? me.hand.filter(usable).length : 0;
-  const lines = shownId ? (CARDS[shownId].energyFill ? [{ k: 'Effect', text: CARDS[shownId].desc }] : describeCard(CARDS[shownId])) : [];
+  const lines = shownId
+  ? (CARDS[shownId].desc ? [{ k: 'Effect', text: CARDS[shownId].desc }] : describeCard(CARDS[shownId]))
+  : [];
 
   const statusText = g.boonOffer
     ? (g.boonOffer.side === 'enemy' ? 'Opponent is choosing a Boon…' : 'Choose a Boon: Blessing or Curse')
@@ -1779,7 +1781,7 @@ export default function Duel({ config, onExit, onRematch }) {
                 </div>
                 {selInfo.kind === 'mon' && <InstanceInfo g={g} side={selInfo.side} slot={selInfo.slot} />}
                 <div className="max-h-24 space-y-0.5 overflow-y-auto text-[11px] leading-snug">
-                  {describeCard(CARDS[selInfo.cardId]).map((l, i) => (
+                  {(CARDS[selInfo.cardId].desc ? [{ k: 'Effect', text: CARDS[selInfo.cardId].desc }] : describeCard(CARDS[selInfo.cardId])).map((l, i) => (
                     <p key={i}><b className={l.skill ? 'text-violet-300' : 'text-yellow-200'}>{l.k}:</b> {l.text}</p>
                   ))}
                   {CARDS[selInfo.cardId].kw?.map((k) => (
