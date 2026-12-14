@@ -15,9 +15,11 @@ export const MAX_TURN = 40;
 export const KO_TO_WIN = 4; // mengalahkan 4 monster lawan = menang
 export const MAX_BOONS = 3; // maksimal Boon yang bisa dipilih tiap pemain
 const BOON_AT_START = false;
+const ITEM_LUCK_CHANCE = 0.9; // peluang menarik kartu non-monster
 // kartu yang selalu ikut di deck lawan (kosongkan [] kalau tidak mau)
 const FOE_EXTRA_CARDS = ['trn_peramal', 'trn_kartografer'];
-const PLAYER_EXTRA_CARDS = [];
+// 5 kartu baru dimasukkan ke deck pemain untuk dicoba (kosongkan kalau sudah selesai)
+const PLAYER_EXTRA_CARDS = ['trn_logistik', 'trn_arsip', 'trn_kurir', 'trn_kronos', 'trn_arloji'];
 
 export const opp = (side) => (side === 'player' ? 'enemy' : 'player');
 const round10 = (n) => Math.round(n / 10) * 10;
@@ -263,6 +265,7 @@ export function createGame({
   startTurn(s, starter);
   s.fx = [];
   s.pQueue = []; // tangan awal tidak memicu pendant
+  saveSnapshot(s);
   if (BOON_AT_START) {
     s.boonSeq = 1;
     s.boonOffer = { seq: 1, reason: 'Duel start', options: rollOffer([], []) };
@@ -354,6 +357,50 @@ function checkNoMonsters(s) {
   else if (ee) setWinner(s, 'player', 'Tidak punya monster');
 }
 
+// Efek "itemLuck": atur kartu teratas deck supaya 90% non-monster
+function applyItemLuck(s, p) {
+  if (!p.itemLuck || !p.deck.length) return;
+  const wantItem = Math.random() < ITEM_LUCK_CHANCE;
+  const pool = p.deck
+    .map((c, i) => ((CARDS[c.id].type !== 'monster') === wantItem ? i : -1))
+    .filter((i) => i >= 0);
+  if (!pool.length) return; // jenis itu sudah habis: ambil kartu teratas biasa
+  const [c] = p.deck.splice(pool[rand(pool.length)], 1);
+  p.deck.push(c);
+}
+
+// ---------- Mesin waktu ----------
+// simpan keadaan di awal giliran; cukup 2 giliran terakhir
+function saveSnapshot(s) {
+  const { history = [], ...rest } = s;
+  s.history = [...history.slice(-1), { turn: s.turn, snap: structuredClone({ ...rest, fx: [] }) }];
+}
+
+const pastTurn = (s) => (s.history || []).find((h) => h.turn === s.turn - 1);
+
+// kembalikan duel ke awal giliran sebelumnya
+function rewindState(s, side, uid) {
+  const past = pastTurn(s);
+  const back = structuredClone(past.snap);
+  // kartu waktu yang sudah dipakai tidak boleh ikut kembali
+  back.spent = [...(s.spent || []), { side, uid }];
+  back.spent.forEach((x) => {
+    const p = back.players[x.side];
+    const card = [...p.hand, ...p.deck].find((c) => c.uid === x.uid);
+    if (!card) return;
+    p.hand = p.hand.filter((c) => c.uid !== x.uid);
+    p.deck = p.deck.filter((c) => c.uid !== x.uid);
+    p.grave.push(card);
+  });
+  back.history = [{ turn: past.turn, snap: past.snap }];
+  back.fxSeq = s.fxSeq; // id animasi & log tetap naik terus
+  back.logSeq = s.logSeq;
+  back.fx = [];
+  emit(back, { type: 'rewind', side, from: s.turn, to: past.turn });
+  log(back, `${back.names[side]} memutar waktu ke awal giliran ${past.turn}.`, side);
+  return back;
+}
+
 function drawCards(s, side, n) {
   const p = s.players[side];
   let got = 0;
@@ -361,6 +408,7 @@ function drawCards(s, side, n) {
     if (p.deck.length === 0) {
       break; // deck habis: tidak menarik, tidak kalah
     }
+    applyItemLuck(s, p);
     const c = p.deck.pop();
     if (p.hand.length < handLimit(p)) {
       p.hand.push(c);
@@ -715,6 +763,13 @@ function applyOne(s, ctx, e) {
       }
       log(s, 'Semua efek penglihatan dihapus. Semuanya terlihat normal kembali.', ctx.side);
       break;
+    case 'itemLuck':
+      s.players[ctx.side].itemLuck = true;
+      log(s, `${s.names[ctx.side]}: peluang menarik kartu non-monster kini 90%.`, ctx.side);
+      break;
+    case 'rewind':
+      s.rewind = ctx.side; // dijalankan di akhir reduce()
+      break;
     case 'negate':
       ctx.negated = true;
       break;
@@ -974,6 +1029,8 @@ export function canPlayCard(s, side, uid) {
   if (need === 'enemyMonster' && isImmune(s, opp(side))) return { ok: false, reason: 'Lawan sedang kebal' };
   if (need === 'enemyMonster' && !e.monsters.some(Boolean)) return { ok: false, reason: 'Lawan tak punya monster' };
   if (need === 'allyMonster' && !p.monsters.some(Boolean)) return { ok: false, reason: 'Kamu tak punya monster' };
+  if (d.fx?.some((e) => e.op === 'itemLuck') && p.itemLuck) return { ok: false, reason: 'Efeknya sudah aktif' };
+  if (d.fx?.some((e) => e.op === 'rewind') && !pastTurn(s)) return { ok: false, reason: 'Belum ada giliran sebelumnya' };
   if (d.energyFill && !p.monsters.some((m) => fillPlan(m, d.energyFill).length)) {
     return { ok: false, reason: 'Tidak ada skill yang butuh energi ini' };
   }
@@ -1360,12 +1417,14 @@ export function reduce(state, a, opts = {}) {
     default:
       break;
   }
+  if (s.rewind) return rewindState(s, s.rewind, a.uid);
   pendant.settle(s);             // 0) jalankan semua pendant yang terpicu
   expireFields(s);
   checkNoMonsters(s);            // 1) kalah kalau tidak punya monster (sebelum Boon)
   settlePromote(s, !!opts.sim);  // 2) pilih pengganti Active dari Bench
   settleBoons(s, !!opts.sim);    // 3) baru Boon, setelah promote selesai
   s.simNoTraps = false;
+  if (s.turn !== state.turn) saveSnapshot(s); // giliran baru dimulai
   return s;
 }
 
@@ -1386,6 +1445,8 @@ export function legalActions(s, side) {
     const d = CARDS[c.id];
     const chk = canPlayCard(s, side, c.uid);
     if (!chk.ok) continue;
+    // komputer tidak memakai kartu pemutar waktu
+    if (!s.pvp && side === 'enemy' && d.fx?.some((e) => e.op === 'rewind')) continue;
     if (d.type === 'monster') {
       acts.push({ type: 'PLAY', side, uid: c.uid });
     } else if (chk.need) {

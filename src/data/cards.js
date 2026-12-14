@@ -717,6 +717,23 @@ spell('trn_jernih', 'Clearsight Aria', 'netral', 'R', 2, null, [{ op: 'cleanseSi
   tag: 'TRAINER', desc: 'Remove all vision-hiding effects. Everything is visible again.',
 });
 
+// ---------- PERSEDIAAN & WAKTU ----------
+spell('trn_logistik', 'Quartermaster Nadia', 'netral', 'E', 3, null, [{ op: 'itemLuck' }], '📦', 'Gudangnya selalu punya barang yang kamu cari.', {
+  tag: 'TRAINER', desc: "For the rest of this duel, every card you draw from your deck has a 90% chance to be a non-monster card.",
+});
+spell('trn_arsip', 'Archivist Penn', 'netral', 'E', 3, null, [{ op: 'itemLuck' }], '🗂️', 'Semua tercatat, tinggal diambil.', {
+  tag: 'TRAINER', desc: "For the rest of this duel, every card you draw from your deck has a 90% chance to be a non-monster card.",
+});
+spell('trn_kurir', 'Courier Lyra', 'netral', 'E', 3, null, [{ op: 'itemLuck' }], '📮', 'Paketmu tiba tepat waktu.', {
+  tag: 'TRAINER', desc: "For the rest of this duel, every card you draw from your deck has a 90% chance to be a non-monster card.",
+});
+spell('trn_kronos', 'Chronomancer Aeon', 'netral', 'L', 5, null, [{ op: 'rewind' }], '⏳', 'Pasir waktu mengalir ke atas.', {
+  tag: 'TRAINER', desc: "Rewind time: the whole duel returns to the start of the previous turn. This card stays used.",
+});
+spell('trn_arloji', 'Timekeeper Vera', 'netral', 'L', 5, null, [{ op: 'rewind' }], '🕰️', 'Satu putaran jarum, dan semuanya belum pernah terjadi.', {
+  tag: 'TRAINER', desc: "Rewind time: the whole duel returns to the start of the previous turn. This card stays used.",
+});
+
 // ---------- ITEM ----------
 trn('trn_ramuanagung', 'Hyper Elixir', 'R', 2, 'allyMonster', [heal('T', 1200)], '🍶', 'Setetes saja, luka terdalam pun menutup.', '#e11d48', '#4c0519');
 trn('trn_pemantik', 'Spark Lighter', 'C', 1, 'enemyMonster', [burn('T', 300)], '🔦', 'Kecil, murah, dan sangat menyebalkan.', '#ea580c', '#431407');

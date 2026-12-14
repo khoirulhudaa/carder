@@ -7,6 +7,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BoonPicker, { BoonCardFace, BoonIcons } from '../components/BoonPicker.jsx';
 import Card, { AbilityBadge } from '../components/Card.jsx';
+import { getPendant } from '../data/pendants.js';
 import CardBackFace from '../components/cardBackFace.jsx';
 import CardDetailModal from '../components/cardDetailModal.jsx';
 import CutIns from '../components/CutIn.jsx';
@@ -14,6 +15,7 @@ import DuelLog from '../components/duelLog.jsx';
 import EnergyIcon, { EnergyCost } from '../components/EnergyIcon.jsx';
 import FlipCard, { FLIP_MS } from '../components/FlipCard.jsx';
 import HandFan from '../components/handFan.jsx';
+import { finishRankedTicket, startRankedTicket } from '../lib/ranked.js';
 import { HexField } from '../components/HexField.jsx';
 import MobileBoon from '../components/mobileBoon.jsx';
 import { Floats, TILE_SIZE } from '../components/MonsterTile.jsx';
@@ -21,12 +23,12 @@ import PeekPanel from '../components/PeekPanel.jsx';
 import PendantBox, { MAX_PENDANTS, PendantDetail } from '../components/PendantBox.jsx';
 import PendantFx, { PENDANT_FX_MS } from '../components/PendantFx.jsx';
 import ResultModal from '../components/ResultModal.jsx';
+import RewindFx, { REWIND_MS, REWIND_SWAP_MS } from '../components/RewindFx.jsx';
 import { BOONS } from '../data/boons.js';
 import { CARDS } from '../data/cards.js';
 import { describeCard } from '../data/describe.js';
 import { KEYWORDS } from '../data/effects.js';
 import { ELEMENTS } from '../data/elements.js';
-import { getPendant } from '../data/pendants.js';
 import { ABILITIES, FLIP_MULT, abilityOf, canUseAbility } from '../engine/abilities.js';
 import { chooseAction } from '../engine/ai.js';
 import {
@@ -48,7 +50,6 @@ import { canEvolve } from '../engine/evolution.js';
 import { canSwap } from '../engine/lanes.js';
 import { discountRetreat } from '../engine/pendant.js';
 import { explainAction, startEntries } from '../lib/explain.js';
-import { finishRankedTicket, startRankedTicket } from '../lib/ranked.js';
 import { sfx } from '../lib/sfx.js';
 import { sfxx } from '../lib/sfxfx.js';
 import { getSocket } from '../lib/socket.js';
@@ -596,7 +597,7 @@ const STATUS_ICONS = {
 };
 
 // Monster on the board: same card face as in hand, plus numbers, status and attached energy
-function BoardCard({ inst, side, selected, targetable, flash, attack, onClick, onHover }) {
+function BoardCard({ inst, side, hidden, selected, targetable, flash, attack, onClick, onHover }) {
   const badges = [
     inst.pos === 'def' && 'def',
     inst.shield && 'shield',
@@ -615,7 +616,6 @@ function BoardCard({ inst, side, selected, targetable, flash, attack, onClick, o
       animate={{ y: attack ? [0, side === 'player' ? -28 : 28, 0] : 0 }}
       transition={{ duration: 0.4 }}
       onClick={onClick}
-      style={{ zIndex: attack ? 6 : undefined }}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}
       onMouseEnter={() => onHover({})}
       onMouseLeave={() => onHover(null)}
@@ -810,6 +810,7 @@ export default function Duel({ config, onExit, onRematch }) {
   const [drag, setDrag] = useState(null); // hand card / energy currently being dragged
   const [over, setOver] = useState(null); // slot highlighted while dragging
   const [flip, setFlip] = useState(null); // animasi flip kartu / koin
+  const [rewind, setRewind] = useState(null); // animasi waktu mundur
   // right sidebar (desktop): the choice is saved so it stays the same in the next duel
   const [showSide, setShowSide] = useState(() => {
     try { return localStorage.getItem('duel:sidePanel') === '1'; } catch { return false; }
@@ -944,6 +945,17 @@ export default function Duel({ config, onExit, onRematch }) {
   const applyNext = useCallback((prev, next, a) => {
     if (a?.type === 'TOGGLE') sfxx.toggle(next.players[a.side]?.monsters[a.slot]?.pos);
     gRef.current = next;
+    const back = next.fx?.find((e) => e.type === 'rewind');
+    if (back) {
+      // papan baru ditampilkan saat layar sudah tertutup animasi
+      setRewind(back);
+      setSel(null); setMode(null); setShowHand(false); setBanner(null);
+      setCutIns([]); setFloats([]); setFlyers([]);
+      setTimeout(() => setG(gRef.current), REWIND_SWAP_MS);
+      setTimeout(() => setRewind(null), REWIND_MS);
+      sfx.turn();
+      return;
+    }
     setG(next);
     if (a) {
       try {
@@ -1000,13 +1012,13 @@ export default function Duel({ config, onExit, onRematch }) {
   // Opponent AI (pauses while an Active replacement or a Boon choice is pending)
   useEffect(() => {
     if (online) return undefined;
-    if (g.winner || g.active !== 'enemy' || g.promote || g.boonOffer || intro || flip) return undefined;
+    if (g.winner || g.active !== 'enemy' || g.promote || g.boonOffer || intro || flip || rewind) return undefined;
     const t = setTimeout(() => {
       const a = chooseAction(gRef.current, 'enemy', config.difficulty);
       act(a);
     }, 900);
     return () => clearTimeout(t);
-  }, [g, flip, act, config.difficulty, online]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [g, flip, rewind, act, config.difficulty, online]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // AI picks its Active replacement, even when it is not its turn
   useEffect(() => {
@@ -2007,6 +2019,8 @@ export default function Duel({ config, onExit, onRematch }) {
           </span>
         </div>
       )}
+
+      {rewind && <RewindFx key={rewind.id} from={rewind.from} to={rewind.to} />}
 
       {/* result */}
       <AnimatePresence>
