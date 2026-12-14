@@ -77,11 +77,11 @@ export function FilterBar({ f }) {
 
         <AbilitySelect ab={f.ab} className={SELECT_CLS} />
 
-        <button className={clsx('chip', f.onlyOwned && 'chip-on')} onClick={() => f.setOnlyOwned(!f.onlyOwned)}>
+        <button className={clsx('chip h-8', f.onlyOwned && 'chip-on')} onClick={() => f.setOnlyOwned(!f.onlyOwned)}>
           Punya saja
         </button>
 
-        <label className="chip min-w-0 flex-1 gap-1.5 hover:!bg-transparent">
+        <label className="chip filter-search h-8 min-w-0 flex-1 gap-1.5">
           <Search size={13} className="shrink-0 opacity-60" />
           <input
             value={f.q}

@@ -22,6 +22,7 @@ import Shop from './screens/Shop.jsx';
 import StarterPick from './screens/StarterPick.jsx';
 import { useAuth } from './store/useAuth.js';
 import { useStore } from './store/useStore.js';
+import LoadingScreen from './components/LoadingScreen.jsx';
 
 export default function App() {
   const muted = useStore((s) => s.muted);
@@ -101,7 +102,7 @@ export default function App() {
   }, [screen]);
 
   if (status === 'loading') {
-    return <div className="page-root grid h-[100dvh] place-items-center text-sm font-bold text-white">Memuat…</div>;
+    return <LoadingScreen />;
   }
   if (status !== 'authed') return <Login />;
   if (loadedFor !== userId) {

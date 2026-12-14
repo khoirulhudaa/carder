@@ -433,7 +433,7 @@ export default function Shop({ onBack }) {
       )}
     >
       {/* satu layar: tiap bagian tumbuh mengisi tinggi, sampai ke bawah. Layar sangat pendek boleh scroll. */}
-      <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto px-3 py-1 sm:overflow-hidden">
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto py-1 sm:overflow-hidden">
         <div className="grid grow gap-2 sm:grid-cols-2">
           <section className="flex items-center gap-4 bg-[#1b4fd8] p-4">
             <div className="flex shrink-0 -space-x-[1.6em] pl-0.5 pr-1 text-[clamp(5px,1.15vh,10px)]">
