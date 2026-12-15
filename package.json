@@ -7,7 +7,8 @@
  "scripts": {
     "dev": "vite",
     "test": "node --test",
-    "build": "vite build",
+    "thumbs": "node make-thumbs.mjs",
+    "build": "node make-thumbs.mjs && vite build",
     "preview": "vite preview",
     "simulate": "node scripts/simulate.mjs"
   },
