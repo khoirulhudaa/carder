@@ -18,7 +18,8 @@ export default function PageShell({ title, onBack, right, children }) {
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#2a3578]/85 via-[#4a5aa8]/65 to-[#1c2560]/90" />
 
       <div className="absolute inset-0 z-10 flex items-center justify-center">
-        <div className="flex h-max w-screen flex-col gap-2 bg-white/20 sm:h-screen">
+        {/* tinggi selalu = tinggi layar (dulu h-max di HP, jadi isi yang lebih tinggi terpotong dan tidak bisa di-scroll) */}
+        <div className="flex h-full w-screen flex-col gap-2 bg-white/20">
           <header className="flex h-11 shrink-0 bg-white/90">
             <button onClick={() => { sfx.click(); onBack(); }} aria-label="Kembali" className={clsx(BTN_ON, 'w-12 shrink-0')}>
               <ChevronLeft size={20} />

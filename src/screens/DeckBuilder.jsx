@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Eraser, Info, Plus, Save, Trash2, Wand2, ChevronLeft, Pencil, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { Eraser, Info, Plus, Save, Trash2, Wand2, ChevronLeft, Pencil, ChevronRight, ChevronsLeft, ChevronsRight, SlidersHorizontal } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CardGrid from '../components/CardGrid.jsx';
 import PageShell, { BTN, BTN_DANGER, BTN_ON, BTN_PINK, ConfirmModal } from '../components/PageShell.jsx';
@@ -92,6 +92,7 @@ export default function DeckBuilder({ onBack }) {
   const [toast, setToast] = useState('');
   const f = useFilters();
   const [ask, setAsk] = useState(null); // isi modal konfirmasi
+  const [showFilter, setShowFilter] = useState(true); // filter di HP: terbuka dulu, bisa dilipat lewat tombol
 
   const [abSel, setAbSel] = useState({ ability: [], kw: [], fx: [] });
   const [showAb, setShowAb] = useState(false);
@@ -235,15 +236,26 @@ export default function DeckBuilder({ onBack }) {
         </div>
       )}
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-2 lg:flex-row">
+      {/* HP: seluruh panel (filter + kartu / deck) bisa di-scroll. Desktop: tiap kolom scroll sendiri. */}
+      <div className="flex min-h-0 flex-1 touch-pan-y flex-col gap-2 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] lg:flex-row lg:overflow-hidden">
         {/* koleksi (Card Library) */}
-        <section className={clsx('flex min-h-0 flex-1 flex-col gap-2', tab !== 'koleksi' && 'hidden lg:flex')}>
-          <div className="fifa-filter min-w-0 bg-[#1f2f7a] p-3">
+        <section className={clsx('flex flex-none flex-col gap-2 lg:min-h-0 lg:flex-1', tab !== 'koleksi' && 'hidden lg:flex')}>
+          {/* tombol filter khusus HP (di desktop filter selalu tampil) */}
+          <button
+            type="button"
+            aria-expanded={showFilter}
+            onClick={() => { sfx.click(); setShowFilter((v) => !v); }}
+            className={clsx(showFilter ? BTN_ON : BTN, 'h-10 shrink-0 justify-between px-3 lg:hidden')}
+          >
+            <span className="flex items-center gap-2"><SlidersHorizontal size={15} /> Filter</span>
+            <span className="text-xs font-normal opacity-80">{list.length} kartu</span>
+          </button>
+          <div className={clsx('fifa-filter min-w-0 shrink-0 bg-[#1f2f7a] p-3 max-lg:!h-auto max-lg:!overflow-visible max-lg:!opacity-100', showFilter ? 'max-lg:!block' : 'max-lg:!hidden')}>
             <FilterBar f={f} />
           </div>
           <div
             ref={scrollRef}
-            className={clsx('min-h-0 flex-1 overflow-y-auto bg-[#eef1f9]', pages > 1 && 'pb-16')}
+            className={clsx('bg-[#eef1f9] lg:min-h-0 lg:flex-1 lg:overflow-y-auto', pages > 1 && 'pb-16')}
           >
             <MemoGrid items={gridItems} onPick={add} onInfo={setInfo} />
             {list.length === 0 && <p className="p-8 text-center text-sm text-white/70">Tidak ada kartu yang cocok.</p>}
@@ -251,7 +263,7 @@ export default function DeckBuilder({ onBack }) {
 
           {pages > 1 && (
             <div className='w-full flex items-center justify-center h-max'>
-              <div className="absolute bg-blue-700 border-2 border-white shadow-2xl bottom-2 mx-auto w-max p-2 flex shrink-0 items-center justify-center gap-1.5 text-xs">
+              <div className="fixed bottom-2 left-1/2 z-30 flex w-max shrink-0 -translate-x-1/2 items-center justify-center gap-1.5 border-2 border-white bg-blue-700 p-2 text-xs shadow-2xl lg:absolute lg:left-auto lg:mx-auto lg:translate-x-0">
                 <button className={clsx(BTN, 'h-8 w-8 border border-white')} disabled={pageNo === 1} onClick={() => goPage(1)} aria-label="Halaman pertama"><ChevronsLeft size={14} /></button>
                 <button className={clsx(BTN, 'h-8 w-8 border border-white')} disabled={pageNo === 1} onClick={() => goPage(pageNo - 1)} aria-label="Sebelumnya"><ChevronLeft size={14} /></button>
                 <span className="min-w-[5.5rem] text-center font-bold tabular-nums text-white">
@@ -266,7 +278,7 @@ export default function DeckBuilder({ onBack }) {
         </section>
 
         {/* deck */}
-        <aside className={clsx('flex min-h-0 flex-col gap-2 overflow-y-auto bg-[#eef1f9] p-3 text-[#17235c] lg:w-80 xl:w-96', tab !== 'deck' ? 'hidden lg:flex' : 'flex-1 lg:flex-none')}>
+        <aside className={clsx('flex flex-none flex-col gap-2 bg-[#eef1f9] p-3 text-[#17235c] lg:min-h-0 lg:w-80 lg:overflow-y-auto xl:w-96', tab !== 'deck' ? 'hidden lg:flex' : 'flex')}>
           <div className="flex gap-2">
             <select value={isSaved ? cur.id : ''} onChange={(e) => load(e.target.value)} className="h-10 min-w-0 flex-1 border-x border-t border-b-4 border-pink-500 bg-[#1f2f7a] px-3 text-sm font-bold text-white">
               {!isSaved && <option value="">belum disimpan</option>}
@@ -346,7 +358,7 @@ export default function DeckBuilder({ onBack }) {
             </span>
           </div>
 
-          <div className="min-h-[7rem] flex-1 overflow-y-auto bg-[#1f2f7a] py-1 text-white">
+          <div className="min-h-[7rem] bg-[#1f2f7a] py-1 text-white lg:flex-1 lg:overflow-y-auto">
             {sorted.length === 0 && <p className="p-4 text-center text-xs text-white/70">Ketuk kartu di koleksi untuk menambah, atau pakai “Isi otomatis”.</p>}
             {sorted.map((id) => (
               <DeckRow key={id} id={id} n={counts[id]} onRemove={remove} onInfo={setInfo} />
@@ -377,7 +389,7 @@ export default function DeckBuilder({ onBack }) {
               <Trash2 size={14} />
             </button>
           </div>
-          <div className="flex gap-2">
+          <div className="sticky bottom-0 z-10 -mx-3 -mb-3 flex gap-2 bg-[#eef1f9] px-3 pb-3 pt-2 shadow-[0_-6px_8px_-6px_rgba(0,0,0,.25)] lg:static lg:m-0 lg:p-0 lg:shadow-none">
             <button className={clsx(BTN_PINK, 'h-11 flex-1')} onClick={save} disabled={!dirty && isSaved}>
               <Save size={15} /> Simpan
             </button>

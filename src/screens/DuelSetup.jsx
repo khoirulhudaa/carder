@@ -15,11 +15,13 @@ import { RETIRED_CARDS, getPendant } from '../data/pendants.js';
 const GAP = 8;
 const MIN_SCALE = 0.8; // kartu tidak dikecilkan di bawah ini; selebihnya digulir
 const MAX_SCALE = 1.6;
+const MOBILE_TARGET = 0.75; // di HP kartu dibuat sekitar 75% ukuran aslinya, jumlah kolom menyesuaikan lebar
 
 // Semua kartu deck. Di desktop ukurannya disesuaikan agar muat; jika terlalu banyak, bisa digulir.
 function DeckCards({ ids }) {
   const boxRef = useRef(null);
   const [fit, setFit] = useState(null);
+  const [gutter, setGutter] = useState(0); // lebar scrollbar yang dicadangkan; disalin ke sisi kiri supaya konten tepat di tengah
 
   // kartu kembar digabung dan diurutkan dari biaya termurah
   const counts = ids.reduce((m, id) => m.set(id, (m.get(id) || 0) + 1), new Map());
@@ -30,12 +32,24 @@ function DeckCards({ ids }) {
     const box = boxRef.current;
     const calc = () => {
       const card = box.querySelector('[data-card]');
-      if (!card || !window.matchMedia('(min-width: 1024px)').matches) { setFit(null); return; }
+      if (!card) { setFit(null); return; }
       const w = card.offsetWidth;
       const h = card.offsetHeight;
-      const W = box.clientWidth;
+      const sb = Math.max(0, box.offsetWidth - box.clientWidth);
+      setGutter(sb);
+      const W = box.clientWidth - sb; // area konten setelah gutter kiri + kanan
       const H = box.clientHeight;
-      if (!w || !h || !W || !H) return;
+      if (!w || !h || !W) return;
+
+      // HP / tablet: kolom diisi penuh selebar panel (kartu diperkecil sedikit), tanpa ruang kosong di samping.
+      // Halaman yang menggulir, jadi tinggi tidak membatasi.
+      if (!window.matchMedia('(min-width: 1024px)').matches) {
+        const cols = Math.max(2, Math.min(Math.max(total, 2), Math.round((W + GAP) / (w * MOBILE_TARGET + GAP))));
+        const scale = Math.min(MAX_SCALE, (W - GAP * (cols - 1)) / (cols * w));
+        if (scale > 0) setFit({ scale, cols, w: w * scale, h: h * scale });
+        return;
+      }
+      if (!H) return;
 
       let best = null;
       for (let cols = 1; cols <= total; cols += 1) {
@@ -47,7 +61,9 @@ function DeckCards({ ids }) {
       // terlalu banyak kartu: pakai skala minimum dan biarkan menggulir
       if (!best || best.scale < MIN_SCALE) {
         const cols = Math.max(1, Math.min(total, Math.floor((W + GAP) / (w * MIN_SCALE + GAP))));
-        best = { scale: MIN_SCALE, cols };
+        // jumlah kolom dibulatkan ke bawah, jadi kartu dibesarkan sedikit agar kolom mengisi penuh lebar (tanpa sisa di kiri/kanan)
+        const fill = (W - GAP * (cols - 1)) / (cols * w);
+        best = { scale: Math.min(MAX_SCALE, Math.max(MIN_SCALE, fill)), cols };
       }
 
       setFit({ scale: best.scale, cols: best.cols, w: w * best.scale, h: h * best.scale });
@@ -62,7 +78,7 @@ function DeckCards({ ids }) {
     <div
       ref={boxRef}
       className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overflow-x-hidden"
-      style={{ scrollbarGutter: 'stable' }}
+      style={{ scrollbarGutter: 'stable', paddingLeft: gutter }}
     >
       <div
         className="flex flex-wrap justify-center gap-2 lg:min-h-full lg:content-center"
