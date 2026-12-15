@@ -63,7 +63,7 @@ function PrizeBar({ g, side, flyers }) {
   const list = g.players[side].prizes || [];
   const pending = new Set(flyers.filter((f) => f.scorer === side).map((f) => f.index));
   return (
-    <div className="flex items-center justify-center gap-1">
+    <div className="flex items-center justify-start gap-1 lg:justify-center">
       {Array.from({ length: KO_TO_WIN }, (_, i) => {
         const id = list[i];
         const filled = id && !pending.has(i);
@@ -113,12 +113,12 @@ function Flyer({ f }) {
 }
 
 // TCG Live-style player label: hexagon bar (blue = you, red = opponent) + LP + resources
-function PlayerBar({ g, side, floats, flash, active, flyers }) {
+function PlayerBar({ g, side, floats, flash, active, flyers, className, pendantRow }) {
   const p = g.players[side];
   const pct = Math.max(0, Math.min(100, (p.lp / START_LP) * 100));
   const me = side === 'player';
   return (
-    <div data-fx={`${side}:lp`} className={clsx('relative flex items-center gap-2 rounded-md lg:absolute lg:z-10 lg:w-56 lg:flex-col lg:items-stretch lg:gap-1', me ? 'lg:left-3 lg:top-3' : 'lg:bottom-[4.75rem] lg:right-3', flash && `fx-${flash}`)}>
+    <div data-fx={`${side}:lp`} className={clsx('relative flex items-center gap-2 rounded-md lg:absolute lg:z-10 lg:w-56 lg:flex-col lg:items-stretch lg:gap-1', me ? 'lg:left-3 lg:top-3' : 'lg:bottom-[4.75rem] lg:right-3', flash && `fx-${flash}`, className)}>
       <div className={clsx('tcg-hex-tag min-w-0 flex-1 flex-col !items-stretch !gap-0.5 !py-1', me ? 'is-me' : 'is-foe', active && 'brightness-125')}>
         <div className="flex items-center gap-2 mb-1.5">
           <span className={clsx(BADGE_BLUE, 'min-w-0 truncate text-xs sm:text-sm')}>{g.names[side]}</span>
@@ -129,8 +129,9 @@ function PlayerBar({ g, side, floats, flash, active, flyers }) {
         <div className="h-1.5 overflow-hidden rounded-full bg-black/40">
           <motion.div className="h-full bg-gradient-to-r from-yellow-200 to-yellow-400" animate={{ width: `${pct}%` }} transition={{ duration: 0.5 }} />
         </div>
-        <div className="mt-1.5">
+        <div className="mt-1.5 flex items-center gap-2 lg:block">
           <PrizeBar g={g} side={side} flyers={flyers} />
+          {pendantRow}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2 rounded-full border border-white/30 bg-black/50 px-2.5 py-1 text-[10px] text-white sm:text-xs lg:justify-between">
@@ -314,6 +315,29 @@ function PendantColumn({ g, side, flash, onPendant, onHover }) {
           className={clsx('relative shrink-0', pendants[i] && flash[`${side}:pd:${pendants[i]}`] && 'pd-proc')}
           onMouseEnter={() => pendants[i] && onHover?.(pendants[i])}
           onMouseLeave={() => onHover?.(null)}
+        >
+          <PendantBox
+            id={pendants[i]}
+            size={`calc(${u} * ${PENDANT_SLOT})`}
+            onClick={pendants[i] ? () => onPendant(pendants[i], side) : undefined}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// HP: pendant berjejar satu baris di sebelah slot hadiah (di desktop tetap di papan: PendantColumn)
+function PendantRow({ g, side, flash, onPendant, onHover }) {
+  const pendants = g.players[side].pendants || [];
+  const u = 'var(--u, 12px)';
+  return (
+    <div className="flex shrink-0 items-center" style={{ gap: `calc(${u} * ${PENDANT_GAP})` }}>
+      {Array.from({ length: MAX_PENDANTS }, (_, i) => (
+        <div
+          key={i}
+          data-pendant={`${side}:${pendants[i]}`}
+          className={clsx('relative shrink-0', pendants[i] && flash[`${side}:pd:${pendants[i]}`] && 'pd-proc')}
         >
           <PendantBox
             id={pendants[i]}
@@ -1498,13 +1522,15 @@ export default function Duel({ config, onExit, onRematch }) {
       <div className="relative flex justify-center">
         {slotEl(ACTIVE)}
         <BoonColumn g={g} side={side} onDetail={setBoonDetail} />
-        <PendantColumn
-          g={g}
-          side={side}
-          flash={flash}
-          onPendant={(id, sd) => setPendantDetail({ id, side: sd })}
-          onHover={(id) => setHover(id ? { pendantId: id, side } : null)}
-        />
+        {!isMobile && (
+          <PendantColumn
+            g={g}
+            side={side}
+            flash={flash}
+            onPendant={(id, sd) => setPendantDetail({ id, side: sd })}
+            onHover={(id) => setHover(id ? { pendantId: id, side } : null)}
+          />
+        )}
       </div>
     );
     // bench slightly fanned (opponent mirrored); spacing stays fixed
@@ -1581,7 +1607,15 @@ export default function Duel({ config, onExit, onRematch }) {
         <div className="duel-stage" aria-hidden><HexField /></div>
         {/* ===== opponent zone (red) ===== */}
         <div className="duel-zone is-foe flex-1 min-h-0 !items-stretch !justify-end gap-1 px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4">
-          <PlayerBar g={g} side="enemy" flyers={flyers} floats={floats.filter((f) => f.key === 'enemy:lp')} flash={flash['enemy:lp']} active={g.active === 'enemy' && !g.winner} />
+          <PlayerBar
+            g={g}
+            side="enemy"
+            flyers={flyers}
+            floats={floats.filter((f) => f.key === 'enemy:lp')}
+            flash={flash['enemy:lp']}
+            active={g.active === 'enemy' && !g.winner}
+            pendantRow={isMobile ? <PendantRow g={g} side="enemy" flash={flash} onPendant={(id, sd) => setPendantDetail({ id, side: sd })} /> : null}
+          />
           <Strip g={g} side="enemy" onInspect={inspect} />
           {renderSide('enemy')}
           <EnemyHand count={g.players.enemy.hand.length} width={sideWidth} cards={g.players.player.peekHand === g.turn ? g.players.enemy.hand : null} />
@@ -1604,14 +1638,14 @@ export default function Duel({ config, onExit, onRematch }) {
                 <TurnTimer deadline={net.deadline} mine={net.waitingFor?.side === 'player'} />
               </div>
             )}
-            <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/25 bg-[#0a1c4a]/75 p-1 shadow-[0_8px_24px_rgba(0,0,0,.45)] backdrop-blur-md lg:gap-1 lg:p-1.5">
+            <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/25 bg-[#0a1c4a]/75 p-0.5 shadow-[0_8px_24px_rgba(0,0,0,.45)] backdrop-blur-md lg:gap-1 lg:p-1.5">
               <button
-                className="grid h-8 w-8 place-items-center rounded-full text-white/85 transition hover:bg-white/15 active:scale-95 lg:hidden"
+                className="grid h-6 w-6 place-items-center rounded-full text-white/85 transition hover:bg-white/15 active:scale-95 lg:hidden"
                 onClick={() => setShowLog(true)}
                 aria-label="Log"
                 title="Duel log"
               >
-                <ScrollText size={15} />
+                <ScrollText className="h-3 w-3" />
               </button>
               <button
                 className={clsx('hidden h-9 w-9 place-items-center rounded-full transition hover:bg-white/15 active:scale-95 lg:grid', showSide ? 'bg-white/15 text-white' : 'text-white/85')}
@@ -1623,17 +1657,17 @@ export default function Duel({ config, onExit, onRematch }) {
                 {showSide ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
               </button>
               <button
-                className="grid h-8 w-8 place-items-center rounded-full text-red-200 transition hover:bg-red-500/30 active:scale-95 lg:h-9 lg:w-9"
+                className="grid h-6 w-6 place-items-center rounded-full text-red-200 transition hover:bg-red-500/30 active:scale-95 lg:h-9 lg:w-9"
                 onClick={() => setConfirmQuit(true)}
                 aria-label="Concede"
                 title="Concede"
               >
-                <Flag size={15} />
+                <Flag className="h-3 w-3 lg:h-[15px] lg:w-[15px]" />
               </button>
-              <span className="mx-0.5 h-5 w-px bg-white/20 lg:h-6" aria-hidden />
+              <span className="mx-0.5 h-4 w-px bg-white/20 lg:h-6" aria-hidden />
               <button
                 className={clsx(
-                  'h-8 rounded-full px-3 text-xs font-extrabold uppercase tracking-wide transition active:scale-95 disabled:cursor-not-allowed lg:h-10 lg:px-5 lg:text-sm',
+                  'h-6 rounded-full px-2.5 text-[10px] font-extrabold uppercase tracking-wide transition active:scale-95 disabled:cursor-not-allowed lg:h-10 lg:px-5 lg:text-sm',
                   myTurn && !mode && !g.promote
                     ? 'bg-gradient-to-b from-yellow-200 to-yellow-400 text-slate-900 shadow-[0_0_18px_rgba(250,204,21,.6)] hover:brightness-110'
                     : 'bg-white/10 text-white/40',
@@ -1674,6 +1708,8 @@ export default function Duel({ config, onExit, onRematch }) {
               floats={floats.filter((f) => f.key === 'player:lp')}
               flash={flash['player:lp']}
               active={myTurn}
+              className="max-lg:min-w-0 max-lg:flex-1"
+              pendantRow={isMobile ? <PendantRow g={g} side="player" flash={flash} onPendant={(id, sd) => setPendantDetail({ id, side: sd })} /> : null}
             />
 
             <EnergyZone
