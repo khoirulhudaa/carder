@@ -101,7 +101,7 @@ export default function App() {
     bgm.setBase(screen === 'duel' ? 'tense' : 'menu');
   }, [screen]);
 
-  if (status !== 'loading') {
+  if (status === 'loading') {
     return <LoadingScreen />;
   }
   if (status !== 'authed') return <Login />;
