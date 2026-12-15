@@ -34,16 +34,25 @@ export default function OnlineLobby({ onBack, onDeck }) {
   useEffect(() => {
     const s = getSocket();
     const onUp = () => { setConnected(true); setError(''); };
-    const onDown = () => {
+    const onDown = (reason) => {
+      console.warn('[duel] terputus:', reason);
       setConnected(false);
       // antrean / room di server ikut hilang saat koneksi putus
       if (['queue', 'host', 'busy'].includes(statusRef.current)) setStatus('idle');
     };
-    const onFail = (err) => setError(err.message === 'Belum login' ? 'Sesi habis, silakan login ulang' : 'Tidak bisa terhubung ke server duel');
+    const onFail = (err) => {
+      console.error('[duel] gagal konek:', err.message, err.description, err.context?.status);
+      setError(err.message === 'Belum login'
+        ? 'Sesi habis, silakan login ulang'
+        : `Tidak bisa terhubung ke server duel (${err.message})`);
+    };
+
+    // bagian ini yang hilang
     setConnected(s.connected);
     s.on('connect', onUp);
     s.on('disconnect', onDown);
     s.on('connect_error', onFail);
+
     return () => {
       s.off('connect', onUp);
       s.off('disconnect', onDown);

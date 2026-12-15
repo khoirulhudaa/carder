@@ -344,7 +344,8 @@ export function attachDuelServer(httpServer, {
       if (!user) throw new Error('no user');
       socket.data.user = { id: String(user._id), name: user.name };
       next();
-    } catch {
+    } catch (err) {
+      console.error('[duel] auth gagal:', err.message, socket.handshake.headers.origin);
       next(new Error('Belum login'));
     }
   });

@@ -2,8 +2,9 @@ node_modules/
 dist/
 build/
 .env
+*.zip
 .env.*
 !.env.example
-
+.git
 server/node_modules/
 server/.env
