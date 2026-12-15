@@ -66,7 +66,7 @@ function guardCheck(s, side, slot) {
   const m = p.monsters[slot];
   const pd = pdWith(p, 'guardShield')[0];
   if (!m || !pd || m.guardUsed || isShielded(s, side, slot)) return;
-  const line = CARDS[m.id].hp > 100 ? 100 : 50;
+  const line = CARDS[m.id].hp > 120 ? 100 : 50; // base HP di atas 120 -> ambang 100; selain itu -> 50
   if (m.hp >= line) return;
   m.guardUsed = true;
   m.pdShield = s.active === side ? s.turn + 1 : s.turn + 2;
