@@ -279,3 +279,19 @@ export const PENDANTS = [
 
 export const PENDANT_MAP = Object.fromEntries(PENDANTS.map((p) => [p.id, p]));
 export const getPendant = (id) => (id ? PENDANT_MAP[id] || null : null);
+
+// Muat semua gambar pendant di latar belakang supaya sudah ada di cache browser saat
+// Deck Builder / pemilih pendant / layar duel dibuka (gambar langsung tampil, tanpa jeda).
+// Otomatis jalan sekali saat file ini dimuat; aman dipanggil di server (tanpa Image).
+const warm = [];
+export function preloadPendantImages() {
+  if (typeof Image === 'undefined' || warm.length) return;
+  PENDANTS.forEach((p) => {
+    if (!p.img) return;
+    const im = new Image();
+    im.decoding = 'async';
+    im.src = p.img;
+    warm.push(im); // simpan referensi supaya tidak dibuang sebelum selesai dimuat
+  });
+}
+preloadPendantImages();

@@ -11,6 +11,7 @@ export { MAX_PENDANTS };
 // Tanpa id -> slot kosong bertanda "+".
 export default function PendantBox({ id, size = 48, onClick, onMouseEnter, onMouseLeave, selected, dim, className }) {
   const p = getPendant(id);
+  const [bad, setBad] = useState(null); // src gambar yang gagal dimuat; hanya saat itu emoji dipakai
   const k = (f) => (typeof size === 'number' ? size * f : `calc(${size} * ${f})`);
   return (
     <div
@@ -29,16 +30,19 @@ export default function PendantBox({ id, size = 48, onClick, onMouseEnter, onMou
           className="absolute inset-0 overflow-hidden rounded-[18%]"
           style={{ outline: selected ? '2px solid #fde047' : undefined, outlineOffset: selected ? 2 : undefined }}
         >
-          <span className="absolute inset-0 grid place-items-center" style={{ fontSize: k(0.55) }}>{p.icon}</span>
-          {p.img && (
+          {p.img && bad !== p.img ? (
+            // gambar langsung dirender (sudah dimuat lebih awal oleh preloadPendantImages), tanpa emoji dulu
             <img
               src={p.img}
               alt={p.name}
               draggable={false}
-              onLoad={(e) => { if (e.currentTarget.previousSibling) e.currentTarget.previousSibling.style.display = 'none'; }}
-              onError={(e) => { e.currentTarget.style.display = 'none'; }}
+              decoding="sync"
+              onError={() => setBad(p.img)}
               className="absolute inset-0 h-full w-full object-cover"
             />
+          ) : (
+            // emoji hanya untuk pendant tanpa gambar, atau kalau file gambarnya gagal dimuat
+            <span className="absolute inset-0 grid place-items-center" style={{ fontSize: k(0.55) }}>{p.icon}</span>
           )}
         </div>
       ) : (

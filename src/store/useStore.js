@@ -7,8 +7,19 @@ import { setMuted } from '../lib/sfx.js';
 
 export const SELL_VALUE = { C: 10, R: 30, E: 80, L: 250 };
 
-// kartu baru yang diberikan sekali ke semua pemain
+// kartu baru yang diberikan sekali ke semua pemain: masuk koleksi DAN deck aktif
 const NEW_CARDS = ['trn_kabut', 'trn_tirai', 'trn_jernih'];
+// hadiah kartu yang masuk koleksi saja (deck tidak diubah)
+const GIFT_CARDS = ['trn_kronos', 'trn_gema', 'trn_arloji'];
+const GRANTS = [...NEW_CARDS, ...GIFT_CARDS];
+
+// id yang sudah pernah diberikan ke akun ini. Akun lama (grantedNew = true, belum punya
+// grantedCards) sudah menerima NEW_CARDS, jadi hanya kartu hadiah yang baru yang menyusul.
+const grantedOf = (s) => new Set(s.grantedCards || (s.grantedNew ? NEW_CARDS : []));
+const pendingGrants = (s) => {
+  const done = grantedOf(s);
+  return GRANTS.filter((id) => CARDS[id] && !done.has(id));
+};
 
 // jumlah kartu awal per elemen (termasuk netral), masing-masing 1 salinan
 // koin awal untuk akun baru
@@ -51,14 +62,16 @@ function buildStarter(el) {
 // beri kartu ke koleksi (penuh sesuai batas salinan) dan masukkan ke deck aktif
 // dengan menukar kartu non-monster dari belakang, supaya jumlah kartu deck tidak berubah
 function withNewCards(s) {
+  const fresh = pendingGrants(s); // hanya kartu yang belum pernah diberikan ke akun ini
   const collection = { ...s.collection };
-  NEW_CARDS.forEach((id) => {
-    if (CARDS[id]) collection[id] = Math.max(collection[id] || 0, copyLimit(CARDS[id]));
+  fresh.forEach((id) => {
+    collection[id] = Math.max(collection[id] || 0, copyLimit(CARDS[id]));
   });
 
+  const freshDeck = fresh.filter((id) => NEW_CARDS.includes(id));
   const decks = s.decks.map((d) => {
     if (d.id !== s.activeDeck) return d;
-    const toAdd = NEW_CARDS.filter((id) => CARDS[id] && !d.cards.includes(id));
+    const toAdd = freshDeck.filter((id) => !d.cards.includes(id));
     if (!toAdd.length) return d;
     const cards = [...d.cards];
     for (const id of toAdd) {
@@ -72,7 +85,7 @@ function withNewCards(s) {
     return { ...d, cards };
   });
 
-  return { collection, decks, grantedNew: true };
+  return { collection, decks, grantedNew: true, grantedCards: [...new Set([...grantedOf(s), ...fresh])] };
 }
 
 // preferensi suara milik perangkat, bukan milik akun
@@ -80,7 +93,7 @@ const MUTE_KEY = 'elementra-muted';
 const readMuted = () => { try { return localStorage.getItem(MUTE_KEY) === '1'; } catch { return false; } };
 
 // field yang disimpan ke akun
-export const SAVE_FIELDS = ['started', 'gold', 'collection', 'decks', 'activeDeck', 'grantedNew', 'stats', 'packsOpened', 'xp', 'level'];
+export const SAVE_FIELDS = ['started', 'gold', 'collection', 'decks', 'activeDeck', 'grantedNew', 'grantedCards', 'stats', 'packsOpened', 'xp', 'level'];
 export const snapshot = (s) => Object.fromEntries(SAVE_FIELDS.map((k) => [k, s[k]]));
 
 const initial = {
@@ -92,6 +105,7 @@ const initial = {
   decks: [],
   activeDeck: null,
   grantedNew: false,
+  grantedCards: null, // id kartu hadiah yang sudah diberikan (null = akun lama, lihat grantedOf)
   stats: { wins: 0, losses: 0, streak: 0, best: 0 },
   packsOpened: 0,
 };
@@ -157,7 +171,7 @@ export const useStore = create((set, get) => ({
       return { collection: c };
     }),
 
-  grantNewCards: () => set((s) => (s.started && !s.grantedNew ? withNewCards(s) : {})),
+  grantNewCards: () => set((s) => (s.started && pendingGrants(s).length ? withNewCards(s) : {})),
 
   buyPack: (element = null) => {
     const s = get();
