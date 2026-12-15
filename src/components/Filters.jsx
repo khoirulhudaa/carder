@@ -81,7 +81,7 @@ export function FilterBar({ f }) {
           Punya saja
         </button>
 
-        <label className="chip filter-search h-8 min-w-0 flex-1 gap-1.5">
+        <label className="chip filter-search h-8 hover!:bg-white min-w-0 flex-1 gap-1.5">
           <Search size={13} className="shrink-0 opacity-60" />
           <input
             value={f.q}
