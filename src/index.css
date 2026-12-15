@@ -450,38 +450,34 @@
   @keyframes pdRing { 0%{opacity:1; transform:scale(1)} 100%{opacity:0; transform:scale(1.7)} }
   @media (prefers-reduced-motion: reduce) { .pd-proc, .pd-proc::after { animation: none; } }
 
-  /* ===== BARRIER pendant: kubah hexagon sci-fi ===== */
+  /* ===== BARRIER pendant: lapisan perisai seukuran kartu (di dalam kotak kartu) ===== */
   .pd-bubble {
-    position: absolute; inset: -14% -9% -3% -9%; z-index: 20; pointer-events: none;
-    border-radius: 50% 50% 6% 6% / 62% 62% 6% 6%;
+    position: absolute; inset: 0; z-index: 20; pointer-events: none;
+    border-radius: 0.5em;
     overflow: hidden;
-    border: 2px solid rgba(140, 230, 255, 1);
+    border: 0.14em solid rgba(150, 232, 255, .95);
     background:
-      /* pola hexagon rapat */
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'><path d='M14 2l12 7v14l-12 7L2 23V9z M14 30l12 7v10 M14 30L2 37v10' fill='none' stroke='%23bff3ff' stroke-opacity='.7' stroke-width='1.2'/></svg>") 0 0 / 16px 28px,
-      /* kaca biru dengan tepi lebih terang */
-      radial-gradient(ellipse at 50% 45%, rgba(40,150,255,.06) 40%, rgba(60,180,255,.22) 75%, rgba(120,225,255,.5) 100%),
-      radial-gradient(ellipse at 28% 18%, rgba(255,255,255,.45), transparent 45%);
-    box-shadow: 0 0 18px 4px rgba(56,189,248,.7), inset 0 0 26px rgba(120,225,255,.65);
+      /* pola hexagon tipis */
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'><path d='M14 2l12 7v14l-12 7L2 23V9z M14 30l12 7v10 M14 30L2 37v10' fill='none' stroke='%23bff3ff' stroke-opacity='.55' stroke-width='1.2'/></svg>") 0 0 / 1.3em 2.3em,
+      /* kaca biru bening, tepi sedikit lebih terang */
+      linear-gradient(160deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,0) 32%),
+      linear-gradient(180deg, rgba(70,180,255,.16), rgba(40,140,255,.10) 60%, rgba(70,180,255,.22));
+    box-shadow: 0 0 0.9em 0.15em rgba(56,189,248,.65), inset 0 0 0.9em rgba(140,230,255,.7);
     animation: bubblePulse 2s ease-in-out infinite;
   }
-  /* garis cahaya yang menyapu */
+  /* garis cahaya yang menyapu permukaan kartu */
   .pd-bubble::before {
-    content: ''; position: absolute; top: 0; bottom: 0; width: 35%;
-    background: linear-gradient(100deg, transparent, rgba(255,255,255,.6), transparent);
+    content: ''; position: absolute; top: -10%; bottom: -10%; width: 35%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent);
+    transform: skewX(-12deg);
     animation: bubbleSweep 2.6s ease-in-out infinite;
-  }
-  /* cincin dasar kubah */
-  .pd-bubble::after {
-    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 7%;
-    background: linear-gradient(180deg, rgba(170,240,255,.95), rgba(40,150,255,.65));
   }
   /* kilat saat menahan serangan */
   .pd-bubble.is-hit { animation: bubbleHit .45s ease-out, bubblePulse 2s ease-in-out infinite; }
   @keyframes bubblePulse { 50% { opacity: .85; } }
   @keyframes bubbleSweep { 0% { left: -40%; } 60%, 100% { left: 110%; } }
   @keyframes bubbleHit {
-    0%   { filter: brightness(2.6) saturate(1.4); box-shadow: 0 0 30px 10px rgba(255,255,255,.9), inset 0 0 40px rgba(255,255,255,.9); }
+    0%   { filter: brightness(2.4) saturate(1.4); box-shadow: 0 0 1.4em 0.4em rgba(255,255,255,.9), inset 0 0 1.6em rgba(255,255,255,.9); }
     100% { filter: none; }
   }
   @media (prefers-reduced-motion: reduce) { .pd-bubble, .pd-bubble::before, .pd-bubble.is-hit { animation: none; } }

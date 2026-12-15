@@ -637,9 +637,9 @@ function BoardCard({ inst, side, bubble, selected, targetable, flash, attack, on
             {inst.energy.map((t, i) => <EnergyIcon key={i} type={t} />)}
           </div>
         )}
+        {/* barrier pendant: lapisan perisai seukuran kartu */}
+        {bubble && <span aria-hidden className={clsx('pd-bubble', flash === 'dmg' && 'is-hit')} />}
       </CardFit>
-
-      {bubble && <span aria-hidden className={clsx('pd-bubble', flash === 'dmg' && 'is-hit')} />}
 
       {/* status icons: column on the card's left edge */}
       {badges.length > 0 && (
