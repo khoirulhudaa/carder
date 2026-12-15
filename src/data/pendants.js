@@ -117,7 +117,7 @@ const PENDANT_IMG = {
   pd_mosslocket: 54, pd_embercoal: 55,
   pd_ribbon: 56, pd_buckler: 57, pd_whistle: 58, pd_candle: 59,
   pd_komandan: 60,        
-  pd_stormhorn: 61, pd_mirrorshard: 62,
+  pd_stormhorn: 61, pd_mirrorshard: 62, pd_bastion: 63, pd_sigil: 64
 };
 
 const P = (id, name, rank, icon, flavor, rules, procs) => ({
