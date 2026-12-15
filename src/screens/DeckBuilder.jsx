@@ -114,6 +114,12 @@ export default function DeckBuilder({ onBack }) {
     };
   }, [showAb]);
 
+  useEffect(() => {
+    list.slice(pageNo * PAGE, (pageNo + 1) * PAGE).forEach((c) => {
+      if (c.img) new Image().src = `/thumbs${c.img.replace(/\.\w+$/, '.webp')}`;
+    });
+  }, [pageNo, sig]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const counts = useMemo(() => countIds(cur.cards), [cur.cards]);
   const base = validateDeck(cur.cards, collection);
   const check = cur.cards.length > DECK_MAX
