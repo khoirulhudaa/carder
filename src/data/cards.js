@@ -1118,6 +1118,7 @@ const TRAINER_IMG = {
   trn_kartografer: 98,     // Pathfinder Orin
   trn_kabut: 99, trn_tirai: 100, trn_jernih: 101,
   trn_kronos: 102, trn_gema: 103, trn_arloji: 104,
+  trn_logistik: 105, trn_arsip: 106, trn_kurir: 107,
 };
 
 LIST.forEach((c) => {
