@@ -453,15 +453,15 @@ const onClickCapture = (e) => {
 };
 
   return (
-    <div className="page-root flex justify-center items-center no-select relative h-screen w-screen overflow-hidden text-white">
+    <div className="page-root flex justify-center items-center no-select relative h-dvh w-screen overflow-hidden text-white">
       <img src="/bg3.jpg" alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#2a3578]/85 via-[#4a5aa8]/65 to-[#1c2560]/90" />
 
-      <div className="absolute h-screen flex justify-center items-center inset-0 z-10 overflow-y-auto overflow-x-hidden">
+      <div className="absolute inset-0 z-10 flex h-dvh items-center justify-center overflow-x-hidden max-sm:overflow-y-hidden sm:overflow-y-auto">
         <div className="mx-auto flex min-h-[94vh] max-sm:h-full max-sm:min-h-0 bg-white/20 w-full max-w-7xl flex-col px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4">
-          <main className="flex flex-1 flex-col py-2 sm:py-3">
+            <main className="flex min-h-0 flex-1 flex-col py-2 sm:py-3">
             {/* tab dan info pemain: sejajar, bentuk dan gaya sama */}
-            <div className="mb-2 flex flex-col gap-2 md:flex-row md:justify-between">
+            <div className="mb-2 flex shrink-0 flex-col gap-2 md:flex-row md:justify-between">
               <nav className={clsx(STRIP, 'md:flex-1')}>
                 {TABS.map(({ id, label }) => (
                   <button
@@ -519,7 +519,7 @@ const onClickCapture = (e) => {
             </div>
 
             {/* kotak menu: mobile = carousel, sm+ = layout asli (grid atas + baris bawah) */}
-            <div className="relative flex min-h-0 flex-1 flex-col max-sm:mt-4">
+            <div className="relative flex min-h-0 flex-1 flex-col max-sm:mt-2">
               <div
                 ref={scroller}
                 onPointerDown={onPointerDown}
@@ -528,7 +528,7 @@ const onClickCapture = (e) => {
                 onPointerCancel={endDrag}
                 onClickCapture={onClickCapture}
                 className={clsx(
-                  'flex min-h-0 flex-1 items-stretch gap-2 overflow-x-auto overflow-y-hidden px-[14vw] max-sm:py-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+                  'flex min-h-0 flex-1 items-stretch gap-2 overflow-x-auto overflow-y-hidden px-[14vw] max-sm:py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
                   'max-sm:cursor-grab max-sm:active:cursor-grabbing',
                   dragging ? 'snap-none' : 'snap-x snap-mandatory',
                   'sm:cursor-auto sm:snap-none sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-visible sm:p-0',
@@ -592,7 +592,7 @@ const onClickCapture = (e) => {
               </div>
 
               {/* pagination kotak (mobile saja) */}
-              <div className="flex justify-center gap-2 pb-1 pt-2 sm:hidden" role="tablist" aria-label="Posisi menu">
+              <div className="flex shrink-0 justify-center gap-2 pb-1 pt-2 sm:hidden" role="tablist" aria-label="Posisi menu">
                 {Array.from({ length: count }, (_, i) => (
                   <button
                     key={i}
