@@ -257,7 +257,9 @@ export default function DeckBuilder({ onBack }) {
             ref={scrollRef}
             className={clsx('bg-[#eef1f9] lg:min-h-0 lg:flex-1 lg:overflow-y-auto', pages > 1 && 'pb-16')}
           >
-            <MemoGrid items={gridItems} onPick={add} onInfo={setInfo} />
+            <div className="deck-grid">
+              <MemoGrid items={gridItems} onPick={add} onInfo={setInfo} />
+            </div>
             {list.length === 0 && <p className="p-8 text-center text-sm text-white/70">Tidak ada kartu yang cocok.</p>}
           </div>
 

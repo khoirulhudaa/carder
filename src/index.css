@@ -296,6 +296,13 @@
     .duel-stage { top: -30%; left: -20%; right: -20%; }
   }
 
+  @media (max-width: 1023px) {
+    .deck-grid .grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 0.5rem !important;
+    }
+  }
+
   /* hexagon sungguhan, bergelombang sekali saat render */
   .hex-field {
     position: absolute; inset: 0; overflow: hidden;

@@ -121,16 +121,21 @@ function PlayerBar({ g, side, floats, flash, active, flyers, className, pendantR
   return (
     <div data-fx={`${side}:lp`} className={clsx('relative flex items-center gap-2 rounded-md lg:absolute lg:z-10 lg:w-56 lg:flex-col lg:items-stretch lg:gap-1', mir && 'max-lg:flex-row-reverse', me ? 'lg:left-3 lg:top-3' : 'lg:bottom-[4.75rem] lg:right-3', flash && `fx-${flash}`, className)}>
       <div className={clsx('tcg-hex-tag min-w-0 flex-1 flex-col !items-stretch !gap-0.5 !py-1', me ? 'is-me' : 'is-foe', active && 'brightness-125')}>
-        <div className={clsx('mb-1.5 flex items-center gap-2', mir && 'max-lg:flex-row-reverse')}>
+        {/* nama + LP: lawan di paling bawah */}
+        <div className={clsx('flex items-center gap-2', me ? 'mb-1.5' : 'order-3 mt-1.5')}>
           <span className={clsx(BADGE_BLUE, 'min-w-0 truncate text-xs sm:text-sm')}>{g.names[side]}</span>
-          <span className={clsx(BADGE_BLUE, 'ml-auto text-sm tabular-nums sm:text-sm', mir && 'max-lg:ml-0 max-lg:mr-auto')}>
+          <span className={clsx(BADGE_BLUE, 'ml-auto text-sm tabular-nums sm:text-sm')}>
             {p.lp} <span className="relative top-[0.3px] text-[11px] font-bold opacity-80">LP</span>
           </span>
         </div>
-        <div className={clsx('flex h-1.5 overflow-hidden rounded-full bg-black/40', mir && 'max-lg:justify-end')}>
+
+        {/* bar darah: lawan di tengah */}
+        <div className={clsx('flex h-1.5 overflow-hidden rounded-full bg-black/40', !me && 'order-2')}>
           <motion.div className="h-full bg-gradient-to-r from-yellow-200 to-yellow-400" animate={{ width: `${pct}%` }} transition={{ duration: 0.5 }} />
         </div>
-        <div className={clsx('mt-1.5 flex items-center gap-2 lg:block', mir && 'max-lg:flex-row-reverse')}>
+
+        {/* slot hadiah + pendant: lawan di paling atas */}
+        <div className={clsx('flex items-center gap-2 lg:block', me ? 'mt-1.5' : 'order-1 mb-1.5 max-lg:flex-row-reverse')}>
           <PrizeBar g={g} side={side} flyers={flyers} />
           {pendantRow}
         </div>
