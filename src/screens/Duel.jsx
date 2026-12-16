@@ -154,7 +154,7 @@ function PlayerBar({ g, side, floats, flash, active, flyers, className, pendantR
 const ENERGY_SIZE = 'max(40px, calc(var(--u, 12px) * 4.5))'; // big orb (min 40px di HP)
 const NEXT_SIZE = 'max(18px, calc(var(--u, 12px) * 2))'; // small circle
 
-function EnergyZone({ g, side, active, armed, onPick, onDragStart, onDragEnd }) {
+function EnergyZone({ g, side, active, armed, onPick, onDragStart, onDragEnd, handButton }) {
   const p = g.players[side];
   const me = side === 'player';
   const ready = me && active && !!p.energyNext && !p.attached;
@@ -162,49 +162,51 @@ function EnergyZone({ g, side, active, armed, onPick, onDragStart, onDragEnd }) 
   const title = p.attached ? 'Energy already attached' : ready ? 'Drag or tap to attach energy' : 'Energy zone';
   return (
     <div
-      data-fx={`${side}:energy`}
       className={clsx(
-        'relative shrink-0 lg:absolute lg:z-10',
+        'relative flex shrink-0 flex-col items-center gap-1 lg:absolute lg:z-10',
         me ? 'lg:bottom-4 lg:right-4' : 'lg:left-4 lg:top-4',
       )}
-      style={{ width: ENERGY_SIZE, height: ENERGY_SIZE }}
     >
-      <button
-        disabled={!ready}
-        draggable={ready}
-        onClick={onPick}
-        onDragStart={(e) => {
-          e.dataTransfer.setData('text/plain', 'energy');
-          e.dataTransfer.effectAllowed = 'move';
-          onDragStart?.();
-        }}
-        onDragEnd={onDragEnd}
-        aria-label="Energy zone"
-        title={title}
-        className={clsx(
-          'grid h-full w-full overflow-hidden place-items-center rounded-full border bg-slate-900/70',
-          ready ? 'cursor-grab border-yellow-300/80' : 'border-white/40',
-          armed && 'ring-1 ring-yellow-300',
-        )}
-      >
-        {p.energyNext && !p.attached ? (
-          <span className="block h-[84%] w-[84%] [&>*]:!h-full [&>*]:!w-full">
-            <EnergyIcon type={p.energyNext} size="lg" />
-          </span>
-        ) : null}
-      </button>
-
-      {next && (
-        <span
-          className="pointer-events-none absolute grid place-items-center overflow-hidden rounded-full border border-white/70 bg-slate-900"
-          style={{ width: NEXT_SIZE, height: NEXT_SIZE, left: '85.36%', top: '85.36%', transform: 'translate(-50%, -50%)' }}
-          title="Next turn's energy"
+      {/* tombol kartu tangan: khusus HP, kecil, di atas orb Energy */}
+      {handButton}
+      <div data-fx={`${side}:energy`} className="relative" style={{ width: ENERGY_SIZE, height: ENERGY_SIZE }}>
+        <button
+          disabled={!ready}
+          draggable={ready}
+          onClick={onPick}
+          onDragStart={(e) => {
+            e.dataTransfer.setData('text/plain', 'energy');
+            e.dataTransfer.effectAllowed = 'move';
+            onDragStart?.();
+          }}
+          onDragEnd={onDragEnd}
+          aria-label="Energy zone"
+          title={title}
+          className={clsx(
+            'grid h-full w-full overflow-hidden place-items-center rounded-full border bg-slate-900/70',
+            ready ? 'cursor-grab border-yellow-300/80' : 'border-white/40',
+            armed && 'ring-1 ring-yellow-300',
+          )}
         >
-          <span className="block h-[78%] w-[78%] [&>*]:!h-full [&>*]:!w-full">
-            <EnergyIcon type={next} size="sm" />
+          {p.energyNext && !p.attached ? (
+            <span className="block h-[84%] w-[84%] [&>*]:!h-full [&>*]:!w-full">
+              <EnergyIcon type={p.energyNext} size="lg" />
+            </span>
+          ) : null}
+        </button>
+
+        {next && (
+          <span
+            className="pointer-events-none absolute grid place-items-center overflow-hidden rounded-full border border-white/70 bg-slate-900"
+            style={{ width: NEXT_SIZE, height: NEXT_SIZE, left: '85.36%', top: '85.36%', transform: 'translate(-50%, -50%)' }}
+            title="Next turn's energy"
+          >
+            <span className="block h-[78%] w-[78%] [&>*]:!h-full [&>*]:!w-full">
+              <EnergyIcon type={next} size="sm" />
+            </span>
           </span>
-        </span>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -766,7 +768,7 @@ function TurnTimer({ deadline, mine }) {
 const boardUnit = (side) => `clamp(6px, min(calc((100dvh - 48px) / 53.5), calc((100vw - ${side ? 600 : 310}px) / ${BENCH.length * 9 + 40})), 26px)`;
 // HP: tinggi disisakan untuk 2 bar pemain, 2 strip, footer tombol kartu, dan safe-area.
 // Lebar: semua slot Bench (9em per slot) + celah harus muat di layar.
-const BOARD_UNIT_MOBILE = `clamp(6px, min(calc((100dvh - 300px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 55), calc((100vw - 12px) / ${BENCH.length * 9 + 11})), 16px)`;
+const BOARD_UNIT_MOBILE = `clamp(6px, min(calc((100dvh - 275px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 55), calc((100vw - 12px) / ${BENCH.length * 9 + 11})), 16px)`;
 const KO_FLY_MS = 1300;    // lama kartu terbang ke slot trofi
 const BOON_AFTER_MS = 500; // jeda setelah animasi selesai
 
@@ -1618,7 +1620,7 @@ export default function Duel({ config, onExit, onRematch }) {
       {/* latar miring: hanya dekorasi, tidak membungkus isi */}
       <div className="duel-stage" aria-hidden><HexField /></div>
         {/* ===== opponent zone (red) ===== */}
-        <div className="duel-zone is-foe flex-1 min-h-0 !items-stretch !justify-end gap-1 px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4">
+        <div className="duel-zone is-foe flex-1 min-h-0 !items-stretch !justify-end gap-1 px-2 pb-2 pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.75rem))] sm:px-4 lg:pt-[max(0.5rem,env(safe-area-inset-top))]">
           <div className="flex items-center gap-2 lg:contents">
             <EnergyZone g={g} side="enemy" active={g.active === 'enemy'} />
             <PlayerBar
@@ -1697,7 +1699,7 @@ export default function Duel({ config, onExit, onRematch }) {
         </div>
 
         {/* ===== your zone (blue) ===== */}
-        <div className="duel-zone is-me flex-1 !items-stretch !justify-start gap-1 px-2 pt-2 sm:px-4 min-h-0 lg:pb-1">
+        <div className="duel-zone is-me flex-1 !items-stretch !justify-start gap-1 px-2 pt-2 pb-5 sm:px-4 min-h-0 lg:pb-1">
           {renderSide('player')}
           <Strip
             g={g}
@@ -1730,6 +1732,45 @@ export default function Duel({ config, onExit, onRematch }) {
             <EnergyZone
               g={g}
               side="player"
+              handButton={isMobile ? (
+                <button
+                  data-hand-open
+                  onClick={() => { sfx.click(); setShowHand(true); }}
+                  aria-label={`View cards, ${me.hand.length} kartu${playable ? `, ${playable} bisa dimainkan` : ''}`}
+                  title="View cards"
+                  className="relative grid shrink-0 select-none place-items-center rounded-full active:scale-95"
+                  style={{
+                    width: ENERGY_SIZE,
+                    height: ENERGY_SIZE,
+                    boxSizing: 'border-box',
+                    border: '1px solid black',
+                    background: 'linear-gradient(160deg, #1b2233, #05070d)',
+                    boxShadow: '0 0 0 1px rgba(255,255,255,.55), 0 0.08em 0.18em rgba(0,0,0,.65)',
+                  }}
+                >
+                  {/* cakram biru */}
+                  <span
+                    className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-full text-white"
+                    style={{
+                      background: 'radial-gradient(circle at 35% 28%, #5cc0ff 0%, #1f7fe0 48%, #0a3a8a 100%)',
+                      boxShadow: 'inset 0 0.1em 0.12em rgba(255,255,255,.5), inset 0 -0.14em 0.16em rgba(0,0,0,.5)',
+                    }}
+                  >
+                    {/* kilap kaca */}
+                    <span
+                      aria-hidden
+                      className="absolute rounded-full"
+                      style={{ top: '5%', left: '16%', width: '68%', height: '42%', background: 'linear-gradient(180deg, rgba(255,255,255,.65), rgba(255,255,255,0))' }}
+                    />
+                    <Hand size={14} className="relative drop-shadow-[0_1px_1px_rgba(0,0,0,.7)]" />
+                    <b className="relative text-[11px] font-black leading-none tabular-nums [text-shadow:0_1px_1px_rgba(0,0,0,.7)]">{me.hand.length}</b>
+                  </span>
+                  {/* titik hijau: ada kartu yang bisa dimainkan */}
+                  {playable > 0 && (
+                    <span aria-hidden className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border border-white bg-green-400 shadow" />
+                  )}
+                </button>
+              ) : null}
               active={myTurn}
               armed={mode?.kind === 'attach'}
               onPick={() => {
@@ -1763,7 +1804,7 @@ export default function Duel({ config, onExit, onRematch }) {
         </div>
 
         {/* hand (mobile): footer tinggi tetap di luar zona, supaya tidak pernah terpotong */}
-        <div className="relative z-30 shrink-0 px-2 pb-1 pt-1.5 lg:hidden">
+        {/* <div className="relative z-30 shrink-0 px-2 pb-1 pt-1.5 lg:hidden">
           <button
             data-hand-open
             className="btn w-full !py-3 text-sm"
@@ -1775,7 +1816,7 @@ export default function Duel({ config, onExit, onRematch }) {
               <span className="rounded-full bg-green-400/30 px-2 py-0.5 text-[11px] font-bold text-green-100">{playable} playable</span>
             )}
           </button>
-        </div>
+        </div> */}
 
         {/* teks giliran: di tengah area duel saja, sidebar tidak dihitung */}
         <AnimatePresence>
