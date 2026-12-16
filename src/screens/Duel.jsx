@@ -1910,27 +1910,30 @@ export default function Duel({ config, onExit, onRematch }) {
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
           >
             <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-white/40" />
-            <div className="flex shrink-0 items-center justify-between px-4 py-2">
+            <div className="flex shrink-0 items-center justify-between px-3 py-2">
               <div>
                 <p className="text-sm font-extrabold">Hand <span className="font-normal text-white/70">· {me.hand.length} cards</span></p>
                 <p className="text-[11px] text-white/70">Tap a card to see its actions</p>
               </div>
               <button className="btn btn-sm !p-1.5" onClick={() => setShowHand(false)} aria-label="Close"><X size={14} /></button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
-              <div className="grid grid-cols-2 justify-center gap-2.5 pt-1 min-[480px]:grid-cols-3">
+            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-2">
+              <div className="grid grid-cols-3 gap-3 pt-1">
                 {me.hand.map((c) => {
                   const ok = myTurn && usable(c);
                   const on = sel?.kind === 'hand' && sel.uid === c.uid;
                   return (
-                    <Card
-                      key={c.uid}
-                      id={c.id}
-                      size="md"
-                      selected={on}
-                      dim={!ok}
-                      onClick={() => { sfx.click(); setMode(null); setSel({ kind: 'hand', uid: c.uid }); setShowHand(false); }}
-                    />
+                    <div key={c.uid} className="min-w-0">
+                      <FitWidth>
+                        <Card
+                          id={c.id}
+                          size="md"
+                          selected={on}
+                          dim={!ok}
+                          onClick={() => { sfx.click(); setMode(null); setSel({ kind: 'hand', uid: c.uid }); setShowHand(false); }}
+                        />
+                      </FitWidth>
+                    </div>
                   );
                 })}
                 {me.hand.length === 0 && <p className="col-span-full px-6 py-10 text-center text-sm text-white/80">Your hand is empty</p>}
