@@ -219,19 +219,7 @@ export default function Leaderboard({ onBack }) {
             )
             )}
         </div>
-
-        {/* posisi sendiri kalau di luar Top 100 */}
-        {tab === 'players' && data && !error && !mineInList && (
-            <div className="flex shrink-0 items-center justify-between bg-pink-100 px-3 py-2 text-sm font-bold text-[#17235c]">
-            <span>Posisimu</span>
-            {data.me?.rank ? (
-                <span className="tabular-nums">#{data.me.rank} · {Number(data.me.points || 0).toLocaleString()} PT · {data.me.wins}M {data.me.losses}K</span>
-            ) : (
-                <span className="text-[#17235c]/60">Belum punya poin musim ini</span>
-            )}
-            </div>
-        )}
-        </div>
+      </div>
     </div>
     </div>
   );
