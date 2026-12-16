@@ -1,12 +1,14 @@
 import clsx from 'clsx';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  BookOpen, Coins,
+  BookOpen,
+  ChevronLeft, ChevronRight,
+  Coins,
   Globe, Layers,
   Library, LogOut,
   RotateCcw, ShoppingBag, Swords, Trophy, Users, Volume2, VolumeX
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Card from '../components/Card.jsx';
 import { PACK_PRICE } from '../engine/constants.js';
 import { api } from '../lib/api.js';
@@ -30,7 +32,7 @@ const SEG_OFF = 'border-transparent text-[#17235c]/70 hover:bg-white';
 // batas koin: 1 miliar. Dipakai untuk garis progress di strip info.
 const MAX_GOLD = 1_000_000_000;
 
-const ICON_BIG = 'h-12 w-12 sm:h-[4.5rem] sm:w-[4.5rem]'; // Swords, BookOpen, Volume
+const ICON_BIG = 'h-20 w-20 sm:h-[4.5rem] sm:w-[4.5rem]';
 
 // tiga kartu di kotak featured: tiap menu featured punya trio sendiri
 // (kartu tengah = paling menonjol, tampil paling depan)
@@ -75,7 +77,7 @@ function CardFan({ cards, hot }) {
             <Card
               id={id}
               size="sm"
-              className="!text-[7.5px] sm:!text-[length:clamp(8px,min(1.2vw,2.1vh),19px)]"
+              className="!text-[10px] sm:!text-[length:clamp(8px,min(1.2vw,2.1vh),19px)]"
             />
           </motion.div>
         </motion.div>
@@ -88,31 +90,36 @@ function Tile({ title, desc, icon: Icon, iconClass, fan, big, hint, dot, feature
   const [hot, setHot] = useState(false); // hover / fokus: menggerakkan kartu di kotak featured
   return (
     <button
+      data-slide
       onClick={onClick}
       onMouseEnter={() => setHot(true)}
       onMouseLeave={() => setHot(false)}
       onFocus={() => setHot(true)}
       onBlur={() => setHot(false)}
       className={clsx(
-        'group relative flex flex-col items-start overflow-hidden p-3 text-left shadow-lg transition sm:p-4',
-        'hover:!bg-[#1b4fd8] hover:!text-white active:scale-[0.98]',
+        'group relative flex flex-col items-start overflow-hidden p-4 text-left shadow-lg transition sm:p-4',
+        'w-[64vw] shrink-0 snap-center sm:w-auto sm:shrink',
+        'max-sm:h-[clamp(190px,34vh,280px)]',
+        small && 'max-sm:h-[clamp(170px,30vh,250px)]',
+        'max-sm:[transform:scale(var(--s,1))] max-sm:[opacity:var(--o,1)] max-sm:[transition:none]',
+        'hover:!bg-[#1b4fd8] hover:!text-white sm:active:scale-[0.98]',
         'focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#35f2c0]',
         featured ? 'bg-[#1b4fd8] text-white' : 'bg-[#eef1f9] text-[#17235c]',
-        small ? 'min-h-[104px] sm:min-h-[124px]' : 'min-h-[170px] sm:min-h-[280px]',
+        small ? 'sm:min-h-[124px]' : 'sm:min-h-[280px]',
         className,
       )}
     >
       <span
         className={clsx(
-          'relative z-10 text-lg font-black uppercase leading-[1.05] tracking-tight',
-          small ? 'max-w-[70%] sm:text-xl' : 'sm:text-2xl',
+          'relative z-10 text-2xl font-black uppercase leading-[1.05] tracking-tight',
+          small ? 'max-w-[75%] sm:text-xl' : 'sm:text-2xl',
           featured && 'text-[#35f2c0]',
         )}
       >
         {title}
       </span>
       {desc && (
-        <span className={clsx('relative z-10 mt-1 max-w-[90%] text-xs sm:text-sm', featured ? '!text-white' : 'text-[#17235c]/50 group-hover:!text-white')}>
+        <span className={clsx('relative z-10 mt-1 max-w-[90%] text-sm sm:text-sm', featured ? '!text-white' : 'text-[#17235c]/50 group-hover:!text-white')}>
           {desc}
         </span>
       )}
@@ -120,14 +127,14 @@ function Tile({ title, desc, icon: Icon, iconClass, fan, big, hint, dot, feature
       {featured ? (
         <CardFan cards={fan || FANS.online} hot={hot} />
       ) : big !== undefined ? (
-        <span aria-hidden className="absolute bottom-1 right-3 text-6xl font-black tabular-nums sm:bottom-3 sm:text-7xl">{big}</span>
+        <span aria-hidden className="absolute bottom-1 right-4 text-8xl font-black tabular-nums sm:bottom-3 sm:right-3 sm:text-7xl">{big}</span>
       ) : (
         <Icon
           aria-hidden
           strokeWidth={1.5}
           className={clsx(
-            'absolute bottom-3 right-3 opacity-80 transition group-hover:scale-110',
-            iconClass || (small ? 'h-11 w-11 sm:h-14 sm:w-14' : 'h-20 w-20 sm:h-32 sm:w-32'),
+            'absolute bottom-4 right-4 opacity-80 transition group-hover:scale-110 sm:bottom-3 sm:right-3',
+            iconClass || (small ? 'h-16 w-16 sm:h-14 sm:w-14' : 'h-24 w-24 sm:h-32 sm:w-32'),
           )}
         />
       )}
@@ -217,6 +224,9 @@ export default function Menu({ go }) {
   const user = useAuth((s) => s.user);
   const logout = useAuth((s) => s.logout);
   const [tab, setTab] = useState('main');
+  const activeRef = useRef(0);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef({ down: false, x: 0, left: 0, moved: false });
 
   const owned = Object.keys(collection).filter((id) => collection[id] > 0).length;
   const xp = stats.wins * 30 + stats.losses * 10 + owned * 5;
@@ -279,14 +289,118 @@ export default function Menu({ go }) {
 
   const tabDot = { main: newFollower || gold >= PACK_PRICE };
 
+  const scroller = useRef(null);
+  const [active, setActive] = useState(0);
+  const [count, setCount] = useState(0);
+  const [edge, setEdge] = useState({ left: false, right: true });
+
+  // hitung kartu yang paling dekat ke tengah, lalu atur scale/opacity tiap kartu
+  const update = useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    const cx = box.left + box.width / 2;
+    const slides = [...el.querySelectorAll('[data-slide]')];
+    let best = 0, bestD = Infinity;
+    slides.forEach((s, i) => {
+      const r = s.getBoundingClientRect();
+      const d = Math.abs(r.left + r.width / 2 - cx);
+      if (d < bestD) { bestD = d; best = i; }
+      const k = Math.min(1, d / (box.width * 0.6));
+      s.style.setProperty('--s', (1 - 0.14 * k).toFixed(3)); // aktif 1, samping ~0.86
+      s.style.setProperty('--o', (1 - 0.5 * k).toFixed(3));  // samping lebih redup
+    });
+    setActive(best);
+    activeRef.current = best;
+    setCount(slides.length);
+    setEdge({
+      left: el.scrollLeft > 8,
+      right: el.scrollLeft < el.scrollWidth - el.clientWidth - 8,
+    });
+  }, []);
+
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    let raf = 0;
+    const onScroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [update]);
+
+  // ganti tab: kembali ke kartu pertama
+  useLayoutEffect(() => {
+    scroller.current?.scrollTo({ left: 0 });
+    update();
+  }, [tab, update]);
+
+  const goSlide = (i) => {
+    const s = scroller.current?.querySelectorAll('[data-slide]')[i];
+    s?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  };
+
+  const step = (dir) => {
+  sfx.click();
+  goSlide(Math.max(0, Math.min(count - 1, activeRef.current + dir)));
+};
+
+// drag dengan mouse (sentuhan sudah native)
+const onPointerDown = (e) => {
+  if (e.pointerType !== 'mouse' || e.button !== 0) return;
+  const el = scroller.current;
+  drag.current = { down: true, x: e.clientX, left: el.scrollLeft, moved: false };
+};
+
+const onPointerMove = (e) => {
+  const d = drag.current;
+  if (!d.down) return;
+  const dx = e.clientX - d.x;
+  if (!d.moved && Math.abs(dx) > 6) {
+    d.moved = true;
+    setDragging(true); // matikan snap selama drag
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  if (d.moved) scroller.current.scrollLeft = d.left - dx;
+};
+const endDrag = () => {
+  const d = drag.current;
+  if (!d.down) return;
+  d.down = false;
+  if (d.moved) {
+    setDragging(false);
+    requestAnimationFrame(() => goSlide(activeRef.current)); // rapikan ke kartu terdekat
+  }
+};
+
+// klik: abaikan kalau habis drag; di mobile, klik kartu samping = pindah ke tengah dulu
+const onClickCapture = (e) => {
+  if (drag.current.moved) {
+    e.preventDefault(); e.stopPropagation();
+    drag.current.moved = false;
+    return;
+  }
+  if (!window.matchMedia('(max-width: 639px)').matches) return;
+  const slides = [...scroller.current.querySelectorAll('[data-slide]')];
+  const i = slides.indexOf(e.target.closest('[data-slide]'));
+  if (i >= 0 && i !== activeRef.current) {
+    e.preventDefault(); e.stopPropagation();
+    goSlide(i);
+  }
+};
+
   return (
     <div className="page-root flex justify-center items-center no-select relative h-screen w-screen overflow-hidden text-white">
       <img src="/bg3.jpg" alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#2a3578]/85 via-[#4a5aa8]/65 to-[#1c2560]/90" />
 
       <div className="absolute h-screen flex justify-center items-center inset-0 z-10 overflow-y-auto overflow-x-hidden">
-        <div className="mx-auto flex min-h-[94vh] bg-white/20 w-full max-w-7xl flex-col px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4">
-          <main className="flex flex-1 flex-col py-3">
+        <div className="mx-auto flex min-h-[94vh] max-sm:h-full max-sm:min-h-0 bg-white/20 w-full max-w-7xl flex-col px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4">
+          <main className="flex flex-1 flex-col py-2 sm:py-3">
             {/* tab dan info pemain: sejajar, bentuk dan gaya sama */}
             <div className="mb-2 flex flex-col gap-2 md:flex-row md:justify-between">
               <nav className={clsx(STRIP, 'md:flex-1')}>
@@ -345,19 +459,80 @@ export default function Menu({ go }) {
               </div>
             </div>
 
-            {/* kotak menu */}
-            <div className="grid flex-[2] grid-cols-2 gap-2 sm:grid-cols-4">
-              {layout.top.map(({ key, ...t }, i) => (
-                <Tile key={key} {...t} featured={i === 2} className={i === 2 ? 'col-span-2 !min-h-[130px] sm:!min-h-[180px]' : undefined} />
-              ))}
-            </div>
-            {layout.bottom.length > 0 && (
-              <div className="mt-2 grid flex-1 grid-cols-2 gap-2 sm:flex">
-                {layout.bottom.map(({ key, desc, ...t }) => (
-                  <Tile key={key} {...t} small className="sm:flex-1" />
+            {/* kotak menu: mobile = carousel, sm+ = layout asli (grid atas + baris bawah) */}
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              <div
+                ref={scroller}
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+                onClickCapture={onClickCapture}
+                className={clsx(
+                  'flex min-h-0 flex-1 items-center gap-3 overflow-x-auto overflow-y-hidden px-[18vw] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+                  'max-sm:cursor-grab max-sm:active:cursor-grabbing',
+                  dragging ? 'snap-none' : 'snap-x snap-mandatory',
+                  'sm:cursor-auto sm:snap-none sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-visible sm:p-0',
+                )}
+              >
+                {/* atas: mobile = anak langsung carousel; sm+ = grid 4 kolom seperti semula */}
+                <div className="contents sm:grid sm:flex-[2] sm:grid-cols-4 sm:gap-2">
+                  {layout.top.map(({ key, ...t }, i) => (
+                    <Tile
+                      key={key}
+                      {...t}
+                      featured={i === 2}
+                      className={i === 2 ? 'w-[80vw] sm:w-auto sm:col-span-2 sm:!min-h-[180px]' : undefined}
+                    />
+                  ))}
+                </div>
+
+                {/* bawah: mobile = anak langsung carousel; sm+ = baris flex seperti semula */}
+                {layout.bottom.length > 0 && (
+                  <div className="contents sm:mt-2 sm:flex sm:flex-1 sm:gap-2">
+                    {layout.bottom.map(({ key, desc, ...t }) => (
+                      <Tile key={key} {...t} small className="sm:flex-1" />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* panah geser (mobile saja): gradient tetap tembus klik, tombolnya sendiri bisa diklik */}
+              <div aria-hidden={!edge.left} className={clsx('pointer-events-none absolute inset-y-0 left-0 flex w-10 items-center bg-gradient-to-r from-[#1c2560]/80 to-transparent transition-opacity sm:hidden', edge.left ? 'opacity-100' : 'opacity-0')}>
+                <button
+                  onClick={() => step(-1)}
+                  disabled={!edge.left}
+                  aria-label="Menu sebelumnya"
+                  className="pointer-events-auto flex h-14 w-10 items-center justify-center text-[#35f2c0] active:scale-90 disabled:pointer-events-none"
+                >
+                  <ChevronLeft size={30} strokeWidth={3} className="animate-pulse" />
+                </button>
+              </div>
+              <div aria-hidden={!edge.right} className={clsx('pointer-events-none absolute inset-y-0 right-0 flex w-10 items-center justify-end bg-gradient-to-l from-[#1c2560]/80 to-transparent transition-opacity sm:hidden', edge.right ? 'opacity-100' : 'opacity-0')}>
+                <button
+                  onClick={() => step(1)}
+                  disabled={!edge.right}
+                  aria-label="Menu berikutnya"
+                  className="pointer-events-auto flex h-14 w-10 items-center justify-center text-[#35f2c0] active:scale-90 disabled:pointer-events-none"
+                >
+                  <ChevronRight size={30} strokeWidth={3} className="animate-pulse" />
+                </button>
+              </div>
+
+              {/* dots (mobile saja) */}
+              <div className="flex justify-center gap-1.5 pb-1 pt-2 sm:hidden" role="tablist" aria-label="Posisi menu">
+                {Array.from({ length: count }, (_, i) => (
+                  <button
+                    key={i}
+                    role="tab"
+                    aria-selected={i === active}
+                    aria-label={`Menu ${i + 1}`}
+                    onClick={() => goSlide(i)}
+                    className={clsx('h-1.5 rounded-full transition-all', i === active ? 'w-6 bg-[#35f2c0]' : 'w-1.5 bg-white/50')}
+                  />
                 ))}
               </div>
-            )}
+            </div>
           </main>
         </div>
       </div>
