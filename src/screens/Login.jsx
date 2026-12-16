@@ -136,11 +136,11 @@ export default function Login() {
               {/* kotak judul, seperti kotak featured di menu */}
               <div className="relative flex flex-col justify-between overflow-hidden bg-[#1b4fd8] p-5 md:p-7">
                 <div className="relative z-10">
-                  <p className="text-3xl font-black italic tracking-tight md:text-4xl">ASTRALPACK</p>
-                  <h1 className="mt-2 text-xl font-black uppercase leading-tight tracking-tight text-[#35f2c0] md:mt-6 md:text-3xl">
+                  <p className="text-3xl font-black italic tracking-tight text-[#35f2c0] md:text-4xl">ASTRALPACK</p>
+                  {/* <h1 className="mt-2 text-xl font-black uppercase leading-tight tracking-tight text-[#35f2c0] md:mt-6 md:text-3xl">
                     {isRegister ? 'Buat akun duelist' : 'Selamat datang, Duelist'}
-                  </h1>
-                  <p className="mt-2 text-sm text-white/80">{isRegister ? 'Daftar dulu, lalu mulai bertarung' : 'Masuk untuk melanjutkan duelmu'}</p>
+                  </h1> */}
+                  <p className="mt-1 text-sm text-white/80">{isRegister ? 'Daftar dulu, lalu mulai bertarung' : 'Masuk untuk melanjutkan duelmu'}</p>
                 </div>
                 <Swords aria-hidden strokeWidth={1.25} className="absolute -bottom-4 -right-4 h-32 w-32 text-white/20 md:h-56 md:w-56" />
               </div>
