@@ -231,14 +231,6 @@ export default function Leaderboard({ onBack }) {
             )}
             </div>
         )}
-
-        {/* cara dapat poin */}
-        {tab === 'players' && (
-            <p className="px-1 text-[11px] leading-snug text-white/85">
-            Poin: menang vs komputer Mudah +{rules.aiWin.mudah}, Normal +{rules.aiWin.normal}, Sulit +{rules.aiWin.sulit}.
-            Duel online menang +{rules.pvpWin}, kalah {rules.pvpLoss}. Poin direset tiap 3 bulan.
-            </p>
-        )}
         </div>
     </div>
     </div>
