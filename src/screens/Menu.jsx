@@ -27,6 +27,9 @@ const SEG_ON = 'border-pink-500 bg-[#1f2f7a] text-white';
 const SEG_OFF = 'border-transparent text-[#17235c]/70 hover:bg-white';
 
 // ukuran ikon yang dikecilkan (bawaan: kotak besar 80/128px, kotak kecil 44/56px)
+// batas koin: 1 miliar. Dipakai untuk garis progress di strip info.
+const MAX_GOLD = 1_000_000_000;
+
 const ICON_BIG = 'h-12 w-12 sm:h-[4.5rem] sm:w-[4.5rem]'; // Swords, BookOpen, Volume
 
 // tiga kartu di kotak featured: tiap menu featured punya trio sendiri
@@ -219,6 +222,7 @@ export default function Menu({ go }) {
   const xp = stats.wins * 30 + stats.losses * 10 + owned * 5;
   const level = 1 + Math.floor(xp / 400);
   const xpNow = xp % 400;
+  const goldPct = Math.min(100, Math.max(0, (gold / MAX_GOLD) * 100));
   const deck = decks.find((d) => d.id === activeDeck) || decks[0];
 
   const open = (id) => { sfx.click(); go(id); };
@@ -299,19 +303,44 @@ export default function Menu({ go }) {
                 ))}
               </nav>
 
-              <div className={clsx(STRIP, 'md:flex-1')}>
-                <div className={clsx(SEG, SEG_ON, 'min-w-0 flex-1 gap-2 px-3')}>
+              {/* HP: nama satu baris penuh, XP dan koin berdampingan di bawahnya; sm ke atas: tiga kolom sejajar */}
+              <div className="grid w-full min-w-0 grid-cols-2 bg-white/90 sm:flex sm:h-11 md:flex-1">
+                <div className={clsx(SEG, SEG_ON, 'col-span-2 h-10 min-w-0 gap-2 px-3 sm:h-auto sm:flex-1')}>
                   <span className="shrink-0 text-[#35f2c0]">LV {level}</span>
-                  <span className="truncate">{user?.name || 'Pemain'}</span>
+                  <span className="min-w-0 truncate">{user?.name || 'Pemain'}</span>
                 </div>
-                <div className={clsx(SEG, 'flex-1 flex-col justify-center gap-1 border-transparent px-3 text-[#17235c]/70')}>
-                  <span className="whitespace-nowrap leading-none tabular-nums">{xpNow}/400 XP</span>
-                  <span className="block h-1 w-full bg-[#17235c]/15">
-                    <span className="block h-full bg-pink-500" style={{ width: `${(xpNow / 400) * 100}%` }} />
+                {/* teks XP seukuran nama; progress = garis bawah sel (seperti border-bottom pada LV), terisi sesuai persen */}
+                <div className={clsx(SEG, 'relative h-10 min-w-0 justify-center px-3 text-[#17235c]/70 sm:h-auto sm:flex-1')}>
+                  <span className="whitespace-nowrap tabular-nums">{xpNow}/400 XP</span>
+                  <span
+                    role="progressbar"
+                    aria-label="XP"
+                    aria-valuemin={0}
+                    aria-valuemax={400}
+                    aria-valuenow={xpNow}
+                    className="absolute -bottom-1 inset-x-0 h-1 bg-[#17235c]/15"
+                  >
+                    <span className="block h-full bg-pink-500 transition-[width] duration-300" style={{ width: `${(xpNow / 400) * 100}%` }} />
                   </span>
                 </div>
-                <button onClick={() => open('shop')} aria-label="Koin, buka toko" className={clsx(SEG, SEG_OFF, 'flex-1 justify-center gap-1.5 tabular-nums')}>
-                  <Coins size={15} className="text-amber-600" /> {gold.toLocaleString()}
+                <button
+                  onClick={() => open('shop')}
+                  aria-label="Koin, buka toko"
+                  className={clsx(SEG, SEG_OFF, 'relative h-10 justify-center gap-1.5 px-3 tabular-nums sm:h-auto sm:flex-1')}
+                >
+                  <span aria-hidden className="absolute -bottom-1 left-0 top-0 w-px bg-[#17235c]/20" />
+                  <Coins size={15} className="shrink-0 text-amber-600" /> {gold.toLocaleString()}
+                  {/* garis bawah = progress menuju batas koin (1 miliar), seperti garis XP */}
+                  <span
+                    role="progressbar"
+                    aria-label="Koin menuju batas maksimal"
+                    aria-valuemin={0}
+                    aria-valuemax={MAX_GOLD}
+                    aria-valuenow={Math.min(gold, MAX_GOLD)}
+                    className="absolute -bottom-1 inset-x-0 h-1 bg-[#17235c]/15"
+                  >
+                    <span className="block h-full bg-amber-500 transition-[width] duration-300" style={{ width: `${goldPct}%` }} />
+                  </span>
                 </button>
               </div>
             </div>

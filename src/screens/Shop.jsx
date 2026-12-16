@@ -420,23 +420,23 @@ export default function Shop({ onBack }) {
 
   const HEAD = 'flex shrink-0 items-baseline gap-2 border-b-2 border-pink-500 bg-[#1f2f7a] px-3 py-1.5';
   // ukuran thumbnail kartu ikut tinggi layar
-  const THUMB = 'shrink-0 !text-[clamp(5px,1.15vh,10px)]';
+  const THUMB = 'shrink-0 !text-[clamp(4px,min(1.15vh,2.1vw),10px)] sm:!text-[clamp(5px,1.15vh,10px)]';
 
   return (
     <PageShell
       title="Toko Astral"
       onBack={onBack}
       right={(
-        <span className={clsx(BTN_ON, 'px-3 text-[17px] tabular-nums')}>
-          <Coins size={19} className="text-yellow-300" /> {gold.toLocaleString()}
+        <span className={clsx(BTN_ON, 'px-2.5 text-sm tabular-nums sm:px-3 sm:text-[17px]')}>
+          <Coins size={17} className="text-yellow-300" /> {gold.toLocaleString()}
         </span>
       )}
     >
       {/* satu layar: tiap bagian tumbuh mengisi tinggi, sampai ke bawah. Layar sangat pendek boleh scroll. */}
-      <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto py-1 sm:overflow-hidden">
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto px-2 py-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:overflow-hidden sm:px-0">
         <div className="grid grow gap-2 sm:grid-cols-2">
-          <section className="flex items-center gap-4 bg-[#1b4fd8] p-4">
-            <div className="flex shrink-0 -space-x-[1.6em] pl-0.5 pr-1 text-[clamp(5px,1.15vh,10px)]">
+          <section className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-[#1b4fd8] p-3 sm:flex-nowrap sm:gap-4 sm:p-4">
+            <div className="flex shrink-0 -space-x-[1.6em] pl-0.5 pr-1 text-[clamp(4px,min(1.15vh,1.6vw),10px)] sm:text-[clamp(5px,1.15vh,10px)]">
               {FREE_FAN.map((id, i) => (
                 <motion.div key={id} className={clsx('drop-shadow-xl', i === 1 && 'z-10')}>
                   <Card id={id} size="sm" className="!text-[1em]" />
@@ -447,13 +447,13 @@ export default function Shop({ onBack }) {
               <h2 className="text-lg font-black uppercase leading-tight tracking-tight text-[#35f2c0] sm:text-xl">Pack Gratis</h2>
               <p className="text-xs leading-snug text-white/80">1 Pack Standar tiap 6 jam</p>
             </div>
-            <button className={clsx(BTN_PINK, 'h-11 min-w-[8rem] px-5 text-sm tabular-nums')} disabled={!freeReady || claiming} onClick={claimFree}>
+            <button className={clsx(BTN_PINK, 'h-11 w-full px-5 text-sm tabular-nums sm:w-auto sm:min-w-[8rem]')} disabled={!freeReady || claiming} onClick={claimFree}>
               {free.loading ? 'Memuat…' : free.error ? 'Tidak tersedia' : freeReady ? 'Klaim gratis' : fmtWait(freeWait)}
             </button>
           </section>
 
-          <section className="flex items-center gap-4 bg-[#1b4fd8] p-4">
-            <div className="flex shrink-0 -space-x-[1.6em] pl-0.5 pr-1 text-[clamp(5px,1.15vh,10px)]">
+          <section className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-[#1b4fd8] p-3 sm:flex-nowrap sm:gap-4 sm:p-4">
+            <div className="flex shrink-0 -space-x-[1.6em] pl-0.5 pr-1 text-[clamp(4px,min(1.15vh,1.6vw),10px)] sm:text-[clamp(5px,1.15vh,10px)]">
               {[0, 1, 2].map((i) => (
                 <motion.div key={i}>
                   <CardBackFace className="!text-[1em]" />
@@ -464,7 +464,7 @@ export default function Shop({ onBack }) {
               <h2 className="text-lg font-black uppercase leading-tight tracking-tight text-[#35f2c0] sm:text-xl">Pack Standar</h2>
               <p className="text-xs leading-snug text-white/80">5 kartu semua elemen. Slot terakhir min. Langka.</p>
             </div>
-            <button className={clsx(BTN_PINK, 'h-11 px-6 text-sm')} disabled={gold < PACK_PRICE} onClick={() => buy(null)}>
+            <button className={clsx(BTN_PINK, 'h-11 w-full px-6 text-sm sm:w-auto')} disabled={gold < PACK_PRICE} onClick={() => buy(null)}>
               <Coins size={14} /> {PACK_PRICE}
             </button>
           </section>
@@ -479,12 +479,12 @@ export default function Shop({ onBack }) {
             {TIERS.map((t) => {
               const price = t.price;
               return (
-                <div key={t.id} className="flex flex-col items-center justify-center gap-2 bg-[#eef1f9] p-3 text-center text-[#17235c] sm:flex-row sm:gap-4 sm:p-4 sm:text-left">
+                <div key={t.id} className="flex min-w-0 flex-col items-center justify-center gap-2 bg-[#eef1f9] p-2 text-center text-[#17235c] sm:flex-row sm:gap-4 sm:p-4 sm:text-left">
                   <CardBackFace tone={t.tone} className={THUMB} />
                   <div className="flex w-full min-w-0 flex-1 flex-col items-center gap-1.5 sm:items-stretch">
-                    <h3 className="text-sm font-black uppercase leading-tight tracking-tight sm:text-base">{t.name}</h3>
+                    <h3 className="text-[11px] font-black uppercase leading-tight tracking-tight sm:text-base">{t.name}</h3>
                     <p className="hidden text-xs leading-snug text-[#17235c]/65 sm:block">{t.desc}</p>
-                    <button className={clsx(BTN_PINK, 'h-10 w-full text-sm sm:h-11')} disabled={gold < price} onClick={() => buyTier(t)}>
+                    <button className={clsx(BTN_PINK, 'h-9 w-full px-1 text-xs sm:h-11 sm:text-sm')} disabled={gold < price} onClick={() => buyTier(t)}>
                       <Coins size={14} /> {price}
                     </button>
                   </div>
@@ -517,8 +517,8 @@ export default function Shop({ onBack }) {
           </div>
         </section>
 
-        <section className="flex shrink-0 items-center justify-between gap-2 bg-[#eef1f9] p-2.5 text-[#17235c]">
-          <div className="min-w-0">
+        <section className="flex shrink-0 flex-wrap items-center justify-between gap-2 bg-[#eef1f9] p-2.5 text-[#17235c]">
+          <div className="min-w-[10rem] flex-1">
             <b className="text-xs font-black uppercase">Jual kelebihan kartu</b>
             <p className="text-[11px] leading-snug text-[#17235c]/65">
               Salinan di atas batas deck tidak bisa dipakai.
