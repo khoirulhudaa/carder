@@ -32,7 +32,7 @@ const SEG_OFF = 'border-transparent text-[#17235c]/70 hover:bg-white';
 // batas koin: 1 miliar. Dipakai untuk garis progress di strip info.
 const MAX_GOLD = 1_000_000_000;
 
-const ICON_BIG = 'h-24 w-24 sm:h-[4.5rem] sm:w-[4.5rem]';
+const ICON_BIG = 'h-16 w-16 sm:h-[4.5rem] sm:w-[4.5rem]';
 
 // tiga kartu di kotak featured: tiap menu featured punya trio sendiri
 // (kartu tengah = paling menonjol, tampil paling depan)
@@ -77,7 +77,7 @@ function CardFan({ cards, hot }) {
             <Card
               id={id}
               size="sm"
-              className="!text-[11px] sm:!text-[length:clamp(8px,min(1.2vw,2.1vh),19px)]"
+              className="!text-[9px] sm:!text-[length:clamp(8px,min(1.2vw,2.1vh),19px)]"
             />
           </motion.div>
         </motion.div>
@@ -90,7 +90,6 @@ function Tile({ title, desc, info, icon: Icon, iconClass, fan, big, hint, dot, f
   const [hot, setHot] = useState(false); // hover / fokus: menggerakkan kartu di kotak featured
   return (
     <button
-      data-slide
       onClick={onClick}
       onMouseEnter={() => setHot(true)}
       onMouseLeave={() => setHot(false)}
@@ -98,10 +97,7 @@ function Tile({ title, desc, info, icon: Icon, iconClass, fan, big, hint, dot, f
       onBlur={() => setHot(false)}
       className={clsx(
         'group relative flex flex-col items-start overflow-hidden p-4 text-left shadow-lg transition sm:p-4',
-        'w-[72vw] shrink-0 snap-center sm:w-auto sm:shrink',
-        'max-sm:h-full max-sm:max-h-[calc(100%-1.5rem)]',
-        'max-sm:[transform:scale(var(--s,1))] max-sm:[opacity:var(--o,1)] max-sm:[transition:none]',
-        'hover:!bg-[#1b4fd8] hover:!text-white sm:active:scale-[0.98]',
+        'hover:!bg-[#1b4fd8] hover:!text-white active:scale-[0.98]',
         'focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#35f2c0]',
         featured ? 'bg-[#1b4fd8] text-white' : 'bg-[#eef1f9] text-[#17235c]',
         small ? 'sm:min-h-[124px]' : 'sm:min-h-[280px]',
@@ -110,7 +106,7 @@ function Tile({ title, desc, info, icon: Icon, iconClass, fan, big, hint, dot, f
     >
       <span
         className={clsx(
-          'relative z-10 text-2xl font-black uppercase leading-[1.05] tracking-tight',
+          'relative z-10 text-xl font-black uppercase leading-[1.05] tracking-tight',
           small ? 'max-w-[80%] sm:text-xl' : 'sm:text-2xl',
           featured && 'text-[#35f2c0]',
         )}
@@ -123,7 +119,7 @@ function Tile({ title, desc, info, icon: Icon, iconClass, fan, big, hint, dot, f
         </span>
       )}
       {info && (
-        <span className={clsx('relative z-10 mt-2 max-w-[85%] text-base leading-snug sm:hidden', featured ? '!text-white' : 'text-[#17235c]/60 group-hover:!text-white')}>
+        <span className={clsx('relative z-10 mt-1 max-w-[70%] text-sm leading-snug line-clamp-2 sm:hidden', featured ? '!text-white' : 'text-[#17235c]/60 group-hover:!text-white')}>
           {info}
         </span>
       )}
@@ -131,14 +127,19 @@ function Tile({ title, desc, info, icon: Icon, iconClass, fan, big, hint, dot, f
       {featured ? (
         <CardFan cards={fan || FANS.online} hot={hot} />
       ) : big !== undefined ? (
-        <span aria-hidden className="absolute bottom-2 right-4 text-[7rem] leading-none font-black tabular-nums sm:bottom-3 sm:right-3 sm:text-7xl">{big}</span>
+        <span
+          aria-hidden
+          className="absolute bottom-1 right-3 text-6xl font-black tabular-nums sm:bottom-3 sm:text-7xl"
+        >
+          {big}
+        </span>
       ) : (
         <Icon
           aria-hidden
           strokeWidth={1.5}
           className={clsx(
             'absolute bottom-4 right-4 opacity-80 transition group-hover:scale-110 sm:bottom-3 sm:right-3',
-            iconClass || (small ? 'h-20 w-20 sm:h-14 sm:w-14' : 'h-28 w-28 sm:h-32 sm:w-32'),
+            iconClass || (small ? 'h-14 w-14 sm:h-14 sm:w-14' : 'h-16 w-16 sm:h-32 sm:w-32'),
           )}
         />
       )}
@@ -292,13 +293,27 @@ export default function Menu({ go }) {
   };
 
   const layout = {
-    main: {
-      top: isMobile ? [tile.deck, tile.duel, tile.online] : [tile.duel, tile.deck, tile.online],
-      bottom: [tile.friends, tile.collection, tile.shop, tile.leaderboard],
-    },
+    main: { top: [tile.duel, tile.deck, tile.online], bottom: [tile.friends, tile.collection, tile.shop, tile.leaderboard] },
     cards: { top: [tile.deck, tile.shop, tile.collection], bottom: [tile.reset] },
     more: { top: [tile.rules, tile.sound, { ...tile.friends, desc: 'Cari dan ikuti pemain', info: 'Cari dan ikuti pemain' }], bottom: [tile.logout] },
   }[tab];
+
+  const slides = (() => {
+    const items = [
+      ...layout.top.map((t, i) => ({ t, featured: i === 2 })),
+      ...layout.bottom.map((t) => ({ t, featured: false })),
+    ];
+
+    // tab Main di mobile: pasangan Mulai Duel + Deck Aktif jadi slide ke-2
+    if (tab === 'main') {
+      const order = ['online', 'friends', 'duel', 'deck', 'collection', 'shop', 'leaderboard'];
+      items.sort((a, b) => order.indexOf(a.t.key) - order.indexOf(b.t.key));
+    }
+
+    const out = [];
+    for (let i = 0; i < items.length; i += 2) out.push(items.slice(i, i + 2));
+    return out;
+  })();
 
   const tabDot = { main: newFollower || gold >= PACK_PRICE };
 
@@ -346,29 +361,52 @@ export default function Menu({ go }) {
     };
   }, [update]);
 
-  // ganti tab: tab Main mulai dari kartu ke-2 (Mulai Duel), tab lain dari kartu pertama
+  // tab Main mulai dari slide ke-2, tab lain dari slide pertama
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    if (window.matchMedia('(max-width: 639px)').matches) {
-      const slides = el.querySelectorAll('[data-slide]');
+    if (isMobile) {
       const start = tab === 'main' ? 1 : 0;
-      slides[start]?.scrollIntoView({ behavior: 'instant', inline: 'center', block: 'nearest' });
+      const target = el.querySelectorAll('[data-slide]')[start];
+      target?.scrollIntoView({ behavior: 'instant', inline: 'center', block: 'nearest' });
     } else {
       el.scrollTo({ left: 0 });
     }
     update();
   }, [tab, isMobile, update]);
 
+  // cari slide yang paling dekat ke tengah, langsung dari DOM
+  const nearestIndex = () => {
+    const el = scroller.current;
+    const slides = [...el.querySelectorAll('[data-slide]')];
+    const box = el.getBoundingClientRect();
+    const cx = box.left + box.width / 2;
+    let best = 0, bestD = Infinity;
+    slides.forEach((s, i) => {
+      const r = s.getBoundingClientRect();
+      const d = Math.abs(r.left + r.width / 2 - cx);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return { slides, best, box };
+  };
+
+  // geser agar slide ke-i berada tepat di tengah
   const goSlide = (i) => {
-    const s = scroller.current?.querySelectorAll('[data-slide]')[i];
-    s?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    const el = scroller.current;
+    if (!el) return;
+    const { slides, box } = nearestIndex();
+    const s = slides[i];
+    if (!s) return;
+    const r = s.getBoundingClientRect();
+    const delta = (r.left + r.width / 2) - (box.left + box.width / 2);
+    el.scrollTo({ left: el.scrollLeft + delta, behavior: 'smooth' });
   };
 
   const step = (dir) => {
-  sfx.click();
-  goSlide(Math.max(0, Math.min(count - 1, activeRef.current + dir)));
-};
+    sfx.click();
+    const { slides, best } = nearestIndex();
+    goSlide(Math.max(0, Math.min(slides.length - 1, best + dir)));
+  };
 
 // drag dengan mouse (sentuhan sudah native)
 const onPointerDown = (e) => {
@@ -394,7 +432,7 @@ const endDrag = () => {
   d.down = false;
   if (d.moved) {
     setDragging(false);
-    requestAnimationFrame(() => goSlide(activeRef.current)); // rapikan ke kartu terdekat
+    requestAnimationFrame(() => goSlide(nearestIndex().best)); // rapikan ke kartu terdekat
   }
 };
 
@@ -496,25 +534,38 @@ const onClickCapture = (e) => {
                   'sm:cursor-auto sm:snap-none sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-visible sm:p-0',
                 )}
               >
-                {/* atas: mobile = anak langsung carousel; sm+ = grid 4 kolom seperti semula */}
-                <div className="contents sm:grid sm:flex-[2] sm:grid-cols-4 sm:gap-2">
-                  {layout.top.map(({ key, ...t }, i) => (
-                    <Tile
-                      key={key}
-                      {...t}
-                      featured={i === 2}
-                      className={i === 2 ? 'sm:col-span-2 sm:!min-h-[180px]' : undefined}
-                    />
-                  ))}
-                </div>
-
-                {/* bawah: mobile = anak langsung carousel; sm+ = baris flex seperti semula */}
-                {layout.bottom.length > 0 && (
-                  <div className="contents sm:mt-2 sm:flex sm:flex-1 sm:gap-2">
-                    {layout.bottom.map(({ key, desc, ...t }) => (
-                      <Tile key={key} {...t} small className="sm:flex-1" />
-                    ))}
-                  </div>
+                {isMobile ? (
+                  slides.map((pair) => (
+                    <div
+                      key={pair.map(({ t }) => t.key).join('-')}
+                      data-slide
+                      className="flex h-full w-[72vw] shrink-0 snap-center flex-col gap-2 [transform:scale(var(--s,1))] [opacity:var(--o,1)]"
+                    >
+                      {pair.map(({ t: { key, ...t }, featured }) => (
+                        <Tile key={key} {...t} small featured={featured} className="min-h-0 w-full flex-1" />
+                      ))}
+                    </div>
+                  ))
+                ) : (
+                  <>
+                    <div className="sm:grid sm:flex-[2] sm:grid-cols-4 sm:gap-2">
+                      {layout.top.map(({ key, ...t }, i) => (
+                        <Tile
+                          key={key}
+                          {...t}
+                          featured={i === 2}
+                          className={i === 2 ? 'sm:col-span-2 sm:!min-h-[180px]' : undefined}
+                        />
+                      ))}
+                    </div>
+                    {layout.bottom.length > 0 && (
+                      <div className="sm:mt-2 sm:flex sm:flex-1 sm:gap-2">
+                        {layout.bottom.map(({ key, desc, ...t }) => (
+                          <Tile key={key} {...t} small className="sm:flex-1" />
+                        ))}
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
 
