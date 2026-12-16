@@ -123,7 +123,7 @@ export default function OnlineLobby({ onBack, onDeck }) {
     <PageShell title="Duel Online" onBack={onBack}>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="flex min-h-full items-center justify-center py-2">
-          <div className="w-full max-w-md bg-[#eef1f9] text-[#17235c] shadow-2xl">
+          <div className="w-[94vw] md:max-w-md bg-[#eef1f9] text-[#17235c] shadow-2xl">
             <div className="flex items-center gap-3 border-b-4 border-pink-500 bg-[#1f2f7a] px-5 py-4 text-white">
               <Globe size={24} className="text-[#35f2c0]" aria-hidden />
               <p className="flex-1 text-lg font-black uppercase leading-none tracking-tight">Arena Online</p>
