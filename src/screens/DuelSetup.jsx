@@ -15,7 +15,7 @@ import { RETIRED_CARDS, getPendant } from '../data/pendants.js';
 const GAP = 8;
 const MIN_SCALE = 0.8; // kartu tidak dikecilkan di bawah ini; selebihnya digulir
 const MAX_SCALE = 1.6;
-const MOBILE_TARGET = 0.75; // di HP kartu dibuat sekitar 75% ukuran aslinya, jumlah kolom menyesuaikan lebar
+const MOBILE_COLS = 3; // di HP / tablet kecil: kartu deck selalu 3 kolom
 
 // Semua kartu deck. Di desktop ukurannya disesuaikan agar muat; jika terlalu banyak, bisa digulir.
 function DeckCards({ ids }) {
@@ -41,11 +41,11 @@ function DeckCards({ ids }) {
       const H = box.clientHeight;
       if (!w || !h || !W) return;
 
-      // HP / tablet: kolom diisi penuh selebar panel (kartu diperkecil sedikit), tanpa ruang kosong di samping.
+      // HP / tablet: kolom tetap 3, kartu diskalakan agar mengisi penuh lebar panel.
       // Halaman yang menggulir, jadi tinggi tidak membatasi.
       if (!window.matchMedia('(min-width: 1024px)').matches) {
-        const cols = Math.max(2, Math.min(Math.max(total, 2), Math.round((W + GAP) / (w * MOBILE_TARGET + GAP))));
-        const scale = Math.min(MAX_SCALE, (W - GAP * (cols - 1)) / (cols * w));
+        const cols = W < 340 ? 2 : MOBILE_COLS;
+        const scale = (W - GAP * (cols - 1)) / (cols * w);
         if (scale > 0) setFit({ scale, cols, w: w * scale, h: h * scale });
         return;
       }
