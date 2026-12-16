@@ -62,14 +62,14 @@ export function FilterBar({ f }) {
 
       <div className="flex flex-wrap items-center gap-1.5">
         <select value={f.type} onChange={(e) => f.setType(e.target.value)} className={SELECT_CLS}>
-          <option value="all">Semua jenis</option>
+          <option value="all">Jenis</option>
           {TYPE_ORDER.map((t) => (
             <option key={t} value={t}>{TYPE_NAMES[t]}</option>
           ))}
         </select>
 
         <select value={f.rar} onChange={(e) => f.setRar(e.target.value)} className={SELECT_CLS}>
-          <option value="all">Semua kelangkaan</option>
+          <option value="all">Kelangkaan</option>
           {Object.entries(RARITY).map(([id, r]) => (
             <option key={id} value={id}>{r.name}</option>
           ))}

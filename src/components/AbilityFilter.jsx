@@ -77,7 +77,7 @@ export default function AbilitySelect({ ab, className }) {
   }, [open]);
 
   const first = GROUPS.flatMap((g) => g.opts.filter((o) => ab.sel[g.key].includes(o.id)))[0];
-  const text = ab.count === 0 ? 'Semua kemampuan' : ab.count === 1 ? first.label : `${ab.count} kemampuan`;
+  const text = ab.count === 0 ? 'Kemampuan' : ab.count === 1 ? first.label : `${ab.count} kemampuan`;
 
   return (
     <div ref={boxRef} className="relative">

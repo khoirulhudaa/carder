@@ -16,9 +16,9 @@ const TABS = [
 function Avatar({ user }) {
   const [broken, setBroken] = useState(false);
   if (user.avatar && !broken) {
-    return <img src={user.avatar} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="h-11 w-11 shrink-0 object-cover" />;
+    return <img src={user.avatar} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="h-12 w-12 shrink-0 object-cover sm:h-11 sm:w-11" />;
   }
-  return <span className="grid h-11 w-11 shrink-0 place-items-center bg-[#1f2f7a] text-lg font-black uppercase text-white">{user.username[0]}</span>;
+  return <span className="grid h-12 w-12 shrink-0 place-items-center bg-[#1f2f7a] text-lg font-black uppercase text-white sm:h-11 sm:w-11">{user.username[0]}</span>;
 }
 
 function PlayerRow({ user, busy, onToggle, presence }) {
@@ -28,31 +28,35 @@ function PlayerRow({ user, busy, onToggle, presence }) {
   const online = presence?.online.has(user.id) ?? false;
   const inDuel = presence?.busy.has(user.id) ?? false;
   return (
-    <li className="flex items-center gap-3 bg-[#eef1f9] p-3 text-[#17235c]">
-      <Avatar user={user} />
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-sm font-extrabold">
-          {mutual && <PresenceDot online={online} busy={inDuel} />}
-          <span className="truncate">{user.name}</span>
-        </p>
-        <p className="truncate text-xs text-[#17235c]/60">@{user.username}</p>
-        {user.stats && (
-          <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-pink-600">
-            <Trophy size={12} /> Level {user.stats.level} · {user.stats.wins} menang
+    <li className="flex flex-col gap-3 bg-[#eef1f9] p-3 text-[#17235c] sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <Avatar user={user} />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 text-base font-extrabold leading-tight sm:text-sm">
+            {mutual && <PresenceDot online={online} busy={inDuel} />}
+            <span className="truncate">{user.name}</span>
           </p>
-        )}
+          <p className="truncate text-sm text-[#17235c]/60 sm:text-xs">@{user.username}</p>
+          {user.stats && (
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs font-bold text-pink-600">
+              <Trophy size={12} className="shrink-0" /> Level {user.stats.level} · {user.stats.wins} menang
+            </p>
+          )}
+        </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+
+      {/* mobile: tombol memenuhi lebar baris; sm+: di kanan seperti semula */}
+      <div className="flex shrink-0 items-center gap-2 max-sm:[&>*]:flex-1">
         {mutual && <ChallengeButton user={user} online={online} busy={inDuel} />}
         <button
           disabled={busy}
           onClick={() => onToggle(user)}
           aria-label={label}
           title={label}
-          className={clsx(user.following ? BTN : BTN_PINK, 'h-9 shrink-0 !gap-1.5 px-3')}
+          className={clsx(user.following ? BTN : BTN_PINK, 'h-10 shrink-0 !gap-1.5 px-3 sm:h-9')}
         >
           <Icon size={14} />
-          <span className={mutual ? 'hidden sm:inline' : undefined}>{label}</span>
+          <span>{label}</span>
         </button>
       </div>
     </li>
@@ -121,14 +125,14 @@ export default function Friends({ onBack }) {
   return (
     <PageShell title="Teman" onBack={onBack}>
       <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
-        <div className='px-3 pt-1'>
-          <nav className="flex h-11 shrink-0 mb-3 bg-white/90">
+        <div className="flex min-h-0 flex-1 flex-col px-3 pt-1">
+          <nav className="mb-3 flex h-11 shrink-0 bg-white/90">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 onClick={() => { sfx.click(); setTab(t.id); setError(''); }}
                 aria-pressed={tab === t.id}
-                className={clsx(tab === t.id ? BTN_ON : BTN, 'flex-1 !gap-1')}
+                className={clsx(tab === t.id ? BTN_ON : BTN, 'min-w-0 flex-1 !gap-1 !px-1 text-[11px] sm:text-sm')}
               >
                 {t.label}
                 {t.test && people && <span className="tabular-nums opacity-70">{people.filter(t.test).length}</span>}
@@ -137,7 +141,7 @@ export default function Friends({ onBack }) {
           </nav>
 
           {tab === 'search' && (
-            <label className="relative block">
+            <label className="relative mb-2 block shrink-0">
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17235c]/60" />
               <input
                 autoFocus
@@ -152,14 +156,17 @@ export default function Friends({ onBack }) {
             </label>
           )}
 
-          {error && <p role="alert" className="border-l-4 border-red-600 bg-red-100 px-3 py-2 text-xs font-bold text-red-700">{error}</p>}
+          {error && (
+            <p role="alert" className="mb-2 shrink-0 border-l-4 border-red-600 bg-red-100 px-3 py-2 text-xs font-bold text-red-700">
+              {error}
+            </p>
+          )}
 
-          <ul className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto lg:grid-cols-2">
+          <ul className="mt-2 grid min-h-0 flex-1 grid-cols-1 content-start gap-2 overflow-y-auto pb-3 lg:grid-cols-2">
             {list?.map((u) => <PlayerRow key={u.id} user={u} busy={busyId === u.id} onToggle={toggle} presence={presence} />)}
             {!list?.length && <li className="col-span-full p-8 text-center text-sm text-white/80">{emptyText}</li>}
           </ul>
         </div>
-
       </div>
 
       {unfollow && (
