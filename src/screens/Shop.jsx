@@ -283,27 +283,31 @@ function PackOpen({ result, onClose }) {
             <h2 className="text-xl font-extrabold tracking-tight">Pack terbuka</h2>
             <p className="mt-1 text-sm text-white/80">Ketuk kartu untuk membaliknya</p>
           </div>
-          <div className="flex flex-wrap justify-center gap-3">
+          <div className="flex items-center justify-center px-4 py-10">
             {result.ids.map((id, i) => {
               const on = flipped.includes(i);
+              const n = result.ids.length;
+              const k = i - (n - 1) / 2; // -2 … 2 untuk 5 kartu
               return (
                 <motion.button
                   key={i}
                   onClick={() => flip(i)}
-                  className="relative"
+                  className={clsx('relative shrink-0 text-[12px] sm:text-[15px]', i > 0 && '-ml-[4rem] sm:-ml-14')}
+                  style={{ zIndex: i, transformOrigin: '50% 110%' }}
+                  whileHover={{ y: k * k * 4 - 14, zIndex: 40 }}
                   whileTap={{ scale: 0.96 }}
-                  initial={reduce ? false : { y: 90, opacity: 0, scale: 0.7 }}
-                  animate={{ y: 0, opacity: 1, scale: 1 }}
+                  initial={reduce ? false : { y: 120, opacity: 0, rotate: 0, scale: 0.7 }}
+                  animate={{ y: k * k * 4, rotate: k * 5, opacity: 1, scale: 1 }}
                   transition={{ delay: i * 0.08, type: 'spring', stiffness: 170, damping: 18 }}
                 >
                   <AnimatePresence mode="wait">
                     {on ? (
                       <motion.div key="front" initial={{ rotateY: 90 }} animate={{ rotateY: 0 }} transition={{ duration: 0.25 }}>
-                        <Card id={id} size="md" glow={CARDS[id].rarity === 'E' || CARDS[id].rarity === 'L'} className="sm:!text-[15px]" />
+                        <Card id={id} size="md" glow={CARDS[id].rarity === 'E' || CARDS[id].rarity === 'L'} className="!text-[1em]" />
                       </motion.div>
                     ) : (
                       <motion.div key="back" exit={{ rotateY: 90 }} transition={{ duration: 0.2 }}>
-                        <CardBackFace tone={tier?.tone} className="!text-[12px] sm:!text-[15px]" />
+                        <CardBackFace tone={tier?.tone} className="!text-[1em]" />
                       </motion.div>
                     )}
                   </AnimatePresence>
