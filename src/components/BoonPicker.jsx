@@ -235,6 +235,20 @@ function GalaxyDust({ boost }) {
   );
 }
 
+// HP: dua kartu ditumpuk vertikal, jadi ukurannya dibatasi oleh tinggi layar.
+// Desktop: sama seperti sebelumnya (berdasarkan lebar).
+function boonFontSize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (w < 1024) {
+    // tinggi kartu = 16em; dua kartu + jarak + judul harus muat di tinggi layar
+    const byHeight = (h - 120) / 2 / 16;
+    const byWidth = (w - 48) / 10;
+    return Math.max(10, Math.min(18, Math.floor(Math.min(byHeight, byWidth))));
+  }
+  return Math.min(24, Math.max(13, Math.round(w / 40)));
+}
+
 const BoonOption = forwardRef(function BoonOption({ boon, onPick, index, chosen, locked }, ref) {
   return (
     <motion.button
@@ -271,7 +285,7 @@ const BoonOption = forwardRef(function BoonOption({ boon, onPick, index, chosen,
           <BoonCardFace
             boon={boon}
             selected={chosen}
-            fontSize={Math.min(24, Math.max(13, Math.round(window.innerWidth / 40)))}
+            fontSize={boonFontSize()}
           />
         </div>
       </motion.div>
@@ -317,12 +331,12 @@ export default function BoonPicker({ offer, onPick }) {
       {offer && offer.seq !== closedSeq && (
         <motion.div
           key={offer.seq}
-          className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-6 bg-[#031634]/90 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 overflow-hidden bg-[#031634]/90 p-3 backdrop-blur-sm lg:gap-6 lg:p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.35 } }}
         >
-          <div className="flex items-center justify-center gap-x-24">
+          <div className="flex flex-col items-center justify-center gap-6 lg:flex-row lg:gap-x-24">
             <AnimatePresence mode="popLayout">
               {offer.options
                 .filter((id) => !picked || id === picked)
