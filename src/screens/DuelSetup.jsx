@@ -45,8 +45,10 @@ function DeckCards({ ids }) {
       // Halaman yang menggulir, jadi tinggi tidak membatasi.
       if (!window.matchMedia('(min-width: 1024px)').matches) {
         const cols = MOBILE_COLS;
-        const scale = (W - GAP * (cols - 1)) / (cols * w);
-        if (scale > 0) setFit({ scale, cols, w: w * scale, h: h * scale });
+        // lebar asli (pecahan), dikurangi 1px sebagai pengaman pembulatan
+        const Wf = box.getBoundingClientRect().width - sb - gutter - 1;
+        const scale = (Wf - GAP * (cols - 1)) / (cols * w);
+        if (scale > 0) setFit({ scale, cols, w: w * scale, h: h * scale, mobile: true });
         return;
       }
       if (!H) return;
@@ -82,7 +84,17 @@ function DeckCards({ ids }) {
     >
       <div
         className="flex flex-wrap justify-center gap-2 lg:min-h-full lg:content-center"
-        style={fit ? { maxWidth: Math.ceil(fit.cols * fit.w + GAP * (fit.cols - 1)) + 1, marginInline: 'auto' } : undefined}
+        style={
+          fit?.mobile
+            ? {
+                display: 'grid',
+                gridTemplateColumns: `repeat(${fit.cols}, ${fit.w}px)`,
+                justifyContent: 'center',
+              }
+            : fit
+              ? { maxWidth: Math.ceil(fit.cols * fit.w + GAP * (fit.cols - 1)) + 1, marginInline: 'auto' }
+              : undefined
+        }
       >
         {list.map(([id, n]) => (
           <div key={id} className="relative" style={fit ? { width: fit.w, height: fit.h } : undefined}>
