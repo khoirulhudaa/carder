@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   BookOpen,
   ChevronLeft, ChevronRight,
-  Coins,
+  Coins, Zap,
   Globe, Layers,
   Library, LogOut,
   RotateCcw, ShoppingBag, Swords, Trophy, Users, Volume2, VolumeX
@@ -483,7 +483,8 @@ const onClickCapture = (e) => {
                   <span className="min-w-0 truncate">{user?.name || 'Pemain'}</span>
                 </div>
                 {/* teks XP seukuran nama; progress = garis bawah sel (seperti border-bottom pada LV), terisi sesuai persen */}
-                <div className={clsx(SEG, 'relative h-10 min-w-0 justify-center px-3 text-[#17235c]/70 sm:h-auto sm:flex-1')}>
+                <div className={clsx(SEG, 'relative h-10 min-w-0 justify-center px-3 text-[#17235c]/70 max-sm:gap-1.5 sm:h-auto sm:flex-1')}>
+                  <Zap size={15} aria-hidden className="shrink-0 text-pink-500 sm:hidden" />
                   <span className="whitespace-nowrap tabular-nums">{xpNow}/400 XP</span>
                   <span
                     role="progressbar"
