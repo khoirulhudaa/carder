@@ -133,14 +133,14 @@ export default function Leaderboard({ onBack }) {
   const mineInList = players.some((p) => p.id === myId);
 
   return (
-    <div className="page-root no-select relative flex h-screen w-screen items-center justify-center overflow-hidden text-white">
+    <div className="page-root no-select relative flex h-dvh w-screen items-center justify-center overflow-hidden text-white">
       <img src="/bg3.jpg" alt="" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#2a3578]/85 via-[#4a5aa8]/65 to-[#1c2560]/90" />
 
-    <div className="absolute inset-0 z-10 h-screen items-center flex justify-center overflow-hidden">
-        <div className="flex h-[92vh] w-full max-w-7xl flex-col gap-2 bg-white/20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4">
+      <div className="absolute inset-0 z-10 flex h-dvh items-center justify-center overflow-hidden">
+        <div className="flex h-full max-h-full min-h-0 w-full max-w-7xl flex-col gap-2 bg-white/20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:h-[92vh] sm:px-4">
         {/* header */}
-        <div className={STRIP}>
+        <div className={clsx(STRIP, 'shrink-0')}>   {/* header */}
             <button onClick={() => { sfx.click(); onBack(); }} className={clsx(SEG, SEG_OFF, 'gap-1.5 px-4')} aria-label="Kembali">
             <ArrowLeft size={16} /> <span className="hidden sm:inline">Kembali</span>
             </button>
@@ -154,7 +154,7 @@ export default function Leaderboard({ onBack }) {
         </div>
 
         {/* tab */}
-        <nav className={STRIP}>
+        <nav className={clsx(STRIP, 'shrink-0')}>   {/* tab */}
             {TABS.map(({ id, label, icon: Icon }) => (
             <button
                 key={id}
@@ -168,7 +168,7 @@ export default function Leaderboard({ onBack }) {
         </nav>
 
         {/* info musim / pilihan cakupan */}
-        <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1 bg-[#1f2f7a]/85 px-3 py-1.5 text-xs font-bold">
+        <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 bg-[#1f2f7a]/85 px-3 py-1.5 text-xs font-bold">
             {tab === 'players' ? (
             <>
                 <span>Musim {data?.season?.label || '…'} · Top {rules.topPlayers}</span>
@@ -194,7 +194,7 @@ export default function Leaderboard({ onBack }) {
         </div>
 
         {/* daftar */}
-        <div className="min-h-0 flex-1 overflow-y-auto bg-[#eef1f9] text-[#17235c] shadow-lg">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#eef1f9] text-[#17235c] shadow-lg">
             {error && (
             <div className="p-6 text-center">
                 <p role="alert" className="text-sm font-bold text-red-700">{error}</p>
@@ -222,7 +222,7 @@ export default function Leaderboard({ onBack }) {
 
         {/* posisi sendiri kalau di luar Top 100 */}
         {tab === 'players' && data && !error && !mineInList && (
-            <div className="flex items-center justify-between bg-pink-100 px-3 py-2 text-sm font-bold text-[#17235c]">
+            <div className="flex shrink-0 items-center justify-between bg-pink-100 px-3 py-2 text-sm font-bold text-[#17235c]">
             <span>Posisimu</span>
             {data.me?.rank ? (
                 <span className="tabular-nums">#{data.me.rank} · {Number(data.me.points || 0).toLocaleString()} PT · {data.me.wins}M {data.me.losses}K</span>
