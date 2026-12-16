@@ -63,7 +63,7 @@ function PrizeBar({ g, side, flyers }) {
   const list = g.players[side].prizes || [];
   const pending = new Set(flyers.filter((f) => f.scorer === side).map((f) => f.index));
   return (
-    <div className="flex items-center justify-start gap-1 lg:justify-center">
+    <div className={clsx('flex items-center justify-start gap-1 lg:justify-center', side === 'enemy' && 'max-lg:flex-row-reverse')}>
       {Array.from({ length: KO_TO_WIN }, (_, i) => {
         const id = list[i];
         const filled = id && !pending.has(i);
@@ -117,19 +117,20 @@ function PlayerBar({ g, side, floats, flash, active, flyers, className, pendantR
   const p = g.players[side];
   const pct = Math.max(0, Math.min(100, (p.lp / START_LP) * 100));
   const me = side === 'player';
+  const mir = !me; // lawan: dicerminkan di HP
   return (
-    <div data-fx={`${side}:lp`} className={clsx('relative flex items-center gap-2 rounded-md lg:absolute lg:z-10 lg:w-56 lg:flex-col lg:items-stretch lg:gap-1', me ? 'lg:left-3 lg:top-3' : 'lg:bottom-[4.75rem] lg:right-3', flash && `fx-${flash}`, className)}>
+    <div data-fx={`${side}:lp`} className={clsx('relative flex items-center gap-2 rounded-md lg:absolute lg:z-10 lg:w-56 lg:flex-col lg:items-stretch lg:gap-1', mir && 'max-lg:flex-row-reverse', me ? 'lg:left-3 lg:top-3' : 'lg:bottom-[4.75rem] lg:right-3', flash && `fx-${flash}`, className)}>
       <div className={clsx('tcg-hex-tag min-w-0 flex-1 flex-col !items-stretch !gap-0.5 !py-1', me ? 'is-me' : 'is-foe', active && 'brightness-125')}>
-        <div className="flex items-center gap-2 mb-1.5">
+        <div className={clsx('mb-1.5 flex items-center gap-2', mir && 'max-lg:flex-row-reverse')}>
           <span className={clsx(BADGE_BLUE, 'min-w-0 truncate text-xs sm:text-sm')}>{g.names[side]}</span>
-          <span className={clsx(BADGE_BLUE, 'ml-auto text-sm tabular-nums sm:text-sm')}>
-            {p.lp} <span className="text-[11px] relative top-[0.3px] font-bold opacity-80">LP</span>
+          <span className={clsx(BADGE_BLUE, 'ml-auto text-sm tabular-nums sm:text-sm', mir && 'max-lg:ml-0 max-lg:mr-auto')}>
+            {p.lp} <span className="relative top-[0.3px] text-[11px] font-bold opacity-80">LP</span>
           </span>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-black/40">
+        <div className={clsx('flex h-1.5 overflow-hidden rounded-full bg-black/40', mir && 'max-lg:justify-end')}>
           <motion.div className="h-full bg-gradient-to-r from-yellow-200 to-yellow-400" animate={{ width: `${pct}%` }} transition={{ duration: 0.5 }} />
         </div>
-        <div className="mt-1.5 flex items-center gap-2 lg:block">
+        <div className={clsx('mt-1.5 flex items-center gap-2 lg:block', mir && 'max-lg:flex-row-reverse')}>
           <PrizeBar g={g} side={side} flyers={flyers} />
           {pendantRow}
         </div>
@@ -159,7 +160,7 @@ function EnergyZone({ g, side, active, armed, onPick, onDragStart, onDragEnd }) 
       data-fx={`${side}:energy`}
       className={clsx(
         'relative shrink-0 lg:absolute lg:z-10',
-        me ? 'lg:bottom-4 lg:right-4' : 'hidden lg:block lg:left-4 lg:top-4',
+        me ? 'lg:bottom-4 lg:right-4' : 'lg:left-4 lg:top-4',
       )}
       style={{ width: ENERGY_SIZE, height: ENERGY_SIZE }}
     >
@@ -181,16 +182,22 @@ function EnergyZone({ g, side, active, armed, onPick, onDragStart, onDragEnd }) 
           armed && 'ring-1 ring-yellow-300',
         )}
       >
-        {p.energyNext && !p.attached ? <EnergyIcon type={p.energyNext} size="lg" /> : null}
+        {p.energyNext && !p.attached ? (
+          <span className="block h-[84%] w-[84%] [&>*]:!h-full [&>*]:!w-full">
+            <EnergyIcon type={p.energyNext} size="lg" />
+          </span>
+        ) : null}
       </button>
 
       {next && (
         <span
-          className="pointer-events-none absolute grid place-items-center rounded-full border border-white/70 bg-slate-900"
+          className="pointer-events-none absolute grid place-items-center overflow-hidden rounded-full border border-white/70 bg-slate-900"
           style={{ width: NEXT_SIZE, height: NEXT_SIZE, left: '85.36%', top: '85.36%', transform: 'translate(-50%, -50%)' }}
           title="Next turn's energy"
         >
-          <EnergyIcon type={next} size="sm" />
+          <span className="block h-[78%] w-[78%] [&>*]:!h-full [&>*]:!w-full">
+            <EnergyIcon type={next} size="sm" />
+          </span>
         </span>
       )}
     </div>
@@ -1603,23 +1610,26 @@ export default function Duel({ config, onExit, onRematch }) {
         className="duel-main relative flex min-h-0 min-w-0 flex-1 flex-col gap-0 overflow-hidden pb-[max(0.25rem,env(safe-area-inset-bottom))]"
         style={{ '--u': isMobile ? BOARD_UNIT_MOBILE : boardUnit(showSide) }}
       >
-        {/* latar miring: hanya dekorasi, tidak membungkus isi */}
-        <div className="duel-stage" aria-hidden><HexField /></div>
+      {/* latar miring: hanya dekorasi, tidak membungkus isi */}
+      <div className="duel-stage" aria-hidden><HexField /></div>
         {/* ===== opponent zone (red) ===== */}
         <div className="duel-zone is-foe flex-1 min-h-0 !items-stretch !justify-end gap-1 px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4">
-          <PlayerBar
-            g={g}
-            side="enemy"
-            flyers={flyers}
-            floats={floats.filter((f) => f.key === 'enemy:lp')}
-            flash={flash['enemy:lp']}
-            active={g.active === 'enemy' && !g.winner}
-            pendantRow={isMobile ? <PendantRow g={g} side="enemy" flash={flash} onPendant={(id, sd) => setPendantDetail({ id, side: sd })} /> : null}
-          />
+          <div className="flex items-center gap-2 lg:contents">
+            <EnergyZone g={g} side="enemy" active={g.active === 'enemy'} />
+            <PlayerBar
+              g={g}
+              side="enemy"
+              flyers={flyers}
+              floats={floats.filter((f) => f.key === 'enemy:lp')}
+              flash={flash['enemy:lp']}
+              active={g.active === 'enemy' && !g.winner}
+              className="max-lg:min-w-0 max-lg:flex-1"
+              pendantRow={isMobile ? <PendantRow g={g} side="enemy" flash={flash} onPendant={(id, sd) => setPendantDetail({ id, side: sd })} /> : null}
+            />
+          </div>
           <Strip g={g} side="enemy" onInspect={inspect} />
           {renderSide('enemy')}
           <EnemyHand count={g.players.enemy.hand.length} width={sideWidth} cards={g.players.player.peekHand === g.turn ? g.players.enemy.hand : null} />
-          <EnergyZone g={g} side="enemy" active={g.active === 'enemy'} />
         </div>
 
         {/* ===== controls floating on the line between the two zones (takes no space) ===== */}

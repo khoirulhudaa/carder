@@ -286,6 +286,16 @@
       #3d6cab 100%);
   }
 
+  /* cadangan warna: kalau ada bagian yang tidak tertutup stage, warnanya tetap menyatu */
+  .duel-main {
+    background: linear-gradient(180deg, #8fb8e0 0 50%, #4a7ebf 50% 100%);
+  }
+
+  /* HP: stage dinaikkan lebih tinggi supaya tepi atas yang miring tidak terlihat */
+  @media (max-width: 1023px) {
+    .duel-stage { top: -30%; left: -20%; right: -20%; }
+  }
+
   /* hexagon sungguhan, bergelombang sekali saat render */
   .hex-field {
     position: absolute; inset: 0; overflow: hidden;
