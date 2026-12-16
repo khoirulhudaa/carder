@@ -576,7 +576,7 @@ const onClickCapture = (e) => {
                   onClick={() => step(-1)}
                   disabled={!edge.left}
                   aria-label="Menu sebelumnya"
-                  className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#1f2f7a]/90 text-[#35f2c0] shadow-lg active:scale-90 disabled:pointer-events-none"
+                  className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-none bg-[#1f2f7a]/90 text-[#35f2c0] shadow-lg active:scale-90 disabled:pointer-events-none"
                 >
                   <ChevronLeft size={24} strokeWidth={3} />
                 </button>
@@ -586,7 +586,7 @@ const onClickCapture = (e) => {
                   onClick={() => step(1)}
                   disabled={!edge.right}
                   aria-label="Menu berikutnya"
-                  className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#1f2f7a]/90 text-[#35f2c0] shadow-lg active:scale-90 disabled:pointer-events-none"
+                  className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-none bg-[#1f2f7a]/90 text-[#35f2c0] shadow-lg active:scale-90 disabled:pointer-events-none"
                 >
                   <ChevronRight size={24} strokeWidth={3} />
                 </button>
