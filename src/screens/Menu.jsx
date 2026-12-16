@@ -32,7 +32,7 @@ const SEG_OFF = 'border-transparent text-[#17235c]/70 hover:bg-white';
 // batas koin: 1 miliar. Dipakai untuk garis progress di strip info.
 const MAX_GOLD = 1_000_000_000;
 
-const ICON_BIG = 'h-20 w-20 sm:h-[4.5rem] sm:w-[4.5rem]';
+const ICON_BIG = 'h-24 w-24 sm:h-[4.5rem] sm:w-[4.5rem]';
 
 // tiga kartu di kotak featured: tiap menu featured punya trio sendiri
 // (kartu tengah = paling menonjol, tampil paling depan)
@@ -77,7 +77,7 @@ function CardFan({ cards, hot }) {
             <Card
               id={id}
               size="sm"
-              className="!text-[10px] sm:!text-[length:clamp(8px,min(1.2vw,2.1vh),19px)]"
+              className="!text-[11px] sm:!text-[length:clamp(8px,min(1.2vw,2.1vh),19px)]"
             />
           </motion.div>
         </motion.div>
@@ -86,7 +86,7 @@ function CardFan({ cards, hot }) {
   );
 }
 
-function Tile({ title, desc, icon: Icon, iconClass, fan, big, hint, dot, featured, small, onClick, className }) {
+function Tile({ title, desc, info, icon: Icon, iconClass, fan, big, hint, dot, featured, small, onClick, className }) {
   const [hot, setHot] = useState(false); // hover / fokus: menggerakkan kartu di kotak featured
   return (
     <button
@@ -98,9 +98,8 @@ function Tile({ title, desc, icon: Icon, iconClass, fan, big, hint, dot, feature
       onBlur={() => setHot(false)}
       className={clsx(
         'group relative flex flex-col items-start overflow-hidden p-4 text-left shadow-lg transition sm:p-4',
-        'w-[64vw] shrink-0 snap-center sm:w-auto sm:shrink',
-        'max-sm:h-[clamp(190px,34vh,280px)]',
-        small && 'max-sm:h-[clamp(170px,30vh,250px)]',
+        'w-[72vw] shrink-0 snap-center sm:w-auto sm:shrink',
+        'max-sm:h-full max-sm:max-h-[calc(100%-1.5rem)]',
         'max-sm:[transform:scale(var(--s,1))] max-sm:[opacity:var(--o,1)] max-sm:[transition:none]',
         'hover:!bg-[#1b4fd8] hover:!text-white sm:active:scale-[0.98]',
         'focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#35f2c0]',
@@ -112,29 +111,34 @@ function Tile({ title, desc, icon: Icon, iconClass, fan, big, hint, dot, feature
       <span
         className={clsx(
           'relative z-10 text-2xl font-black uppercase leading-[1.05] tracking-tight',
-          small ? 'max-w-[75%] sm:text-xl' : 'sm:text-2xl',
+          small ? 'max-w-[80%] sm:text-xl' : 'sm:text-2xl',
           featured && 'text-[#35f2c0]',
         )}
       >
         {title}
       </span>
       {desc && (
-        <span className={clsx('relative z-10 mt-1 max-w-[90%] text-sm sm:text-sm', featured ? '!text-white' : 'text-[#17235c]/50 group-hover:!text-white')}>
+        <span className={clsx('relative z-10 mt-1 max-w-[90%] text-sm', info && 'max-sm:hidden', featured ? '!text-white' : 'text-[#17235c]/50 group-hover:!text-white')}>
           {desc}
+        </span>
+      )}
+      {info && (
+        <span className={clsx('relative z-10 mt-2 max-w-[85%] text-base leading-snug sm:hidden', featured ? '!text-white' : 'text-[#17235c]/60 group-hover:!text-white')}>
+          {info}
         </span>
       )}
 
       {featured ? (
         <CardFan cards={fan || FANS.online} hot={hot} />
       ) : big !== undefined ? (
-        <span aria-hidden className="absolute bottom-1 right-4 text-8xl font-black tabular-nums sm:bottom-3 sm:right-3 sm:text-7xl">{big}</span>
+        <span aria-hidden className="absolute bottom-2 right-4 text-[7rem] leading-none font-black tabular-nums sm:bottom-3 sm:right-3 sm:text-7xl">{big}</span>
       ) : (
         <Icon
           aria-hidden
           strokeWidth={1.5}
           className={clsx(
             'absolute bottom-4 right-4 opacity-80 transition group-hover:scale-110 sm:bottom-3 sm:right-3',
-            iconClass || (small ? 'h-16 w-16 sm:h-14 sm:w-14' : 'h-24 w-24 sm:h-32 sm:w-32'),
+            iconClass || (small ? 'h-20 w-20 sm:h-14 sm:w-14' : 'h-28 w-28 sm:h-32 sm:w-32'),
           )}
         />
       )}
@@ -227,6 +231,13 @@ export default function Menu({ go }) {
   const activeRef = useRef(0);
   const [dragging, setDragging] = useState(false);
   const drag = useRef({ down: false, x: 0, left: 0, moved: false });
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 639px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const on = () => setIsMobile(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
 
   const owned = Object.keys(collection).filter((id) => collection[id] > 0).length;
   const xp = stats.wins * 30 + stats.losses * 10 + owned * 5;
@@ -267,24 +278,26 @@ export default function Menu({ go }) {
   }, [go]);
 
   const tile = {
-    duel: { key: 'duel', title: 'Mulai Duel', desc: 'Pilih lawan lalu bertanding', icon: Swords, iconClass: ICON_BIG, hint: 'SPACE', onClick: () => open('setup') },
-    deck: { key: 'deck', title: 'Deck Aktif', desc: deck ? deck.name : 'Belum ada deck', icon: Layers, big: deck ? deck.cards.length : 0, onClick: () => open('deck') },
-    online: { key: 'online', title: 'Duel Online', desc: 'Lawan acak atau pakai kode room', icon: Globe, fan: FANS.online, onClick: () => open('online') },
-    friends: { key: 'friends', title: 'Duel Teman', icon: Users, fan: FANS.friends, dot: newFollower, onClick: () => open('friends') },
-    collection: { key: 'collection', title: 'Koleksi', desc: `${owned} kartu berbeda dimiliki`, icon: Library, fan: FANS.collection, onClick: () => open('collection') },
-    shop: { key: 'shop', title: 'Toko', icon: ShoppingBag, dot: gold >= PACK_PRICE, iconClass: ICON_BIG, onClick: () => open('shop') },
-    // fusion: { key: 'fusion', title: 'Fusi', icon: Combine,iconClass: ICON_BIG, onClick: () => open('fusion') },
-    leaderboard: { key: 'leaderboard', title: 'Peringkat', icon: Trophy, onClick: () => open('leaderboard') },
-    rules: { key: 'rules', title: 'Cara Main', desc: 'Pelajari aturan duel', icon: BookOpen, iconClass: ICON_BIG, onClick: () => open('rules') },
-    sound: { key: 'sound', title: 'Suara', desc: muted ? 'Mati' : 'Nyala', icon: muted ? VolumeX : Volume2, iconClass: ICON_BIG, onClick: toggleMute },
-    reset: { key: 'reset', title: 'Reset Progres', icon: RotateCcw, onClick: () => ask('reset') },
-    logout: { key: 'logout', title: 'Keluar', icon: LogOut, onClick: () => ask('logout') },
+    duel: { key: 'duel', title: 'Mulai Duel', desc: 'Pilih lawan lalu bertanding', info: 'Pilih lawan dan mulai bertanding', icon: Swords, iconClass: ICON_BIG, hint: 'SPACE', onClick: () => open('setup') },
+    deck: { key: 'deck', title: 'Deck Aktif', desc: deck ? deck.name : 'Belum ada deck', info: deck ? `${deck.name} · ${deck.cards.length} kartu` : 'Belum ada deck', icon: Layers, big: deck ? deck.cards.length : 0, onClick: () => open('deck') },
+    online: { key: 'online', title: 'Duel Online', desc: 'Lawan acak atau pakai kode room', info: 'Lawan acak atau pakai kode room', icon: Globe, fan: FANS.online, onClick: () => open('online') },
+    friends: { key: 'friends', title: 'Duel Teman', info: 'Cari, ikuti, dan tantang temanmu', icon: Users, fan: FANS.friends, dot: newFollower, onClick: () => open('friends') },
+    collection: { key: 'collection', title: 'Koleksi', desc: `${owned} kartu berbeda dimiliki`, info: `${owned} kartu berbeda dimiliki`, icon: Library, fan: FANS.collection, onClick: () => open('collection') },
+    shop: { key: 'shop', title: 'Toko', info: 'Beli pack kartu dengan koinmu', icon: ShoppingBag, dot: gold >= PACK_PRICE, iconClass: ICON_BIG, onClick: () => open('shop') },
+    leaderboard: { key: 'leaderboard', title: 'Peringkat', info: 'Lihat pemain terbaik', icon: Trophy, onClick: () => open('leaderboard') },
+    rules: { key: 'rules', title: 'Cara Main', desc: 'Pelajari aturan duel', info: 'Pelajari aturan duel', icon: BookOpen, iconClass: ICON_BIG, onClick: () => open('rules') },
+    sound: { key: 'sound', title: 'Suara', desc: muted ? 'Mati' : 'Nyala', info: muted ? 'Suara mati, ketuk untuk menyalakan' : 'Suara nyala, ketuk untuk mematikan', icon: muted ? VolumeX : Volume2, iconClass: ICON_BIG, onClick: toggleMute },
+    reset: { key: 'reset', title: 'Reset Progres', info: 'Hapus koleksi, deck, dan koin', icon: RotateCcw, onClick: () => ask('reset') },
+    logout: { key: 'logout', title: 'Keluar', info: 'Keluar dari akunmu', icon: LogOut, onClick: () => ask('logout') },
   };
 
   const layout = {
-    main: { top: [tile.duel, tile.deck, tile.online], bottom: [tile.friends, tile.collection, tile.shop, tile.leaderboard] },
+    main: {
+      top: isMobile ? [tile.deck, tile.duel, tile.online] : [tile.duel, tile.deck, tile.online],
+      bottom: [tile.friends, tile.collection, tile.shop, tile.leaderboard],
+    },
     cards: { top: [tile.deck, tile.shop, tile.collection], bottom: [tile.reset] },
-    more: { top: [tile.rules, tile.sound, { ...tile.friends, desc: 'Cari dan ikuti pemain' }], bottom: [tile.logout] },
+    more: { top: [tile.rules, tile.sound, { ...tile.friends, desc: 'Cari dan ikuti pemain', info: 'Cari dan ikuti pemain' }], bottom: [tile.logout] },
   }[tab];
 
   const tabDot = { main: newFollower || gold >= PACK_PRICE };
@@ -306,9 +319,9 @@ export default function Menu({ go }) {
       const r = s.getBoundingClientRect();
       const d = Math.abs(r.left + r.width / 2 - cx);
       if (d < bestD) { bestD = d; best = i; }
-      const k = Math.min(1, d / (box.width * 0.6));
-      s.style.setProperty('--s', (1 - 0.14 * k).toFixed(3)); // aktif 1, samping ~0.86
-      s.style.setProperty('--o', (1 - 0.5 * k).toFixed(3));  // samping lebih redup
+      const k = Math.min(1, d / (r.width + 8));
+      s.style.setProperty('--s', (1 - 0.12 * k).toFixed(3)); // tetangga ~0.88
+      s.style.setProperty('--o', (1 - 0.5 * k).toFixed(3));  // tetangga lebih redup
     });
     setActive(best);
     activeRef.current = best;
@@ -333,11 +346,19 @@ export default function Menu({ go }) {
     };
   }, [update]);
 
-  // ganti tab: kembali ke kartu pertama
+  // ganti tab: tab Main mulai dari kartu ke-2 (Mulai Duel), tab lain dari kartu pertama
   useLayoutEffect(() => {
-    scroller.current?.scrollTo({ left: 0 });
+    const el = scroller.current;
+    if (!el) return;
+    if (window.matchMedia('(max-width: 639px)').matches) {
+      const slides = el.querySelectorAll('[data-slide]');
+      const start = tab === 'main' ? 1 : 0;
+      slides[start]?.scrollIntoView({ behavior: 'instant', inline: 'center', block: 'nearest' });
+    } else {
+      el.scrollTo({ left: 0 });
+    }
     update();
-  }, [tab, update]);
+  }, [tab, isMobile, update]);
 
   const goSlide = (i) => {
     const s = scroller.current?.querySelectorAll('[data-slide]')[i];
@@ -460,7 +481,7 @@ const onClickCapture = (e) => {
             </div>
 
             {/* kotak menu: mobile = carousel, sm+ = layout asli (grid atas + baris bawah) */}
-            <div className="relative flex min-h-0 flex-1 flex-col">
+            <div className="relative flex min-h-0 flex-1 flex-col max-sm:mt-4">
               <div
                 ref={scroller}
                 onPointerDown={onPointerDown}
@@ -469,7 +490,7 @@ const onClickCapture = (e) => {
                 onPointerCancel={endDrag}
                 onClickCapture={onClickCapture}
                 className={clsx(
-                  'flex min-h-0 flex-1 items-center gap-3 overflow-x-auto overflow-y-hidden px-[18vw] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+                  'flex min-h-0 flex-1 items-stretch gap-2 overflow-x-auto overflow-y-hidden px-[14vw] max-sm:py-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
                   'max-sm:cursor-grab max-sm:active:cursor-grabbing',
                   dragging ? 'snap-none' : 'snap-x snap-mandatory',
                   'sm:cursor-auto sm:snap-none sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-visible sm:p-0',
@@ -482,7 +503,7 @@ const onClickCapture = (e) => {
                       key={key}
                       {...t}
                       featured={i === 2}
-                      className={i === 2 ? 'w-[80vw] sm:w-auto sm:col-span-2 sm:!min-h-[180px]' : undefined}
+                      className={i === 2 ? 'sm:col-span-2 sm:!min-h-[180px]' : undefined}
                     />
                   ))}
                 </div>
@@ -519,8 +540,8 @@ const onClickCapture = (e) => {
                 </button>
               </div>
 
-              {/* dots (mobile saja) */}
-              <div className="flex justify-center gap-1.5 pb-1 pt-2 sm:hidden" role="tablist" aria-label="Posisi menu">
+              {/* pagination kotak (mobile saja) */}
+              <div className="flex justify-center gap-2 pb-1 pt-2 sm:hidden" role="tablist" aria-label="Posisi menu">
                 {Array.from({ length: count }, (_, i) => (
                   <button
                     key={i}
@@ -528,7 +549,10 @@ const onClickCapture = (e) => {
                     aria-selected={i === active}
                     aria-label={`Menu ${i + 1}`}
                     onClick={() => goSlide(i)}
-                    className={clsx('h-1.5 rounded-full transition-all', i === active ? 'w-6 bg-[#35f2c0]' : 'w-1.5 bg-white/50')}
+                    className={clsx(
+                      'h-2.5 w-2.5 transition',
+                      i === active ? 'scale-125 bg-[#35f2c0]' : 'bg-white/40 hover:bg-white/70',
+                    )}
                   />
                 ))}
               </div>
