@@ -119,8 +119,8 @@ function PlayerBar({ g, side, floats, flash, active, flyers, className, pendantR
   const me = side === 'player';
   const mir = !me; // lawan: dicerminkan di HP
   return (
-    <div data-fx={`${side}:lp`} className={clsx('relative flex items-center gap-2 rounded-md lg:absolute lg:z-10 lg:w-56 lg:flex-col lg:items-stretch lg:gap-1', mir && 'max-lg:flex-row-reverse', me ? 'lg:left-3 lg:top-3' : 'lg:bottom-[4.75rem] lg:right-3', flash && `fx-${flash}`, className)}>
-      <div className={clsx('tcg-hex-tag min-w-0 flex-1 flex-col !items-stretch !gap-0.5 !py-1', me ? 'is-me' : 'is-foe', active && 'brightness-125')}>
+    <div data-fx={`${side}:lp`} className={clsx('relative flex items-center gap-2 rounded-md lg:absolute lg:z-10 lg:w-56 lg:flex-col lg:items-stretch lg:gap-1', mir && 'max-lg:flex-row-reverse', me ? 'lg:left-3 lg:top-3' : 'lg:bottom-[2.25rem] lg:right-3', flash && `fx-${flash}`, className)}>
+      <div className={clsx('tcg-hex-tag min-w-0 flex-1 flex-col !items-stretch !gap-0.5 !py-1', me ? 'is-me' : 'is-foe', !me && 'lg:order-2', active && 'brightness-125')}>
         {/* nama + LP: lawan di paling bawah */}
         <div className={clsx('flex items-center gap-2', me ? 'mb-1.5' : 'order-3 mt-1.5')}>
           <span className={clsx(BADGE_BLUE, 'min-w-0 truncate text-xs sm:text-sm')}>{g.names[side]}</span>
@@ -140,7 +140,7 @@ function PlayerBar({ g, side, floats, flash, active, flyers, className, pendantR
           {pendantRow}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2 rounded-full border border-white/30 bg-black/50 px-2.5 py-1 text-[10px] text-white sm:text-xs lg:justify-between">
+      <div className={clsx('flex shrink-0 items-center gap-2 rounded-full border border-white/30 bg-black/50 px-2.5 py-1 text-[10px] text-white sm:text-xs lg:justify-between', !me && 'lg:order-1')}>
         <span className="flex items-center gap-1" title="Deck"><Layers size={11} /> {p.deck.length}</span>
         <span className="flex items-center gap-1" title="Hand"><Hand size={11} /> {p.hand.length}</span>
       </div>
@@ -215,7 +215,7 @@ function Strip({ g, side, onInspect, onTrapDetail, dropState, onDragOver, onDrag
   return (
     <div className={clsx(
       'flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-[10px] text-white lg:absolute lg:z-10 lg:w-56 lg:px-0 lg:text-xs',
-      side === 'player' ? 'lg:left-3 lg:top-[9.5rem]' : 'lg:bottom-10 lg:right-3',
+      side === 'player' ? 'lg:left-3 lg:top-[9.5rem]' : 'lg:-bottom-1 lg:right-3',
     )}>
       <button
         data-field-drop={side}
@@ -1653,7 +1653,7 @@ export default function Duel({ config, onExit, onRematch }) {
                 <TurnTimer deadline={net.deadline} mine={net.waitingFor?.side === 'player'} />
               </div>
             )}
-            <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/25 bg-[#0a1c4a]/75 p-0.5 shadow-[0_8px_24px_rgba(0,0,0,.45)] backdrop-blur-md lg:gap-1 lg:p-1.5">
+            <div className="pointer-events-auto flex -translate-y-1/2 lg:!translate-y-[3.5rem] items-center gap-0.5 rounded-full border border-white/25 bg-[#0a1c4a]/75 p-0.5 shadow-[0_8px_24px_rgba(0,0,0,.45)] backdrop-blur-md lg:gap-0.5 lg:p-1">
               <button
                 className="grid h-6 w-6 place-items-center rounded-full text-white/85 transition hover:bg-white/15 active:scale-95 lg:hidden"
                 onClick={() => setShowLog(true)}
@@ -1663,26 +1663,26 @@ export default function Duel({ config, onExit, onRematch }) {
                 <ScrollText className="h-3 w-3" />
               </button>
               <button
-                className={clsx('hidden h-9 w-9 place-items-center rounded-full transition hover:bg-white/15 active:scale-95 lg:grid', showSide ? 'bg-white/15 text-white' : 'text-white/85')}
+                className={clsx('hidden h-7 w-7 place-items-center rounded-full transition hover:bg-white/15 active:scale-95 lg:grid', showSide ? 'bg-white/15 text-white' : 'text-white/85')}
                 onClick={() => { sfx.click(); setShowSide((v) => !v); }}
                 title={showSide ? 'Hide duel log' : 'Show duel log'}
                 aria-label={showSide ? 'Hide duel log' : 'Show duel log'}
                 aria-pressed={showSide}
               >
-                {showSide ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
+                {showSide ? <PanelRightClose size={13} /> : <PanelRightOpen size={13} />}
               </button>
               <button
-                className="grid h-6 w-6 place-items-center rounded-full text-red-200 transition hover:bg-red-500/30 active:scale-95 lg:h-9 lg:w-9"
+                className="grid h-6 w-6 place-items-center rounded-full text-red-200 transition hover:bg-red-500/30 active:scale-95 lg:h-7 lg:w-7"
                 onClick={() => setConfirmQuit(true)}
                 aria-label="Concede"
                 title="Concede"
               >
-                <Flag className="h-3 w-3 lg:h-[15px] lg:w-[15px]" />
+                <Flag className="h-3 w-3 lg:h-[13px] lg:w-[13px]" />
               </button>
-              <span className="mx-0.5 h-4 w-px bg-white/20 lg:h-6" aria-hidden />
+              <span className="mx-0.5 h-4 w-px bg-white/20 lg:h-5" aria-hidden />
               <button
                 className={clsx(
-                  'h-6 rounded-full px-2.5 text-[10px] font-extrabold uppercase tracking-wide transition active:scale-95 disabled:cursor-not-allowed lg:h-10 lg:px-5 lg:text-sm',
+                  'h-6 rounded-full px-2.5 text-[10px] font-extrabold uppercase tracking-wide transition active:scale-95 disabled:cursor-not-allowed lg:h-7 lg:px-3.5 lg:text-xs',
                   myTurn && !mode && !g.promote
                     ? 'bg-gradient-to-b from-yellow-200 to-yellow-400 text-slate-900 shadow-[0_0_18px_rgba(250,204,21,.6)] hover:brightness-110'
                     : 'bg-white/10 text-white/40',
