@@ -453,7 +453,7 @@ const onClickCapture = (e) => {
                     aria-valuemin={0}
                     aria-valuemax={400}
                     aria-valuenow={xpNow}
-                    className="absolute -bottom-1 inset-x-0 h-1 bg-[#17235c]/15"
+                    className="absolute -bottom-1 inset-x-0 h-1 bg-[#17235c]/15 max-sm:hidden"
                   >
                     <span className="block h-full bg-pink-500 transition-[width] duration-300" style={{ width: `${(xpNow / 400) * 100}%` }} />
                   </span>
@@ -463,7 +463,7 @@ const onClickCapture = (e) => {
                   aria-label="Koin, buka toko"
                   className={clsx(SEG, SEG_OFF, 'relative h-10 justify-center gap-1.5 px-3 tabular-nums sm:h-auto sm:flex-1')}
                 >
-                  <span aria-hidden className="absolute -bottom-1 left-0 top-0 w-px bg-[#17235c]/20" />
+                  <span aria-hidden className="absolute -bottom-1 left-0 top-0 w-px bg-[#17235c]/20 max-sm:hidden" />
                   <Coins size={15} className="shrink-0 text-amber-600" /> {gold.toLocaleString()}
                   {/* garis bawah = progress menuju batas koin (1 miliar), seperti garis XP */}
                   <span
@@ -472,7 +472,7 @@ const onClickCapture = (e) => {
                     aria-valuemin={0}
                     aria-valuemax={MAX_GOLD}
                     aria-valuenow={Math.min(gold, MAX_GOLD)}
-                    className="absolute -bottom-1 inset-x-0 h-1 bg-[#17235c]/15"
+                    className="absolute -bottom-1 inset-x-0 h-1 bg-[#17235c]/15 max-sm:hidden"
                   >
                     <span className="block h-full bg-amber-500 transition-[width] duration-300" style={{ width: `${goldPct}%` }} />
                   </span>
@@ -518,25 +518,25 @@ const onClickCapture = (e) => {
                 )}
               </div>
 
-              {/* panah geser (mobile saja): gradient tetap tembus klik, tombolnya sendiri bisa diklik */}
-              <div aria-hidden={!edge.left} className={clsx('pointer-events-none absolute inset-y-0 left-0 flex w-10 items-center bg-gradient-to-r from-[#1c2560]/80 to-transparent transition-opacity sm:hidden', edge.left ? 'opacity-100' : 'opacity-0')}>
+              {/* panah geser (mobile saja): tanpa gradient, hanya tombol */}
+              <div className={clsx('pointer-events-none absolute inset-y-0 left-1 flex items-center transition-opacity sm:hidden', edge.left ? 'opacity-100' : 'opacity-0')}>
                 <button
                   onClick={() => step(-1)}
                   disabled={!edge.left}
                   aria-label="Menu sebelumnya"
-                  className="pointer-events-auto flex h-14 w-10 items-center justify-center text-[#35f2c0] active:scale-90 disabled:pointer-events-none"
+                  className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#1f2f7a]/90 text-[#35f2c0] shadow-lg active:scale-90 disabled:pointer-events-none"
                 >
-                  <ChevronLeft size={30} strokeWidth={3} className="animate-pulse" />
+                  <ChevronLeft size={24} strokeWidth={3} />
                 </button>
               </div>
-              <div aria-hidden={!edge.right} className={clsx('pointer-events-none absolute inset-y-0 right-0 flex w-10 items-center justify-end bg-gradient-to-l from-[#1c2560]/80 to-transparent transition-opacity sm:hidden', edge.right ? 'opacity-100' : 'opacity-0')}>
+              <div className={clsx('pointer-events-none absolute inset-y-0 right-1 flex items-center justify-end transition-opacity sm:hidden', edge.right ? 'opacity-100' : 'opacity-0')}>
                 <button
                   onClick={() => step(1)}
                   disabled={!edge.right}
                   aria-label="Menu berikutnya"
-                  className="pointer-events-auto flex h-14 w-10 items-center justify-center text-[#35f2c0] active:scale-90 disabled:pointer-events-none"
+                  className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#1f2f7a]/90 text-[#35f2c0] shadow-lg active:scale-90 disabled:pointer-events-none"
                 >
-                  <ChevronRight size={30} strokeWidth={3} className="animate-pulse" />
+                  <ChevronRight size={24} strokeWidth={3} />
                 </button>
               </div>
 
