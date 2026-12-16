@@ -44,7 +44,7 @@ function DeckCards({ ids }) {
       // HP / tablet: kolom tetap 3, kartu diskalakan agar mengisi penuh lebar panel.
       // Halaman yang menggulir, jadi tinggi tidak membatasi.
       if (!window.matchMedia('(min-width: 1024px)').matches) {
-        const cols = W < 340 ? 2 : MOBILE_COLS;
+        const cols = MOBILE_COLS;
         const scale = (W - GAP * (cols - 1)) / (cols * w);
         if (scale > 0) setFit({ scale, cols, w: w * scale, h: h * scale });
         return;
