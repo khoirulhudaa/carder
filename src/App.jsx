@@ -108,7 +108,7 @@ export default function App() {
   if (loadedFor !== userId) {
     return (
       <div className="page-root grid h-[100dvh] place-content-center justify-items-center gap-3 px-4 text-center text-sm font-bold text-white">
-        <p>{loadError || 'Memuat progres…'}</p>
+        <LoadingScreen />
         {loadError && <button className="btn" onClick={() => setAttempt((n) => n + 1)}>Coba lagi</button>}
       </div>
     );
