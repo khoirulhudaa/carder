@@ -32,7 +32,7 @@ const SEG_OFF = 'border-transparent text-[#17235c]/70 hover:bg-white';
 // batas koin: 1 miliar. Dipakai untuk garis progress di strip info.
 const MAX_GOLD = 1_000_000_000;
 
-const ICON_BIG = 'h-16 w-16 sm:h-[4.5rem] sm:w-[4.5rem]';
+const ICON_BIG = 'h-12 w-12 sm:h-[4.5rem] sm:w-[4.5rem]';
 
 // tiga kartu di kotak featured: tiap menu featured punya trio sendiri
 // (kartu tengah = paling menonjol, tampil paling depan)
@@ -57,7 +57,7 @@ const FAN_HOT = [
 function CardFan({ cards, hot }) {
   const reduce = useReducedMotion();
   return (
-    <div aria-hidden className="absolute bottom-4 right-3 flex items-end gap-1 sm:bottom-[-42px] -rotate-[15deg] sm:right-[-40px] sm:gap-2">
+    <div aria-hidden className="absolute right-3 top-3 flex items-end gap-1 -rotate-[15deg] sm:bottom-[-42px] sm:top-auto sm:right-[-40px] sm:gap-2">
       {cards.map((id, i) => (
         // lapisan luar: berpindah pose (spring); lapisan dalam: melayang pelan selama di-hover
         <motion.div
@@ -77,7 +77,7 @@ function CardFan({ cards, hot }) {
             <Card
               id={id}
               size="sm"
-              className="!text-[9px] sm:!text-[length:clamp(8px,min(1.2vw,2.1vh),19px)]"
+              className="!text-[8px] sm:!text-[length:clamp(8px,min(1.2vw,2.1vh),19px)]"
             />
           </motion.div>
         </motion.div>
@@ -86,7 +86,7 @@ function CardFan({ cards, hot }) {
   );
 }
 
-function Tile({ title, desc, info, icon: Icon, iconClass, fan, big, hint, dot, featured, small, onClick, className }) {
+function Tile({ title, desc, info, icon: Icon, iconClass, fan, big, dot, featured, small, onClick, className }) {
   const [hot, setHot] = useState(false); // hover / fokus: menggerakkan kartu di kotak featured
   return (
     <button
@@ -96,7 +96,8 @@ function Tile({ title, desc, info, icon: Icon, iconClass, fan, big, hint, dot, f
       onFocus={() => setHot(true)}
       onBlur={() => setHot(false)}
       className={clsx(
-        'group relative flex flex-col items-start overflow-hidden p-4 text-left shadow-lg transition sm:p-4',
+        // mobile: justify-end = judul + deskripsi menumpuk di kiri bawah
+        'group relative flex flex-col items-start overflow-hidden p-4 text-left shadow-lg transition max-sm:justify-end sm:p-4',
         'hover:!bg-[#1b4fd8] hover:!text-white active:scale-[0.98]',
         'focus-visible:outline focus-visible:outline-4 focus-visible:outline-[#35f2c0]',
         featured ? 'bg-[#1b4fd8] text-white' : 'bg-[#eef1f9] text-[#17235c]',
@@ -107,7 +108,7 @@ function Tile({ title, desc, info, icon: Icon, iconClass, fan, big, hint, dot, f
       <span
         className={clsx(
           'relative z-10 text-xl font-black uppercase leading-[1.05] tracking-tight',
-          small ? 'max-w-[80%] sm:text-xl' : 'sm:text-2xl',
+          small ? 'max-w-[90%] sm:max-w-[70%] sm:text-xl' : 'sm:text-2xl',
           featured && 'text-[#35f2c0]',
         )}
       >
@@ -119,7 +120,7 @@ function Tile({ title, desc, info, icon: Icon, iconClass, fan, big, hint, dot, f
         </span>
       )}
       {info && (
-        <span className={clsx('relative z-10 mt-1 max-w-[70%] text-sm leading-snug line-clamp-2 sm:hidden', featured ? '!text-white' : 'text-[#17235c]/60 group-hover:!text-white')}>
+        <span className={clsx('relative z-10 mt-1 max-w-[90%] text-sm leading-snug line-clamp-2 sm:hidden', featured ? '!text-white' : 'text-[#17235c]/60 group-hover:!text-white')}>
           {info}
         </span>
       )}
@@ -129,7 +130,7 @@ function Tile({ title, desc, info, icon: Icon, iconClass, fan, big, hint, dot, f
       ) : big !== undefined ? (
         <span
           aria-hidden
-          className="absolute bottom-1 right-3 text-6xl font-black tabular-nums sm:bottom-3 sm:text-7xl"
+          className="absolute left-3 bottom-20 text-5xl font-normal tabular-nums sm:bottom-3 sm:top-auto sm:text-7xl"
         >
           {big}
         </span>
@@ -138,14 +139,14 @@ function Tile({ title, desc, info, icon: Icon, iconClass, fan, big, hint, dot, f
           aria-hidden
           strokeWidth={1.5}
           className={clsx(
-            'absolute bottom-4 right-4 opacity-80 transition group-hover:scale-110 sm:bottom-3 sm:right-3',
-            iconClass || (small ? 'h-14 w-14 sm:h-14 sm:w-14' : 'h-16 w-16 sm:h-32 sm:w-32'),
+            // mobile: kanan atas; sm+: kanan bawah seperti semula
+            'absolute left-3 bottom-20 opacity-80 transition group-hover:scale-110 sm:bottom-3 sm:top-auto sm:right-3',
+            iconClass || (small ? 'h-10 w-10 sm:h-14 sm:w-14' : 'h-16 w-16 sm:h-32 sm:w-32'),
           )}
         />
       )}
-
-      {hint && <span className="relative z-10 mt-auto hidden rounded bg-[#17235c] px-2 py-0.5 text-[10px] font-bold text-white sm:block">{hint}</span>}
-      {dot && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" />}
+      {/* titik merah: di mobile pindah ke kiri atas supaya tidak menabrak ikon */}
+      {dot && <span className="absolute left-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white sm:left-auto sm:right-2" />}
     </button>
   );
 }
@@ -279,7 +280,7 @@ export default function Menu({ go }) {
   }, [go]);
 
   const tile = {
-    duel: { key: 'duel', title: 'Mulai Duel', desc: 'Pilih lawan lalu bertanding', info: 'Pilih lawan dan mulai bertanding', icon: Swords, iconClass: ICON_BIG, hint: 'SPACE', onClick: () => open('setup') },
+    duel: { key: 'duel', title: 'Mulai Duel', desc: 'Pilih lawan lalu bertanding', info: 'Pilih lawan dan mulai bertanding', icon: Swords, iconClass: ICON_BIG, onClick: () => open('setup') },
     deck: { key: 'deck', title: 'Deck Aktif', desc: deck ? deck.name : 'Belum ada deck', info: deck ? `${deck.name} · ${deck.cards.length} kartu` : 'Belum ada deck', icon: Layers, big: deck ? deck.cards.length : 0, onClick: () => open('deck') },
     online: { key: 'online', title: 'Duel Online', desc: 'Lawan acak atau pakai kode room', info: 'Lawan acak atau pakai kode room', icon: Globe, fan: FANS.online, onClick: () => open('online') },
     friends: { key: 'friends', title: 'Duel Teman', info: 'Cari, ikuti, dan tantang temanmu', icon: Users, fan: FANS.friends, dot: newFollower, onClick: () => open('friends') },
@@ -335,8 +336,8 @@ export default function Menu({ go }) {
       const d = Math.abs(r.left + r.width / 2 - cx);
       if (d < bestD) { bestD = d; best = i; }
       const k = Math.min(1, d / (r.width + 8));
-      s.style.setProperty('--s', (1 - 0.12 * k).toFixed(3)); // tetangga ~0.88
-      s.style.setProperty('--o', (1 - 0.5 * k).toFixed(3));  // tetangga lebih redup
+      s.style.setProperty('--s', (1 - 0.06 * k).toFixed(3)); // tetangga ~0.94
+      s.style.setProperty('--o', (1 - 0.3 * k).toFixed(3));  // tetangga masih jelas
     });
     setActive(best);
     activeRef.current = best;
@@ -529,7 +530,7 @@ const onClickCapture = (e) => {
                 onPointerCancel={endDrag}
                 onClickCapture={onClickCapture}
                 className={clsx(
-                  'flex min-h-0 flex-1 items-stretch gap-2 overflow-x-auto overflow-y-hidden px-[14vw] max-sm:py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+                  'flex min-h-0 flex-1 items-stretch gap-2 overflow-x-auto overflow-y-hidden px-[12vw] max-sm:py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
                   'max-sm:cursor-grab max-sm:active:cursor-grabbing',
                   dragging ? 'snap-none' : 'snap-x snap-mandatory',
                   'sm:cursor-auto sm:snap-none sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-visible sm:p-0',
@@ -540,7 +541,7 @@ const onClickCapture = (e) => {
                     <div
                       key={pair.map(({ t }) => t.key).join('-')}
                       data-slide
-                      className="flex h-full w-[72vw] shrink-0 snap-center flex-col gap-2 [transform:scale(var(--s,1))] [opacity:var(--o,1)]"
+                      className="flex h-full w-[76vw] shrink-0 snap-center flex-col gap-2 [transform:scale(var(--s,1))] [opacity:var(--o,1)]"
                     >
                       {pair.map(({ t: { key, ...t }, featured }) => (
                         <Tile key={key} {...t} small featured={featured} className="min-h-0 w-full flex-1" />
@@ -571,24 +572,24 @@ const onClickCapture = (e) => {
               </div>
 
               {/* panah geser (mobile saja): tanpa gradient, hanya tombol */}
-              <div className={clsx('pointer-events-none absolute inset-y-0 left-1 flex items-center transition-opacity sm:hidden', edge.left ? 'opacity-100' : 'opacity-0')}>
+              <div className={clsx('pointer-events-none absolute inset-y-0 left-2 top-6 flex items-center transition-opacity sm:hidden', edge.left ? 'opacity-100' : 'opacity-0')}>
                 <button
                   onClick={() => step(-1)}
                   disabled={!edge.left}
                   aria-label="Menu sebelumnya"
-                  className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-none bg-[#1f2f7a]/90 text-[#35f2c0] shadow-lg active:scale-90 disabled:pointer-events-none"
+                  className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-none bg-[#1f2f7a]/70 text-[#35f2c0] active:scale-90 disabled:pointer-events-none"
                 >
-                  <ChevronLeft size={24} strokeWidth={3} />
+                  <ChevronLeft size={22} strokeWidth={3} />
                 </button>
               </div>
-              <div className={clsx('pointer-events-none absolute inset-y-0 right-1 flex items-center justify-end transition-opacity sm:hidden', edge.right ? 'opacity-100' : 'opacity-0')}>
+              <div className={clsx('pointer-events-none absolute inset-y-0 right-2 top-6 flex items-center justify-end transition-opacity sm:hidden', edge.right ? 'opacity-100' : 'opacity-0')}>
                 <button
                   onClick={() => step(1)}
                   disabled={!edge.right}
                   aria-label="Menu berikutnya"
-                  className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-none bg-[#1f2f7a]/90 text-[#35f2c0] shadow-lg active:scale-90 disabled:pointer-events-none"
+                  className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-none bg-[#1f2f7a]/70 text-[#35f2c0] active:scale-90 disabled:pointer-events-none"
                 >
-                  <ChevronRight size={24} strokeWidth={3} />
+                  <ChevronRight size={22} strokeWidth={3} />
                 </button>
               </div>
 
