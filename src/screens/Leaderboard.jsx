@@ -221,6 +221,6 @@ export default function Leaderboard({ onBack }) {
         </div>
       </div>
     </div>
-    </div>
+  </div>
   );
 }

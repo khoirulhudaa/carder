@@ -2,6 +2,7 @@
 // Biaya skill = array tipe: ['api', 'any', 'any']. 'any' = bintang ★ (energi apa saja).
 // Kompatibel dengan data lama: skill.cost berupa angka n  ->  [elemen kartu, any × (n-1)].
 import { CARDS } from '../data/cards.js';
+import { ACTIVE } from './constants.js';
 
 export const ANY = 'any';
 
@@ -87,8 +88,49 @@ export function buildEnergyBag(profile, rand) {
   return bag;
 }
 
-// Ambil 1 energi dari kantong pemain; isi ulang kalau kosong.
+// Energi bertipe yang masih KURANG untuk skill monster di Active + Bench saat ini.
+// Active bobot ×2, Bench ×1. Energi yang sudah menempel dihitung sebagai terpenuhi.
+// Hasil: profil [[elemen, peluang]] dengan kebutuhan papan jadi mayoritas (70%),
+// sisanya mengikuti profil deck. Kalau tidak ada kebutuhan -> null (pakai kantong biasa).
+export const BOARD_NEED_SHARE = 0.7;
+
+export function boardEnergyProfile(p) {
+  const cnt = (arr, t) => arr.filter((x) => x === t).length;
+  const need = {};
+  (p.monsters || []).forEach((m, slot) => {
+    if (!m) return;
+    const d = CARDS[m.id];
+    if (!d?.skill) return;
+    const cost = skillCost(d);
+    const have = m.energy || [];
+    [...new Set(cost.filter((t) => t !== ANY))].forEach((t) => {
+      const miss = cnt(cost, t) - cnt(have, t);
+      if (miss > 0) need[t] = (need[t] || 0) + miss * (slot === ACTIVE ? 2 : 1);
+    });
+  });
+  const entries = Object.entries(need);
+  if (!entries.length) return null;
+
+  const total = entries.reduce((s, [, v]) => s + v, 0);
+  const mix = {};
+  entries.forEach(([el, v]) => { mix[el] = (BOARD_NEED_SHARE * v) / total; });
+
+  // sisa peluang dibagi sesuai profil deck
+  const base = p.energyTypes?.length
+    ? (typeof p.energyTypes[0] === 'string'
+      ? p.energyTypes.map((el) => [el, 1 / p.energyTypes.length])
+      : p.energyTypes)
+    : [['netral', 1]];
+  base.forEach(([el, pr]) => { mix[el] = (mix[el] || 0) + (1 - BOARD_NEED_SHARE) * pr; });
+
+  return Object.entries(mix).sort((a, b) => b[1] - a[1]);
+}
+
+// Ambil 1 energi: kalau ada skill yang kekurangan energi di Active/Bench, tarik
+// dengan peluang berat ke elemen itu. Kalau tidak ada, pakai kantong deck seperti biasa.
 export function drawEnergy(p, rand) {
+  const need = boardEnergyProfile(p);
+  if (need) return pickEnergy(need, rand);
   if (!p.energyBag?.length) p.energyBag = buildEnergyBag(p.energyTypes, rand);
   return p.energyBag.pop();
 }
